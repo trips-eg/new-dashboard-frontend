@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpRequest, HttpHandler, HttpEvent, HttpInterceptor } from '@angular/common/http';
+import { HttpRequest, HttpHandler, HttpEvent, HttpInterceptor, HttpContextToken } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
 import { catchError, finalize } from 'rxjs/operators';
 import { ConfigureService } from '../../theme/shared/services/configure.service';
@@ -7,6 +7,9 @@ import { TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
 import { NgxSpinnerService } from 'ngx-spinner'; // Import NgxSpinnerService
 import { Router } from '@angular/router';
+
+/** Set on a request that shows its own loading state (e.g. polling): the full-screen spinner stays off. */
+export const SKIP_SPINNER = new HttpContextToken<boolean>(() => false);
 
 @Injectable()
 export class HttpInterceptorInterceptor implements HttpInterceptor {
@@ -19,8 +22,9 @@ export class HttpInterceptorInterceptor implements HttpInterceptor {
   ) {}
 
   intercept(req: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
-    // Show spinner when request starts
-    this.spinner.show();
+    // Show spinner when request starts (unless the screen shows its own)
+    const spin = !req.context.get(SKIP_SPINNER);
+    if (spin) this.spinner.show();
 
     let authReq = req;
     const token = this._configService.UserToken();
@@ -57,7 +61,7 @@ export class HttpInterceptorInterceptor implements HttpInterceptor {
         return throwError(err);
       }),
       // Hide spinner when request finishes (success or error)
-      finalize(() => this.spinner.hide())
+      finalize(() => spin && this.spinner.hide())
     );
   }
 }

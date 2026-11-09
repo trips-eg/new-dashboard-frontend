@@ -326,6 +326,13 @@ export class APIs {
     icon: 'staff/home-content/icons/'
   };
 
+  // The support chat inbox (الدعم / الشات); conversations/{id}/messages|read|close|assign hang off conversations
+  public static SupportChat = {
+    conversations: 'staff/support-chat/conversations',
+    counts: 'staff/support-chat/counts',
+    agents: 'staff/support-chat/agents'
+  };
+
   public static Reports = {
     getOutingSummary: 'Reports/GetOutingSummary',
     getTravelSummary: 'Reports/GetTripSummary',

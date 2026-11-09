@@ -248,7 +248,11 @@ export const Permissions = {
 
   // Home content of the customer app (trust block + home icons)
   HomeContentView: 'Permissions.HomeContent.View',
-  HomeContentEdit: 'Permissions.HomeContent.Edit'
+  HomeContentEdit: 'Permissions.HomeContent.Edit',
+
+  // The customers' support chat from the app (الدعم / الشات)
+  SupportChatView: 'Permissions.SupportChat.View',
+  SupportChatReply: 'Permissions.SupportChat.Reply'
 };
 
 const NavigationItems = [
@@ -290,6 +294,16 @@ const NavigationItems = [
     icon: 'fas fa-calendar-check',
     breadcrumbs: false,
     permissions: [Permissions.BookingView, Permissions.OutingBookingView, Permissions.TravelReservationView]
+  },
+  {
+    id: 'support-chat',
+    title: 'SUPPORT.navTitle',
+    type: 'item',
+    classes: 'nav-item',
+    url: '/support-chat',
+    icon: 'fas fa-comments',
+    breadcrumbs: false,
+    permissions: [Permissions.SupportChatView]
   },
   {
     id: 'hotels',

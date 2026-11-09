@@ -2,6 +2,7 @@ import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 import { AdminComponent } from './theme/layout/admin/admin.component';
 import { AuthGuard } from './shared/guards/auth.guard';
+import { permissionGuard } from './shared/guards/permission.guard';
 import { DeletionComponent } from './shared/components/New folder/delation.component';
 
 const routes: Routes = [
@@ -430,6 +431,13 @@ const routes: Routes = [
       {
         path: 'notifications',
         loadComponent: () => import('./demo/pages/notifications/notifications.component').then((m) => m.NotificationsComponent)
+      },
+      {
+        // The customers' support chat; the open conversation is ?c={id}
+        path: 'support-chat',
+        canActivate: [permissionGuard],
+        data: { permission: 'Permissions.SupportChat.View' },
+        loadComponent: () => import('./demo/pages/support-chat/support-chat.component').then((m) => m.SupportChatComponent)
       },
       {
         path: 'mobile-sidebar',

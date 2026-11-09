@@ -1,0 +1,150 @@
+<div class="main support-chat" [class.sc-has-open]="openId">
+  <sub-header [mainHeader]="'SUPPORT.title' | translate" [subHeader]="'SUPPORT.subtitle' | translate"></sub-header>
+
+  <div class="sc-layout">
+    <!-- inbox -->
+    <section class="sc-inbox card" [attr.aria-label]="'SUPPORT.inbox' | translate">
+      <div class="sc-tabs" role="tablist">
+        <button
+          *ngFor="let t of tabs"
+          type="button"
+          role="tab"
+          class="sc-tab"
+          [class.is-selected]="t.key === tab"
+          [attr.aria-selected]="t.key === tab"
+          (click)="setTab(t.key)"
+        >
+          {{ t.label | translate }}
+          <span *ngIf="count(t.key) as n" class="sc-tab__count" [class.is-alert]="t.key === 'open' && counts?.unread">{{ n }}</span>
+        </button>
+      </div>
+      <label class="sc-search">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        <input type="search" [placeholder]="'SUPPORT.searchHint' | translate" [attr.aria-label]="'SUPPORT.searchHint' | translate" [ngModel]="q" (ngModelChange)="search($event)" />
+      </label>
+
+      <div *ngIf="inboxLoading && !rows.length" class="sc-state text-muted"><i class="fa-solid fa-spinner fa-spin"></i></div>
+      <div *ngIf="inboxError && !rows.length" class="sc-state">
+        <p class="text-danger mb-2">{{ inboxError }}</p>
+        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="reloadInbox()">{{ 'SUPPORT.retry' | translate }}</button>
+      </div>
+      <div *ngIf="!inboxLoading && !inboxError && !rows.length" class="sc-state text-muted">
+        <i class="fa-regular fa-comments fa-2x mb-2"></i>
+        <span>{{ 'SUPPORT.empty' | translate }}</span>
+      </div>
+
+      <ul class="sc-rows">
+        <li *ngFor="let r of rows; trackBy: byId">
+          <button type="button" class="sc-row" [class.is-selected]="r.id === openId" [class.is-unread]="r.unreadCount > 0" (click)="open(r.id)" [attr.data-test]="'sc-row-' + r.id">
+            <span class="sc-avatar">{{ initials(r.customer.name) }}</span>
+            <span class="sc-row__body">
+              <span class="sc-row__top">
+                <strong class="sc-row__name">{{ r.customer.name || r.customer.phone }}</strong>
+                <time class="sc-row__time">{{ r.lastMessageAt | date: 'd/M h:mm a' }}</time>
+              </span>
+              <span class="sc-row__preview">
+                <span *ngIf="r.lastMessageSender === 'staff'" class="sc-row__you">{{ 'SUPPORT.you' | translate }}: </span>{{ r.lastMessagePreview || '—' }}
+              </span>
+              <span class="sc-row__meta">
+                <span *ngIf="r.item" class="badge bg-light text-dark"><i class="fa-solid fa-link"></i> {{ itemTypeKey(r.item.type) | translate }}: {{ itemName(r.item) }}</span>
+                <span *ngIf="r.assignedTo" class="badge bg-light text-dark"><i class="fa-solid fa-user"></i> {{ r.assignedTo.name }}</span>
+              </span>
+            </span>
+            <span *ngIf="r.unreadCount > 0" class="sc-row__badge" [attr.aria-label]="'SUPPORT.unreadN' | translate: { n: r.unreadCount }">{{ r.unreadCount }}</span>
+          </button>
+        </li>
+      </ul>
+      <button *ngIf="hasMore" type="button" class="btn btn-outline-secondary btn-sm sc-more" [disabled]="inboxLoading" (click)="loadMore()">{{ 'SUPPORT.loadMore' | translate }}</button>
+    </section>
+
+    <!-- conversation -->
+    <section *ngIf="openId; else pickOne" class="sc-chat card" [attr.aria-label]="'SUPPORT.conversation' | translate">
+      <header class="sc-chat__head" *ngIf="current as c">
+        <button type="button" class="sc-back btn btn-link" (click)="closePane()" [attr.aria-label]="'SUPPORT.back' | translate"><i class="fa-solid fa-arrow-right"></i></button>
+        <span class="sc-avatar sc-avatar--lg">{{ initials(c.customer.name) }}</span>
+        <div class="sc-chat__who">
+          <a [routerLink]="['/customer-details', c.customer.id]"><strong>{{ c.customer.name }}</strong></a>
+          <span dir="ltr">{{ c.customer.phone }}</span>
+          <span *ngIf="c.customer.email" dir="ltr">{{ c.customer.email }}</span>
+        </div>
+        <div class="sc-chat__actions">
+          <span class="badge" [ngClass]="c.status === 'closed' ? 'bg-secondary' : 'bg-success'">{{ (c.status === 'closed' ? 'SUPPORT.closed' : 'SUPPORT.open') | translate }}</span>
+          <label *ngIf="canReply" class="sc-assign">
+            <span>{{ 'SUPPORT.assignedTo' | translate }}</span>
+            <select class="form-select form-select-sm" [ngModel]="c.assignedTo?.id ?? null" (ngModelChange)="assign($event)" [disabled]="busy" data-test="sc-assign">
+              <option [ngValue]="null">{{ 'SUPPORT.nobody' | translate }}</option>
+              <option *ngFor="let a of agents" [ngValue]="a.id">{{ a.name }}</option>
+            </select>
+          </label>
+          <button *ngIf="canReply && c.status !== 'closed'" type="button" class="btn btn-outline-success btn-sm" [disabled]="busy" (click)="close()" data-test="sc-close">
+            <i class="fa-solid fa-check"></i> {{ 'SUPPORT.close' | translate }}
+          </button>
+        </div>
+      </header>
+
+      <div class="sc-messages" #scroller (scroll)="onScroll()">
+        <button *ngIf="hasOlder" type="button" class="btn btn-link btn-sm sc-older" [disabled]="olderLoading" (click)="loadOlder()">{{ 'SUPPORT.older' | translate }}</button>
+        <div *ngIf="messagesLoading && !messages.length" class="sc-state text-muted"><i class="fa-solid fa-spinner fa-spin"></i></div>
+        <div *ngIf="messagesError && !messages.length" class="sc-state">
+          <p class="text-danger mb-2">{{ messagesError }}</p>
+          <button type="button" class="btn btn-outline-secondary btn-sm" (click)="load(openId!)">{{ 'SUPPORT.retry' | translate }}</button>
+        </div>
+        <div *ngFor="let m of messages; trackBy: byId" class="sc-msg" [class.sc-msg--staff]="m.sender === 'staff'" [attr.data-test]="'sc-msg-' + m.id">
+          <div class="sc-bubble">
+            <a *ngIf="m.item as it" class="sc-item" [routerLink]="itemLink(it)">
+              <img *ngIf="imageUrl(it.imageUrl) as src" [src]="src" alt="" loading="lazy" />
+              <span>
+                <small>{{ itemTypeKey(it.type) | translate }}</small>
+                <strong>{{ itemName(it) }}</strong>
+              </span>
+            </a>
+            <a *ngIf="imageUrl(m.imageUrl) as src" class="sc-photo" [href]="src" target="_blank" rel="noopener">
+              <img [src]="src" [alt]="'SUPPORT.photo' | translate" loading="lazy" />
+            </a>
+            <p *ngIf="m.text" class="sc-text">{{ m.text }}</p>
+            <span class="sc-meta">
+              <span *ngIf="m.sender === 'staff' && m.senderName">{{ m.senderName }} · </span>{{ m.createdAt | date: 'd/M h:mm a' }}
+              <i *ngIf="m.sender === 'staff'" class="fa-solid" [class.fa-check-double]="m.readAt" [class.fa-check]="!m.readAt" [title]="(m.readAt ? 'SUPPORT.seen' : 'SUPPORT.sent') | translate"></i>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <form *ngIf="canReply; else readOnly" class="sc-composer" (ngSubmit)="send()">
+        <div *ngIf="file" class="sc-file">
+          <i class="fa-regular fa-image"></i><span>{{ file.name }}</span>
+          <button type="button" class="btn btn-link btn-sm" (click)="file = null" [attr.aria-label]="'SUPPORT.removePhoto' | translate"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="sc-composer__row">
+          <label class="sc-attach" [title]="'SUPPORT.attach' | translate">
+            <i class="fa-solid fa-paperclip"></i>
+            <input type="file" accept="image/jpeg,image/png,image/webp" (change)="pick($event)" [attr.aria-label]="'SUPPORT.attach' | translate" />
+          </label>
+          <textarea
+            name="text"
+            rows="2"
+            class="form-control"
+            [(ngModel)]="text"
+            [placeholder]="'SUPPORT.replyHint' | translate"
+            [attr.aria-label]="'SUPPORT.replyHint' | translate"
+            maxlength="2000"
+            (keydown.enter)="enter($any($event))"
+            data-test="sc-text"
+          ></textarea>
+          <button type="submit" class="btn btn-primary" [disabled]="!canSend" data-test="sc-send">
+            <i class="fa-solid fa-paper-plane"></i> {{ 'SUPPORT.send' | translate }}
+          </button>
+        </div>
+      </form>
+      <ng-template #readOnly><p class="sc-readonly">{{ 'SUPPORT.readOnly' | translate }}</p></ng-template>
+    </section>
+    <ng-template #pickOne>
+      <section class="sc-chat sc-chat--empty card">
+        <div class="sc-state text-muted">
+          <i class="fa-regular fa-message fa-2x mb-2"></i>
+          <span>{{ 'SUPPORT.pick' | translate }}</span>
+        </div>
+      </section>
+    </ng-template>
+  </div>
+</div>
