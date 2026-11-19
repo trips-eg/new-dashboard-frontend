@@ -31,6 +31,8 @@ export interface Sub {
   daysLeft: number | null;
   state: 'ok' | 'soon' | 'overdue' | 'none';
   monthlyEgp: number | null;
+  /** No cost written yet: "no cost yet" instead of 0 a month. */
+  costMissing?: boolean;
   lastPaidOn: string | null;
   paidThisYearEgp: number;
 }
@@ -52,6 +54,7 @@ export interface SubPayment {
 export interface SubsOverview {
   monthlyEgp: number;
   missingRate: number;
+  missingCost?: number;
   dueSoon: number;
   overdue: number;
   spentThisMonthEgp: number;
@@ -102,7 +105,7 @@ const CYCLES = ['monthly', 'yearly', 'usage', 'prepaid', 'oneTime'];
       <ng-container *ngIf="d">
         <div class="ts-kpi-grid">
           <ts-kpi icon="ti ti-wallet" tone="revenue" [label]="'SUB.monthlyTotal' | translate" [value]="egp(d.monthlyEgp)"
-            [footnote]="d.missingRate ? ('SUB.missingRate' | translate: { n: d.missingRate }) : ''"></ts-kpi>
+            [footnote]="missingNote()"></ts-kpi>
           <ts-kpi icon="ti ti-clock" [label]="'SUB.dueSoon' | translate" [value]="num(d.dueSoon)"></ts-kpi>
           <ts-kpi icon="ti ti-alert-triangle" tone="expense" [label]="'SUB.overdue' | translate" [value]="num(d.overdue)"></ts-kpi>
           <ts-kpi icon="ti ti-receipt" [label]="'SUB.spentMonth' | translate" [value]="egp(d.spentThisMonthEgp)"
@@ -123,7 +126,7 @@ const CYCLES = ['monthly', 'yearly', 'usage', 'prepaid', 'oneTime'];
               <span class="ts-sub-pill" [ngClass]="'is-' + pillTone(s)">{{ renewal(s) }}</span>
             </div>
             <small class="ts-muted">{{ line(s) }}</small>
-            <span class="ts-sub-month">{{ s.monthlyEgp == null ? ('SUB.needsRate' | translate: { currency: s.currency }) : ('SUB.perMonth' | translate: { n: num(s.monthlyEgp) }) }}</span>
+            <span class="ts-sub-month">{{ monthText(s) }}</span>
           </button>
         </div>
       </ng-container>
@@ -136,7 +139,7 @@ const CYCLES = ['monthly', 'yearly', 'usage', 'prepaid', 'oneTime'];
           <div><span>{{ 'SUB.category' | translate }}</span><b>{{ 'SUB.cat_' + x.subscription.category | translate }}</b></div>
           <div><span>{{ 'SUB.plan' | translate }}</span><b>{{ x.subscription.plan || '—' }}</b></div>
           <div><span>{{ 'SUB.cost' | translate }}</span><b>{{ money(x.subscription.cost, x.subscription.currency) }} · {{ 'SUB.cycle_' + x.subscription.billingCycle | translate }}</b></div>
-          <div><span>{{ 'SUB.monthlyEgp' | translate }}</span><b>{{ x.subscription.monthlyEgp == null ? ('SUB.needsRate' | translate: { currency: x.subscription.currency }) : egp(x.subscription.monthlyEgp) }}</b></div>
+          <div><span>{{ 'SUB.monthlyEgp' | translate }}</span><b>{{ monthText(x.subscription, true) }}</b></div>
           <div><span>{{ 'SUB.nextRenewal' | translate }}</span><b>{{ x.subscription.nextRenewal ? date(x.subscription.nextRenewal) : '—' }} · {{ renewal(x.subscription) }}</b></div>
           <div><span>{{ 'SUB.autoRenew' | translate }}</span><b>{{ (x.subscription.autoRenew ? 'APP.yes' : 'APP.no') | translate }}</b></div>
           <div><span>{{ 'SUB.paymentMethod' | translate }}</span><b>{{ x.subscription.paymentMethod || '—' }}</b></div>
@@ -297,6 +300,22 @@ export class SubscriptionsComponent implements OnInit {
 
   media(url: string): string | null {
     return mediaUrl(url);
+  }
+
+  /** Its month in pounds; "no cost yet" before a cost or a payment is written, not 0. */
+  monthText(s: Sub, plain = false): string {
+    if (s.costMissing) return this.text.tr('SUB.noCostYet');
+    if (s.monthlyEgp == null) return this.text.tr('SUB.needsRate', { currency: s.currency });
+    return plain ? this.egp(s.monthlyEgp) : this.text.tr('SUB.perMonth', { n: fmtNum(s.monthlyEgp) });
+  }
+
+  missingNote(): string {
+    const d = this.d;
+    if (!d) return '';
+    return [
+      d.missingCost ? this.text.tr('SUB.missingCost', { n: d.missingCost }) : '',
+      d.missingRate ? this.text.tr('SUB.missingRate', { n: d.missingRate }) : ''
+    ].filter(Boolean).join(' · ');
   }
 
   pillTone(s: Sub): string {

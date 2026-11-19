@@ -3196,6 +3196,8 @@
     "new": "New subscription",
     "monthlyTotal": "Cost per month",
     "missingRate": "{{n}} without an exchange rate yet",
+    "noCostYet": "No cost written yet",
+    "missingCost": "{{n}} without a cost yet",
     "dueSoon": "Renewing soon",
     "overdue": "Overdue",
     "spentMonth": "Paid this month",
