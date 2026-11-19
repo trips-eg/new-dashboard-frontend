@@ -337,6 +337,23 @@ const STAFF_MARKETING = {
   ]
 };
 
+/** TRIPS Ride: the ride server's operations room, rides, drivers and safety center (each by its Ride* permission). */
+const STAFF_RIDE = {
+  id: 'staff-ride',
+  title: 'RIDE.group',
+  type: 'collapse',
+  classes: 'nav-item',
+  icon: 'fas fa-car-side',
+  breadcrumbs: false,
+  adminOnly: true,
+  children: [
+    { id: 'ride-live', title: 'RIDE.live', type: 'item', classes: 'nav-item', url: '/a/ride/live', icon: 'fas fa-tower-broadcast', breadcrumbs: false, permissions: ['Permissions.RideOperations.View'] },
+    { id: 'ride-rides', title: 'RIDE.rides', type: 'item', classes: 'nav-item', url: '/a/ride/rides', icon: 'fas fa-route', breadcrumbs: false, permissions: ['Permissions.RideOperations.View', 'Permissions.RideSupport.View'] },
+    { id: 'ride-drivers', title: 'RIDE.drivers', type: 'item', classes: 'nav-item', url: '/a/ride/drivers', icon: 'fas fa-id-card', breadcrumbs: false, permissions: ['Permissions.RideDrivers.View'] },
+    { id: 'ride-safety', title: 'RIDE.safetyCenter', type: 'item', classes: 'nav-item', url: '/a/ride/safety', icon: 'fas fa-shield-halved', breadcrumbs: false, permissions: ['Permissions.RideSafety.View'] }
+  ]
+};
+
 /** The dashboard menu before the TRIPS Staff tabs; shown under "Old screens" so no screen is lost. */
 const LegacyItems = [
   {
@@ -1030,6 +1047,7 @@ const NavigationItems = [
     permissions: [Permissions.SupportChatView],
     adminOnly: true
   },
+  STAFF_RIDE,
   STAFF_MARKETING,
   {
     id: 'a-more',

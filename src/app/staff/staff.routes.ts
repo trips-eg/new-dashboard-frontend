@@ -43,6 +43,14 @@ export const STAFF_ROUTES: Routes = [
   { path: 'form/sidebar', loadComponent: () => import('./forms/home-content-forms.component').then((c) => c.SidebarFormComponent) },
 
   // ---- admin: more → customers, vendors, money ----
+  // TRIPS Ride (the ride server's staff endpoints)
+  { path: 'a/ride/live', loadComponent: () => import('./ride/ride.component').then((c) => c.RideLiveComponent) },
+  { path: 'a/ride/rides', loadComponent: () => import('./ride/ride.component').then((c) => c.RideRidesComponent) },
+  { path: 'a/ride/rides/:id', loadComponent: () => import('./ride/ride.component').then((c) => c.RideRideComponent) },
+  { path: 'a/ride/drivers', loadComponent: () => import('./ride/ride.component').then((c) => c.RideDriversComponent) },
+  { path: 'a/ride/drivers/:id', loadComponent: () => import('./ride/ride.component').then((c) => c.RideDriverComponent) },
+  { path: 'a/ride/safety', loadComponent: () => import('./ride/ride.component').then((c) => c.RideSafetyComponent) },
+
   { path: 'a/more/customers', loadComponent: () => import('./customers/customers.component').then((c) => c.CustomersComponent) },
   { path: 'a/more/customers/:id', loadComponent: () => import('./customers/customers.component').then((c) => c.CustomerComponent) },
   { path: 'a/more/customers/:id/wallet', loadComponent: () => import('./customers/customers.component').then((c) => c.WalletAdjustComponent) },

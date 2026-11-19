@@ -4,6 +4,7 @@ import packageInfo from '../../package.json';
 export const environment = {
   appVersion: packageInfo.version,
   apiUrl: 'https://staging-api.trips.eg/api/',
+  rideUrl: 'https://ride-api.trips.eg/',
   imgUrl: 'https://staging-api.trips.eg/',
   production: true
 };
