@@ -50,6 +50,8 @@ export const STAFF_ROUTES: Routes = [
   { path: 'a/ride/drivers', loadComponent: () => import('./ride/ride.component').then((c) => c.RideDriversComponent) },
   { path: 'a/ride/drivers/:id', loadComponent: () => import('./ride/ride.component').then((c) => c.RideDriverComponent) },
   { path: 'a/ride/safety', loadComponent: () => import('./ride/ride.component').then((c) => c.RideSafetyComponent) },
+  { path: 'a/ride/support', loadComponent: () => import('./ride/ride-money.component').then((c) => c.RideSupportComponent) },
+  { path: 'a/ride/money', loadComponent: () => import('./ride/ride-money.component').then((c) => c.RideMoneyComponent) },
 
   { path: 'a/more/customers', loadComponent: () => import('./customers/customers.component').then((c) => c.CustomersComponent) },
   { path: 'a/more/customers/:id', loadComponent: () => import('./customers/customers.component').then((c) => c.CustomerComponent) },

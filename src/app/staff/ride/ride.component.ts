@@ -31,7 +31,12 @@ export const RIDE_P = {
   driversView: 'Permissions.RideDrivers.View',
   driversApprove: 'Permissions.RideDrivers.Approve',
   safetyView: 'Permissions.RideSafety.View',
-  safetyHandle: 'Permissions.RideSafety.Handle'
+  safetyHandle: 'Permissions.RideSafety.Handle',
+  supportView: 'Permissions.RideSupport.View',
+  supportHandle: 'Permissions.RideSupport.Handle',
+  refund: 'Permissions.RideSupport.Refund',
+  financeView: 'Permissions.RideFinance.View',
+  financeEdit: 'Permissions.RideFinance.Edit'
 };
 
 const RIDE_TONE: Record<string, Tone> = {
@@ -60,7 +65,7 @@ const DRIVER_STATUS_TONE: Record<string, Tone> = {
 };
 
 /** Shared bits of the ride screens: status labels and tones, a place's text, a maps link. */
-abstract class RideScreen {
+export abstract class RideScreen {
   protected readonly api = inject(RideApi);
   protected readonly text = inject(StaffText);
   protected readonly dialogs = inject(StaffDialogs);

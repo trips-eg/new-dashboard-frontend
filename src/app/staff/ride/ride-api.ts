@@ -295,4 +295,95 @@ export class RideApi {
   closeSafety(eventId: number, note: string | null): Observable<unknown> {
     return this.post(`api/ride/staff/safety/${eventId}/close`, { note });
   }
+
+  tickets(status?: number | null): Observable<TicketView[]> {
+    return this.get('api/ride/staff/tickets', { status });
+  }
+
+  /** kind: TICKET_ACTION numbers. A refund over 200 EGP waits for a second person (RideSupport.Refund). */
+  ticketAction(ticketId: number, kind: number, text: string | null, amount: number | null): Observable<TicketView> {
+    return this.post(`api/ride/staff/tickets/${ticketId}/actions`, { kind, text, amount });
+  }
+
+  approveRefund(actionId: number): Observable<TicketView> {
+    return this.post(`api/ride/staff/tickets/actions/${actionId}/approve`);
+  }
+
+  /** What a fleet shift's driver should hand in (cash rides minus what was paid out). */
+  shiftCash(shiftId: number): Observable<{ shiftId: number; expected: number }> {
+    return this.get(`api/ride/staff/shifts/${shiftId}/cash`);
+  }
+
+  handover(shiftId: number, received: number, note: string | null): Observable<unknown> {
+    return this.post('api/ride/staff/cash/handovers', { shiftId, received, note });
+  }
+
+  /** A partner paying in the cash they hold: method is DEPOSIT_METHOD. */
+  deposit(driverId: number, amount: number, method: number, reference: string | null): Observable<unknown> {
+    return this.post('api/ride/staff/cash/deposits', { driverId, amount, method, reference });
+  }
+
+  settlements(status?: number | null): Observable<SettlementView[]> {
+    return this.get('api/ride/staff/settlements', { status });
+  }
+
+  /** Builds the drafts for every driver for [from..to] (yyyy-mm-dd). */
+  runSettlements(from: string, to: string): Observable<unknown> {
+    return this.post('api/ride/staff/settlements/run', { from, to });
+  }
+
+  /** The CSV for the bank (payout accounts included), as a file. */
+  exportSettlements(status: number): Observable<Blob> {
+    return this.http
+      .get(this.base + 'api/ride/staff/settlements/export', { params: this.params({ status }), headers: this.headers(), responseType: 'blob' })
+      .pipe(catchError((e) => throwError(() => this.toError(e))));
+  }
+
+  settlementPaid(id: number, reference: string): Observable<unknown> {
+    return this.post(`api/ride/staff/settlements/${id}/paid`, { reference });
+  }
 }
+
+export interface TicketActionView {
+  id: number;
+  kind: string;
+  amount?: number | null;
+  text?: string | null;
+  approved: boolean;
+  createdAt: string;
+}
+
+export interface TicketView {
+  id: number;
+  rideId?: number | null;
+  type: string;
+  source: string;
+  status: string;
+  text: string;
+  dueAt: string;
+  overdue: boolean;
+  resolution?: string | null;
+  lostItem?: { item?: string | null; found?: boolean | null; returnAt?: string | null; returnPlace?: string | null } | null;
+  actions: TicketActionView[];
+}
+
+export interface SettlementView {
+  id: number;
+  driverId: number;
+  driverName: string;
+  phone?: string | null;
+  payoutMethod?: string | null;
+  from: string;
+  to: string;
+  amount: number;
+  status: string;
+  reference?: string | null;
+  paidAt?: string | null;
+}
+
+export const TICKET_STATUS_NO: Record<string, number> = { new: 1, in_progress: 2, waiting_customer: 3, resolved: 4 };
+export const TICKET_ACTION = { note: 1, reply: 2, refund: 3, feeWaived: 4, statusChange: 5 } as const;
+export const DEPOSIT_METHOD: Record<string, number> = { office: 1, instapay: 2, bank: 3, mobilewallet: 4 };
+export const SETTLEMENT_STATUS_NO: Record<string, number> = { draft: 1, paid: 2, cancelled: 3 };
+/** A refund above this waits for a second person (RideOptions.RefundApprovalOver). */
+export const REFUND_APPROVAL_OVER = 200;

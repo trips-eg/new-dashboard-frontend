@@ -350,7 +350,9 @@ const STAFF_RIDE = {
     { id: 'ride-live', title: 'RIDE.live', type: 'item', classes: 'nav-item', url: '/a/ride/live', icon: 'fas fa-tower-broadcast', breadcrumbs: false, permissions: ['Permissions.RideOperations.View'] },
     { id: 'ride-rides', title: 'RIDE.rides', type: 'item', classes: 'nav-item', url: '/a/ride/rides', icon: 'fas fa-route', breadcrumbs: false, permissions: ['Permissions.RideOperations.View', 'Permissions.RideSupport.View'] },
     { id: 'ride-drivers', title: 'RIDE.drivers', type: 'item', classes: 'nav-item', url: '/a/ride/drivers', icon: 'fas fa-id-card', breadcrumbs: false, permissions: ['Permissions.RideDrivers.View'] },
-    { id: 'ride-safety', title: 'RIDE.safetyCenter', type: 'item', classes: 'nav-item', url: '/a/ride/safety', icon: 'fas fa-shield-halved', breadcrumbs: false, permissions: ['Permissions.RideSafety.View'] }
+    { id: 'ride-safety', title: 'RIDE.safetyCenter', type: 'item', classes: 'nav-item', url: '/a/ride/safety', icon: 'fas fa-shield-halved', breadcrumbs: false, permissions: ['Permissions.RideSafety.View'] },
+    { id: 'ride-support', title: 'RIDE.support', type: 'item', classes: 'nav-item', url: '/a/ride/support', icon: 'fas fa-life-ring', breadcrumbs: false, permissions: ['Permissions.RideSupport.View'] },
+    { id: 'ride-money', title: 'RIDE.money', type: 'item', classes: 'nav-item', url: '/a/ride/money', icon: 'fas fa-money-bill-wave', breadcrumbs: false, permissions: ['Permissions.RideFinance.View'] }
   ]
 };
 
