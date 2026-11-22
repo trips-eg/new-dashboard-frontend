@@ -8,7 +8,7 @@ import { KIT, StaffText } from '../ui/kit';
 import { LISTS } from '../ui/lists';
 import { SwitchRowComponent } from '../ui/controls';
 import { SheetComponent, StaffDialogs } from '../ui/dialogs';
-import { StaffHttp, mediaUrl } from '../core/staff-http';
+import { ApiError, StaffHttp, mediaUrl } from '../core/staff-http';
 import { ApiPage, asPage } from '../core/query';
 import { P, StaffSession } from '../core/session';
 
@@ -649,21 +649,51 @@ export class SupportChatComponent implements OnInit, OnDestroy {
     const text = this.text.trim();
     if (!id || this.busy || (!text && !this.file)) return;
     this.busy = true;
+    const lastId = this.messages[this.messages.length - 1]?.id;
     this.api.reply(id, text || null, this.file).subscribe({
-      next: (m) => {
-        if (this.openId === id && !this.messages.some((x) => x.id === m.id)) this.messages = [...this.messages, m];
-        this.text = '';
-        this.file = null;
-        this.busy = false;
-        this.scrollToEnd();
-        this.api.conversation(id).subscribe({ next: (c) => (this.current = c), error: () => {} });
-        this.refreshInbox();
-      },
-      error: (e) => {
+      next: (m) => this.replied(id, [m]),
+      error: async (e) => {
+        // 22 Nov 2026: a gateway timeout (504) can come after the reply was saved; look before showing an error
+        const saved = this.mayHaveGoneThrough(e) ? await this.findSavedReply(id, lastId, text) : null;
+        if (saved) {
+          this.replied(id, saved);
+          return;
+        }
         this.busy = false;
         this.text$.showError(e);
       }
     });
+  }
+
+  /** The reply is in: show it, empty the composer, refresh the header and the inbox. */
+  private replied(id: number, fresh: SupportMessage[]): void {
+    if (this.openId === id) {
+      const known = new Set(this.messages.map((x) => x.id));
+      const added = fresh.filter((m) => !known.has(m.id));
+      if (added.length) this.messages = [...this.messages, ...added];
+    }
+    this.text = '';
+    this.file = null;
+    this.busy = false;
+    this.scrollToEnd();
+    this.api.conversation(id).subscribe({ next: (c) => (this.current = c), error: () => {} });
+    this.refreshInbox();
+  }
+
+  /** The server or the gateway gave up waiting: the reply may be saved anyway. */
+  private mayHaveGoneThrough(e: unknown): boolean {
+    return e instanceof ApiError && (e.status === 502 || e.status === 504 || e.code === 'TIMEOUT');
+  }
+
+  /** The messages after the last one shown, when one of them is our reply (the same text from staff). */
+  private async findSavedReply(id: number, lastId: number | undefined, text: string): Promise<SupportMessage[] | null> {
+    try {
+      const page = await firstValueFrom(this.api.messages(id, lastId ? { afterId: lastId, pageSize: 50 } : { pageSize: 50 }));
+      const ours = page.messages.some((m) => m.sender === 'staff' && (m.text ?? '').trim() === text && (!!text || !!m.imageUrl));
+      return ours ? page.messages : null;
+    } catch {
+      return null;
+    }
   }
 
   /** Switches the AI assistant on or off, or changes the team's hours. */
