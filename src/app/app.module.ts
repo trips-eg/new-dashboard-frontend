@@ -89,7 +89,7 @@ export class AppModule {}
 export function loadLanguageFirst(translate: TranslateService) {
   return () =>
     Promise.race([
-      firstValueFrom(translate.use(localStorage.getItem('Language') || 'en')).catch(() => undefined),
+      firstValueFrom(translate.use(localStorage.getItem('Language') || 'ar')).catch(() => undefined),
       new Promise((resolve) => setTimeout(resolve, 5000))
     ]);
 }

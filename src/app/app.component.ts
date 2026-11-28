@@ -32,7 +32,8 @@ export class AppComponent implements OnInit, OnDestroy {
     private config: ConfigureService,
     private zone: NgZone
   ) {
-    const currentLang = localStorage.getItem('Language') || 'en'; // Default to 'en'
+    // Arabic unless the person chose English (28 Nov 2026; it was English)
+    const currentLang = localStorage.getItem('Language') || 'ar';
     this.translate.use(currentLang);
 
     const activeLang = this.translate.currentLang;
