@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 150" fill="none">
+  <!-- The Trips waves at the bottom of the side menu (28 Nov 2026): drawn for a right-to-left menu, mirrored in CSS
+       for English. Pyramids, a dashed trail and a plane over two orange waves. -->
+  <path d="M188 104 L222 62 L256 104 Z" fill="#F6B678" />
+  <path d="M222 62 L256 104 L232 104 Z" fill="#F08A1C" opacity=".35" />
+  <path d="M236 104 L258 78 L280 104 Z" fill="#F9C58C" />
+  <path d="M40 92 C80 60 120 96 160 66" stroke="#F08A1C" stroke-width="2" stroke-dasharray="6 7" stroke-linecap="round" />
+  <g transform="translate(26 96) rotate(-40)">
+    <path d="M0 -3 L22 -3 L30 0 L22 3 L0 3 Z M10 -3 L4 -14 L9 -14 L17 -3 Z M10 3 L4 14 L9 14 L17 3 Z M1 -2 L-3 -8 L1 -8 L5 -2 Z M1 2 L-3 8 L1 8 L5 2 Z" fill="#F08A1C" />
+  </g>
+  <path d="M0 118 C50 98 92 132 150 114 C206 96 248 120 300 104 L300 150 L0 150 Z" fill="#F9C58C" />
+  <path d="M0 132 C60 114 110 146 170 128 C222 112 262 132 300 122 L300 150 L0 150 Z" fill="#F08A1C" />
+</svg>

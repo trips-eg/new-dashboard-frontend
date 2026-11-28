@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 190" fill="none">
+  <!-- Along the bottom of the bookings and custom requests pages (28 Nov 2026): a minaret and a dome, palms, the
+       pyramids and a plane on a dashed trail, in sand tones. -->
+  <g fill="#EACBA3">
+    <rect x="34" y="32" width="12" height="120" />
+    <path d="M30 32 L40 10 L50 32 Z" />
+    <rect x="30" y="60" width="20" height="5" />
+    <path d="M66 152 V121 H126 V152 Z M66 122 A30 30 0 0 1 126 122 Z" />
+    <path d="M157 152 Q162 106 166 60 L170 60 Q167 106 164 152 Z" />
+    <path d="M327 152 Q331 116 333 82 L337 82 Q335 116 334 152 Z" />
+    <path d="M188 156 L250 64 L312 156 Z" />
+    <path d="M166 156 L200 106 L234 156 Z" />
+  </g>
+  <g stroke="#EACBA3" stroke-width="5" stroke-linecap="round" fill="none">
+    <path d="M168 60 Q155 52 142 74" /><path d="M168 60 Q181 52 194 74" /><path d="M168 60 Q159 44 150 56" />
+    <path d="M168 60 Q177 44 186 56" /><path d="M168 60 Q168 46 168 44" />
+    <path d="M335 82 Q322 74 309 96" /><path d="M335 82 Q348 74 361 96" /><path d="M335 82 Q326 66 317 78" />
+    <path d="M335 82 Q344 66 353 78" />
+  </g>
+  <path d="M250 64 L312 156 L265 156 Z" fill="#E3BE92" opacity=".55" />
+  <path d="M380 150 Q420 100 470 66" stroke="#E3BE92" stroke-width="2" stroke-dasharray="6 6" stroke-linecap="round" />
+  <g transform="translate(482 58) rotate(-35)" fill="#E3BE92">
+    <path d="M-16 -2 L10 -2 L18 0 L10 2 L-16 2 Z M-2 -2 L-8 -13 L-3 -13 L6 -2 Z M-2 2 L-8 13 L-3 13 L6 2 Z M-15 -1 L-19 -7 L-15 -7 L-11 -1 Z M-15 1 L-19 7 L-15 7 L-11 1 Z" />
+  </g>
+</svg>

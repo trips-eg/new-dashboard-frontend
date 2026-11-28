@@ -17,7 +17,7 @@ import { BOOKING_PARTS } from './booking-parts';
   standalone: true,
   imports: [CommonModule, RouterModule, TranslateModule, ...KIT, ...LISTS, ...BOOKING_PARTS],
   template: `
-    <div class="ts-screen">
+    <div class="ts-screen ts-lux ts-lux--bookings">
       <ts-appbar
         [title]="title || ((vendor ? 'APP.tabMyBookings' : 'APP.tabBookings') | translate)"
         [subtitle]="'APP.bookingsCount' | translate: { n: num(list.total) }"

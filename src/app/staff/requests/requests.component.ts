@@ -158,7 +158,7 @@ export class OfferSheetComponent {
   standalone: true,
   imports: [CommonModule, RouterModule, TranslateModule, ...KIT, ...LISTS],
   template: `
-    <div class="ts-screen">
+    <div class="ts-screen ts-lux ts-lux--requests">
       <ts-appbar [title]="'APP.customRequests' | translate" [subtitle]="'APP.requestsCount' | translate: { n: num(list.total) }">
         <a *ngIf="vendor" class="ts-icon-btn" routerLink="/v/more/offers" [title]="'APP.myOffers' | translate"><i class="ti ti-discount"></i></a>
         <button *ngIf="!vendor" type="button" class="ts-icon-btn" (click)="drawer.show()" [attr.aria-label]="'APP.requestFilters' | translate">
@@ -166,14 +166,13 @@ export class OfferSheetComponent {
           <span class="ts-icon-btn__badge" *ngIf="list.activeFilters">{{ list.activeFilters }}</span>
         </button>
       </ts-appbar>
-      <ts-card *ngIf="summary">
-        <div class="ts-stat-row">
-          <div><strong class="ts-num">{{ summary.totalRequests | ts }}</strong><small>{{ 'APP.allRequests' | translate }}</small></div>
-          <div><strong class="ts-num" style="color: var(--ts-pend-ink)">{{ summary.unansweredRequests | ts }}</strong><small>{{ 'APP.unanswered' | translate }}</small></div>
-          <div><strong class="ts-num" style="color: var(--ts-ok-fg)">{{ summary.answeredRequests | ts }}</strong><small>{{ 'APP.answered' | translate }}</small></div>
-          <div><strong class="ts-num" style="color: var(--ts-ink-muted)">{{ summary.unavailableRequests | ts }}</strong><small>{{ 'APP.requestUnavailable' | translate }}</small></div>
-        </div>
-      </ts-card>
+      <!-- The four numbers as tiles with an icon in a soft circle (28 Nov 2026, as in TRIPS Staff) -->
+      <div class="ts-rq-tiles" *ngIf="summary">
+        <div class="ts-rq-tile"><span class="ts-rq-tile__icon"><i class="ti ti-inbox"></i></span><span><strong class="ts-num">{{ summary.totalRequests | ts }}</strong><small>{{ 'APP.allRequests' | translate }}</small></span></div>
+        <div class="ts-rq-tile ts-rq-tile--ok"><span class="ts-rq-tile__icon"><i class="ti ti-mail-check"></i></span><span><strong class="ts-num">{{ summary.answeredRequests | ts }}</strong><small>{{ 'APP.answered' | translate }}</small></span></div>
+        <div class="ts-rq-tile ts-rq-tile--wait"><span class="ts-rq-tile__icon"><i class="ti ti-hourglass-empty"></i></span><span><strong class="ts-num">{{ summary.unansweredRequests | ts }}</strong><small>{{ 'APP.unanswered' | translate }}</small></span></div>
+        <div class="ts-rq-tile ts-rq-tile--off"><span class="ts-rq-tile__icon"><i class="ti ti-ban"></i></span><span><strong class="ts-num">{{ summary.unavailableRequests | ts }}</strong><small>{{ 'APP.requestUnavailable' | translate }}</small></span></div>
+      </div>
       <div class="ts-listbar">
         <ts-search [hint]="schema?.searchPlaceholderAr || ('APP.search' | translate)" (changed)="list.setSearch($event)"></ts-search>
         <ts-segmented *ngIf="!vendor && schema?.presets?.length" [items]="presets()" [selected]="list.query.preset ?? 'all'" (changed)="list.setPreset($event)"></ts-segmented>
@@ -182,12 +181,14 @@ export class OfferSheetComponent {
         <ng-template let-r>
           <button type="button" class="ts-list-card ts-list-card--col ts-rq-card" [style.--rq-edge]="vendor ? 'var(--ts-line)' : view(r).edge" (click)="open(r)">
             <span class="ts-wrap ts-wrap--between">
+              <i class="ti ti-map-pin-filled ts-rq-pin" aria-hidden="true"></i>
               <strong class="ts-card-title ts-grow">{{ r.destination }}</strong>
               <ts-pill *ngIf="!vendor" [tone]="view(r).tone">{{ view(r).label | translate }}</ts-pill>
               <ts-pill *ngIf="vendor && r.myOfferStatus != null" tone="info">{{ 'APP.offerSent' | translate }}</ts-pill>
             </span>
             <span class="ts-muted"><i class="ti ti-calendar-event"></i> {{ describe(r) }}</span>
-            <span class="ts-wrap" *ngIf="hours(r) || (!vendor && (r.offersCount || r.viewsCount))">
+            <!-- One line of chips, kept even when empty so the cards stay one height -->
+            <span class="ts-chipline" tsOneLine>
               <ts-tag *ngIf="hours(r) as h" tone="danger" icon="ti ti-hourglass-high">{{ 'APP.rqHoursLeft' | translate: { n: num(h) } }}</ts-tag>
               <ng-container *ngIf="!vendor">
                 <ts-tag *ngIf="chosen(r) as c; else offersTag" tone="ok" icon="ti ti-building-store">{{ c.vendorName }} · {{ c.price | ts }} {{ 'APP.egp' | translate }}</ts-tag>
@@ -197,8 +198,11 @@ export class OfferSheetComponent {
                 <ts-tag *ngIf="hasOdd(r)" tone="danger" icon="ti ti-alert-triangle">{{ 'APP.rqOddOffer' | translate }}</ts-tag>
                 <ts-tag *ngIf="r.viewsCount" icon="ti ti-eye">{{ num(r.viewsCount) }}</ts-tag>
               </ng-container>
+              <span class="ts-tag ts-tone-neutral ts-more"></span>
             </span>
-            <span *ngIf="!vendor && r.customerName" class="ts-rq-customer"><i class="ti ti-user"></i> {{ r.customerName }}</span>
+            <span *ngIf="!vendor && r.customerName" class="ts-rq-customer">
+              <span class="ts-rq-initial" aria-hidden="true">{{ r.customerName.trim().charAt(0) }}</span>{{ r.customerName }}
+            </span>
           </button>
         </ng-template>
       </ts-paged-list>

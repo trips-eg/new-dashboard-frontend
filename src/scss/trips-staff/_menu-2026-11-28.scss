@@ -1,0 +1,284 @@
+// ---------- The side menu as in TRIPS Staff (28 Nov 2026) ----------
+// White menu: the logo and « in the brand corner, each entry with its icon in a peach tile, the current page as an
+// orange pill, the groups (analytics and reports, support and users, content and marketing) as cards with a peach
+// head that open and close, and the Trips waves at the bottom. « folds the menu to its icons (it used to hide it).
+// Loaded last from styles.scss, so it wins over the earlier menu looks in _theme and _luxor.
+
+$m-page: #fcfbfa;
+$m-tile: #fdebdc;
+$m-group-head: #fdeddf;
+$m-group-body: #f5f5f6;
+$m-ink: #1f3d5c;
+$m-line: rgb(31 61 92 / 8%);
+$m-orange: #f59a2e;
+$m-orange-deep: #e8740f;
+$m-folded: 92px;
+
+body.dashboard-layout {
+  // Wide enough for "Analytics and reports" beside its tile, as in TRIPS Staff
+  --ts-sidebar-width: 300px;
+
+  // Folded: the menu, the brand corner over it and the page margin follow the narrower width
+  &:has(.pc-sidebar.navbar-collapsed) {
+    --ts-sidebar-width: #{$m-folded};
+  }
+
+  .pc-sidebar,
+  .pc-sidebar .navbar-wrapper {
+    background: $m-page !important;
+    background-image: none !important;
+  }
+
+  .pc-sidebar .navbar-wrapper {
+    border: 1px solid $m-line;
+    box-shadow: 0 16px 36px rgb(31 61 92 / 8%);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .pc-sidebar .navbar-wrapper > app-nav-content {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  // The brand corner (top of the page on a computer, top of the drawer on a phone)
+  .pc-header .m-header,
+  .pc-sidebar .sidebar-brand-header {
+    background: $m-page !important;
+    color: $m-ink;
+  }
+
+  .brand-mark {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    box-shadow: 0 6px 14px rgb(31 61 92 / 18%);
+  }
+
+  .brand-copy strong {
+    color: $m-ink !important;
+    font-size: 22px;
+    font-weight: 800;
+  }
+
+  .brand-copy small {
+    color: rgb(31 61 92 / 70%) !important;
+  }
+
+  .pc-header .m-header .desktop-menu-toggle {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    border: 1px solid $m-line;
+    background: #fff;
+    color: $m-ink !important;
+  }
+
+  // The entries
+  .pc-sidebar .coded-inner-navbar {
+    padding: 8px 10px 0;
+  }
+
+  .pc-sidebar :is(.navbar-content, .coded-inner-navbar, .coded-inner-navbar li) {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .pc-sidebar .coded-inner-navbar > li {
+    margin-block: 4px;
+  }
+
+  .pc-sidebar .coded-inner-navbar :is(a.nav-link, .nav-section-toggle) {
+    display: flex !important;
+    align-items: center;
+    gap: 14px;
+    min-height: 58px;
+    padding: 8px 10px !important;
+    border-radius: 18px !important;
+    background: transparent;
+    color: $m-ink !important;
+    font-size: 16px;
+    font-weight: 700;
+    box-shadow: none;
+  }
+
+  .pc-sidebar .coded-inner-navbar .coded-micon {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 42px !important;
+    height: 42px !important;
+    margin: 0 !important;
+    border-radius: 12px;
+    background: $m-tile;
+    color: $m-orange-deep !important;
+    font-size: 18px;
+  }
+
+  .pc-sidebar .coded-inner-navbar .coded-micon i {
+    color: inherit !important;
+  }
+
+  .pc-sidebar .coded-inner-navbar .coded-mtext {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .pc-sidebar .coded-inner-navbar a.nav-link:hover {
+    background: rgb(253 235 220 / 55%) !important;
+  }
+
+  // The current page: an orange pill, white text, the icon on a light tile
+  .pc-sidebar .coded-inner-navbar a.nav-link.active {
+    background: linear-gradient(90deg, $m-orange, $m-orange-deep) !important;
+    color: #fff !important;
+    font-weight: 800;
+    box-shadow: 0 5px 14px rgb(232 116 15 / 25%);
+  }
+
+  [dir='rtl'] .pc-sidebar .coded-inner-navbar a.nav-link.active,
+  .pc-sidebar[dir='rtl'] .coded-inner-navbar a.nav-link.active {
+    background: linear-gradient(270deg, $m-orange, $m-orange-deep) !important;
+  }
+
+  .pc-sidebar .coded-inner-navbar a.nav-link.active .coded-micon {
+    background: rgb(255 255 255 / 20%);
+    color: #fff !important;
+  }
+
+  // A group: a card with a peach head and a light grey body; its entries are smaller with white tiles
+  .pc-sidebar .coded-inner-navbar li.coded-hasmenu {
+    overflow: hidden;
+    margin-block: 10px;
+    border-radius: 18px;
+    background: $m-group-body;
+  }
+
+  .pc-sidebar .coded-inner-navbar li.coded-hasmenu > .nav-section-toggle {
+    width: 100%;
+    border-radius: 0 !important;
+    background: $m-group-head !important;
+    font-size: 17px;
+    font-weight: 800;
+  }
+
+  .pc-sidebar .coded-inner-navbar li.coded-hasmenu > .nav-section-toggle .coded-micon {
+    background: transparent;
+  }
+
+  .pc-sidebar .coded-inner-navbar li.coded-hasmenu > .nav-section-toggle .section-chevron {
+    margin-inline-start: auto;
+    color: $m-orange-deep;
+    font-size: 18px;
+    transition: transform 0.2s ease;
+  }
+
+  .pc-sidebar .coded-inner-navbar li.coded-hasmenu:not(.coded-trigger) > .nav-section-toggle .section-chevron {
+    transform: rotate(90deg);
+  }
+
+  [dir='rtl'] .pc-sidebar .coded-inner-navbar li.coded-hasmenu:not(.coded-trigger) > .nav-section-toggle .section-chevron,
+  .pc-sidebar[dir='rtl'] .coded-inner-navbar li.coded-hasmenu:not(.coded-trigger) > .nav-section-toggle .section-chevron {
+    transform: rotate(-90deg);
+  }
+
+  .pc-sidebar .coded-inner-navbar .coded-submenu {
+    margin: 0 !important;
+    padding: 8px 10px 10px !important;
+    border: 0 !important;
+    background: transparent;
+  }
+
+  .pc-sidebar .coded-inner-navbar .coded-submenu a.nav-link {
+    min-height: 52px;
+    font-size: 15px;
+    font-weight: 600;
+    border-radius: 14px !important;
+  }
+
+  .pc-sidebar .coded-inner-navbar .coded-submenu a.nav-link .coded-micon {
+    width: 38px !important;
+    height: 38px !important;
+    background: #fff;
+    color: $m-ink !important;
+    box-shadow: 0 2px 6px rgb(31 61 92 / 6%);
+  }
+
+  .pc-sidebar .coded-inner-navbar .coded-submenu a.nav-link.active .coded-micon {
+    background: rgb(255 255 255 / 20%);
+    box-shadow: none;
+    color: #fff !important;
+  }
+
+  // "More" after a line, at the end of the list
+  .pc-sidebar .coded-inner-navbar > li:last-child {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid $m-line;
+  }
+
+  // The Trips waves, pyramids and plane at the bottom of the menu
+  .pc-sidebar .sidebar-waves {
+    flex: 0 0 auto;
+    height: 150px;
+    background: url('/assets/images/menu-waves.svg') no-repeat bottom center / 100% auto;
+    pointer-events: none;
+  }
+
+  [dir='ltr'] .pc-sidebar .sidebar-waves,
+  .pc-sidebar[dir='ltr'] .sidebar-waves {
+    transform: scaleX(-1);
+  }
+
+  // Folded to icons (a computer only): the texts, the chevrons and the waves go; the groups keep their entries
+  @media (min-width: 1025px) {
+    .pc-sidebar.navbar-collapsed {
+      width: $m-folded !important;
+    }
+
+    .pc-sidebar.navbar-collapsed ~ .pc-container,
+    .pc-sidebar.navbar-collapsed ~ .pc-footer {
+      margin-inline-start: $m-folded !important;
+    }
+
+    .pc-sidebar.navbar-collapsed .coded-inner-navbar {
+      padding-inline: 6px;
+    }
+
+    .pc-sidebar.navbar-collapsed :is(.coded-mtext, .section-chevron, .sidebar-waves) {
+      display: none !important;
+    }
+
+    .pc-sidebar.navbar-collapsed .coded-inner-navbar :is(a.nav-link, .nav-section-toggle) {
+      justify-content: center;
+      padding-inline: 0 !important;
+    }
+
+    .pc-sidebar.navbar-collapsed .coded-inner-navbar .coded-submenu {
+      padding-inline: 4px !important;
+    }
+
+    // Folded, the brand corner keeps only », centred over the icons
+    .pc-header .m-header:has(.desktop-menu-toggle[aria-expanded='false']) {
+      justify-content: center;
+      padding-inline: 0;
+    }
+
+    .pc-header .m-header:has(.desktop-menu-toggle[aria-expanded='false']) .brand-link {
+      display: none !important;
+    }
+  }
+}
+
+// « points to the menu's edge in both directions (the icon is drawn for left to right)
+body.dashboard-layout [dir='rtl'] .fold-arrow,
+body.dashboard-layout[dir='rtl'] .fold-arrow,
+html[dir='rtl'] body.dashboard-layout .fold-arrow {
+  display: inline-block;
+  transform: scaleX(-1);
+}

@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   ContentChild,
+  Directive,
   ElementRef,
   EventEmitter,
   Input,
@@ -509,4 +510,52 @@ export class FilterDrawerComponent implements OnInit, OnDestroy {
 
 export { apiDate };
 
-export const LISTS = [SearchComponent, ChipBarComponent, SegmentedComponent, TicketComponent, PagedListComponent, FilterDrawerComponent] as const;
+/**
+ * Keeps its children on one line so every card is the same height (28 Nov 2026, as in TRIPS Staff): the ones that
+ * don't fit are hidden and counted in the child marked `.ts-more` ("+2"); the card's page shows them all.
+ */
+@Directive({ selector: '[tsOneLine]', standalone: true })
+export class OneLineDirective implements AfterViewInit, OnDestroy {
+  private readonly el = inject(ElementRef<HTMLElement>);
+  private resize?: ResizeObserver;
+  private changes?: MutationObserver;
+  private fitting = false;
+
+  ngAfterViewInit(): void {
+    const host = this.el.nativeElement;
+    this.resize = new ResizeObserver(() => this.fit());
+    this.resize.observe(host);
+    this.changes = new MutationObserver(() => this.fit());
+    this.changes.observe(host, { childList: true, subtree: true, characterData: true });
+    this.fit();
+  }
+
+  ngOnDestroy(): void {
+    this.resize?.disconnect();
+    this.changes?.disconnect();
+  }
+
+  private fit(): void {
+    if (this.fitting) return;
+    this.fitting = true;
+    const host = this.el.nativeElement;
+    const more = host.querySelector(':scope > .ts-more') as HTMLElement | null;
+    const kids = (Array.from(host.children) as HTMLElement[]).filter((c) => c !== more);
+    kids.forEach((k) => (k.style.display = ''));
+    if (more) more.style.display = 'none';
+    const fits = () => host.scrollWidth <= host.clientWidth + 1;
+    if (!fits() && more) {
+      more.style.display = '';
+      let hidden = 0;
+      for (let i = kids.length - 1; i >= 0 && !fits(); i--) {
+        kids[i].style.display = 'none';
+        hidden++;
+        more.textContent = '‎+' + hidden;
+      }
+    }
+    // The observers see our own changes; let them settle before listening again
+    queueMicrotask(() => (this.fitting = false));
+  }
+}
+
+export const LISTS = [SearchComponent, ChipBarComponent, SegmentedComponent, TicketComponent, PagedListComponent, FilterDrawerComponent, OneLineDirective] as const;

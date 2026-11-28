@@ -6,8 +6,8 @@
     'mob-open': navCollapsedMob
   }"
   (NavCollapsedMob)="closeMenu()"
-  [attr.inert]="(windowWidth <= 1024 ? !navCollapsedMob : navCollapsed) ? '' : null"
-  [attr.aria-hidden]="(windowWidth <= 1024 ? !navCollapsedMob : navCollapsed) ? 'true' : null"
+  [attr.inert]="windowWidth <= 1024 && !navCollapsedMob ? '' : null"
+  [attr.aria-hidden]="windowWidth <= 1024 && !navCollapsedMob ? 'true' : null"
   [dir]="'dir' | translate"
 ></app-navigation>
 <app-nav-bar

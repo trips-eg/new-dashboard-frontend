@@ -338,6 +338,62 @@ const STAFF_MARKETING = {
   ]
 };
 
+/** The menu's groups as in TRIPS Staff (28 Nov 2026): analytics with the products, then support with the
+ *  subscriptions; each opens and closes as a card. */
+const STAFF_ANALYTICS_REPORTS = {
+  ...STAFF_ANALYTICS,
+  title: 'APP.groupAnalyticsReports',
+  icon: 'fas fa-chart-column',
+  children: [
+    ...STAFF_ANALYTICS.children,
+    {
+      id: 'a-services',
+      title: 'APP.tabProducts',
+      type: 'item',
+      classes: 'nav-item',
+      url: '/a/services',
+      icon: 'fas fa-layer-group',
+      breadcrumbs: false,
+      permissions: [Permissions.TravelCreate, Permissions.OutingsCreate, Permissions.HajjCreate, Permissions.HotelCreate, Permissions.BookingView],
+      adminOnly: true
+    }
+  ]
+};
+
+const STAFF_SUPPORT_USERS = {
+  id: 'staff-support-users',
+  title: 'APP.groupSupportUsers',
+  type: 'collapse',
+  classes: 'nav-item',
+  icon: 'fas fa-headset',
+  breadcrumbs: false,
+  adminOnly: true,
+  children: [
+    {
+      id: 'a-support-chat',
+      title: 'SUPPORT.navTitle',
+      type: 'item',
+      classes: 'nav-item',
+      url: '/a/support-chat',
+      icon: 'fas fa-comments',
+      breadcrumbs: false,
+      permissions: [Permissions.SupportChatView],
+      adminOnly: true
+    },
+    {
+      id: 'a-subscriptions',
+      title: 'SUB.title',
+      type: 'item',
+      classes: 'nav-item',
+      url: '/a/more/subscriptions',
+      icon: 'fas fa-file-invoice-dollar',
+      breadcrumbs: false,
+      permissions: [Permissions.SubscriptionsView],
+      adminOnly: true
+    }
+  ]
+};
+
 /** The dashboard menu before the TRIPS Staff tabs; shown under "Old screens" so no screen is lost. */
 const LegacyItems = [
   {
@@ -997,18 +1053,7 @@ const NavigationItems = [
     breadcrumbs: false,
     permissions: [Permissions.ScannerView]
   },
-  STAFF_ANALYTICS,
-  {
-    id: 'a-services',
-    title: 'APP.tabProducts',
-    type: 'item',
-    classes: 'nav-item',
-    url: '/a/services',
-    icon: 'fas fa-layer-group',
-    breadcrumbs: false,
-    permissions: [Permissions.TravelCreate, Permissions.OutingsCreate, Permissions.HajjCreate, Permissions.HotelCreate, Permissions.BookingView],
-    adminOnly: true
-  },
+  STAFF_ANALYTICS_REPORTS,
   {
     id: 'v-products',
     title: 'APP.tabMyProducts',
@@ -1020,28 +1065,7 @@ const NavigationItems = [
     permissions: [Permissions.BookingView],
     vendorOnly: true
   },
-  {
-    id: 'a-support-chat',
-    title: 'SUPPORT.navTitle',
-    type: 'item',
-    classes: 'nav-item',
-    url: '/a/support-chat',
-    icon: 'fas fa-comments',
-    breadcrumbs: false,
-    permissions: [Permissions.SupportChatView],
-    adminOnly: true
-  },
-  {
-    id: 'a-subscriptions',
-    title: 'SUB.title',
-    type: 'item',
-    classes: 'nav-item',
-    url: '/a/more/subscriptions',
-    icon: 'fas fa-file-invoice-dollar',
-    breadcrumbs: false,
-    permissions: [Permissions.SubscriptionsView],
-    adminOnly: true
-  },
+  STAFF_SUPPORT_USERS,
   STAFF_MARKETING,
   {
     id: 'a-more',

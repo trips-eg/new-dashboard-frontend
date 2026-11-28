@@ -13,7 +13,8 @@ export class NavCollapseComponent implements OnInit {
   private static nextId = 0;
   @Input() item!: NavigationItem;
   readonly submenuId = 'nav-submenu-' + NavCollapseComponent.nextId++;
-  expanded = false;
+  /** The groups start open, as in TRIPS Staff (28 Nov 2026); the head closes and reopens one. */
+  expanded = true;
   active = false;
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);

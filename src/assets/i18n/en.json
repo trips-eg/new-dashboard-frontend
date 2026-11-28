@@ -1542,6 +1542,9 @@
     "LANGUAGE": "Switch language"
   },
   "AUTH_UI": {
+    "EXPLORE": "Explore",
+    "BOOK": "Book",
+    "TRAVEL": "Travel",
     "BRAND_TAGLINE": "One workspace for the Trips team, vendors and gate scanners.",
     "BRAND_ROLES": "Who signs in here",
     "ROLE_ADMIN": "Admin",
@@ -2104,6 +2107,10 @@
     "vendors": "Vendors",
     "groupMoney": "Money",
     "groupMarketing": "Content and marketing",
+    "groupAnalyticsReports": "Analytics and reports",
+    "groupSupportUsers": "Support and users",
+    "menuCollapse": "Collapse the menu",
+    "menuExpand": "Expand the menu",
     "notifications": "Notifications",
     "scanHistory": "Scan history",
     "myBusiness": "My business",

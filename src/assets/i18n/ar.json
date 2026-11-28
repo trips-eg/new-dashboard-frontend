@@ -1578,6 +1578,9 @@
     "LANGUAGE": "تغيير اللغة"
   },
   "AUTH_UI": {
+    "EXPLORE": "اكتشف",
+    "BOOK": "احجز",
+    "TRAVEL": "سافر",
     "BRAND_TAGLINE": "مساحة شغل واحدة لفريق Trips والموردين وماسحي التذاكر.",
     "BRAND_ROLES": "مين بيدخل من هنا",
     "ROLE_ADMIN": "الإدارة",
@@ -2140,6 +2143,10 @@
     "vendors": "الموردين",
     "groupMoney": "الفلوس",
     "groupMarketing": "المحتوى والتسويق",
+    "groupAnalyticsReports": "التحليلات والتقارير",
+    "groupSupportUsers": "الدعم والمستخدمون",
+    "menuCollapse": "صغّر القايمة",
+    "menuExpand": "كبّر القايمة",
     "notifications": "الإشعارات",
     "scanHistory": "سجل المسح",
     "myBusiness": "شغلي",

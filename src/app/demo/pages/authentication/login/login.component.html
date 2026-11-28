@@ -1,14 +1,27 @@
 <main class="login-wrapper">
   <section class="login-layout" aria-labelledby="login-title">
+    <!-- The photo side (28 Nov 2026, as in TRIPS Staff): the sunset lake, the brand, the slogan and who it is for -->
     <aside class="login-brand">
-      <img src="assets/images/new logo.PNG" alt="Trips" class="brand-logo" width="96" height="96" fetchpriority="high" />
-      <p class="brand-title">TRIPS</p>
+      <div class="brand-photo" aria-hidden="true"></div>
+      <div class="brand-top">
+        <img src="assets/images/new logo.PNG" alt="Trips" class="brand-logo" width="64" height="64" fetchpriority="high" />
+        <span class="brand-words">
+          <span class="brand-title">Trips</span>
+          <span class="brand-sub">TRAVEL &amp; TOURISM</span>
+        </span>
+      </div>
+      <p class="brand-slogan">
+        <span>{{ 'AUTH_UI.EXPLORE' | translate }}</span>
+        <span>{{ 'AUTH_UI.BOOK' | translate }}</span>
+        <span class="brand-hand">{{ 'AUTH_UI.TRAVEL' | translate }}</span>
+      </p>
       <p class="brand-tagline">{{ 'AUTH_UI.BRAND_TAGLINE' | translate }}</p>
       <ul class="brand-roles" [attr.aria-label]="'AUTH_UI.BRAND_ROLES' | translate">
-        <li><i class="ti ti-layout-dashboard" aria-hidden="true"></i>{{ 'AUTH_UI.ROLE_ADMIN' | translate }}</li>
+        <li><i class="ti ti-user" aria-hidden="true"></i>{{ 'AUTH_UI.ROLE_ADMIN' | translate }}</li>
         <li><i class="ti ti-building-store" aria-hidden="true"></i>{{ 'AUTH_UI.ROLE_VENDOR' | translate }}</li>
-        <li><i class="ti ti-scan" aria-hidden="true"></i>{{ 'AUTH_UI.ROLE_SCANNER' | translate }}</li>
+        <li><i class="ti ti-ticket" aria-hidden="true"></i>{{ 'AUTH_UI.ROLE_SCANNER' | translate }}</li>
       </ul>
+      <span class="brand-pin" aria-hidden="true"><i class="ti ti-map-pin-filled"></i></span>
     </aside>
     <div class="login-content">
       <header class="login-toolbar">
@@ -26,12 +39,12 @@
       </header>
       <div class="login-content__inner">
         <div class="login-heading">
-          <h1 id="login-title" class="login-title">{{ 'AUTH_UI.WELCOME' | translate }}</h1>
+          <h1 id="login-title" class="login-title">{{ 'AUTH_UI.WELCOME' | translate }} <span class="wave" aria-hidden="true">👋</span></h1>
           <p class="login-subtitle">{{ 'AUTH_UI.INTRO' | translate }}</p>
         </div>
         <form [formGroup]="signInForm" (ngSubmit)="onSubmit()" [attr.aria-busy]="isLoading">
           <div class="login-field">
-            <label for="username">{{ 'AUTH_UI.USERNAME' | translate }}</label>
+            <label for="username"><i class="ti ti-user" aria-hidden="true"></i>{{ 'AUTH_UI.USERNAME' | translate }}</label>
             <input
               #usernameInput
               type="text"
@@ -59,7 +72,7 @@
           </div>
           <div class="login-field">
             <div class="field-heading">
-              <label for="password">{{ 'Password' | translate }}</label>
+              <label for="password"><i class="ti ti-lock" aria-hidden="true"></i>{{ 'Password' | translate }}</label>
               <a routerLink="/forgot-password">{{ 'AUTH_UI.FORGOT_PASSWORD' | translate }}</a>
             </div>
             <div class="password-field">

@@ -1,0 +1,458 @@
+// ---------- The bookings and custom requests pages as in TRIPS Staff (28 Nov 2026) ----------
+// A screen gets `ts-lux` (and ts-lux--bookings / ts-lux--requests for its title icon): the title and the search +
+// filters in white rounded cards, dark grey text and grey lines instead of the browns, the chosen chip in orange,
+// cards in three columns of one height, and the drawing of the pyramids, palms and a suitcase along the bottom.
+// Only these pages change; the rest of the dashboard keeps its tokens.
+
+$x-orange: #f59a2e;
+$x-orange-deep: #e8740f;
+$x-peach: #ffefe2;
+
+.ts-lux {
+  // The browns of the Staff tokens, turned to greys on this page only
+  --ts-ink: #22222a;
+  --ts-ink-nav: #3d3c46;
+  --ts-ink-muted: #6e6c78;
+  --ts-ink-faint: #9a98a3;
+  --ts-ink-soft: #55535e;
+  --ts-navy-ink: #22222a;
+  --ts-line: #e9e6ee;
+  --ts-line-control: #e9e6ee;
+  --ts-hover: #f3f2f6;
+  --ts-selected: #{$x-peach};
+  --ts-canc-bg: #f3f2f6;
+  --ts-canc-fg: #55535e;
+  --ts-canc-line: #e9e6ee;
+  position: relative;
+  isolation: isolate;
+  min-height: calc(100vh - 160px);
+  padding-bottom: 170px;
+}
+
+// The drawing along the bottom, behind the cards
+.ts-lux::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  z-index: -1;
+  height: 190px;
+  background:
+    url('/assets/images/list-backdrop-city.svg') no-repeat left 8px bottom 18px / auto 170px,
+    url('/assets/images/list-backdrop-suitcase.svg') no-repeat right 8px bottom 0 / auto 150px,
+    url('/assets/images/list-backdrop-dunes.svg') no-repeat bottom center / 100% 60px;
+  pointer-events: none;
+}
+
+[dir='ltr'] .ts-lux::after {
+  transform: scaleX(-1);
+}
+
+// The title card
+.ts-lux .ts-appbar {
+  position: relative;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--ts-line);
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 6px 18px rgb(34 34 42 / 6%);
+}
+
+.ts-lux .ts-appbar::before {
+  content: '';
+  flex: 0 0 50px;
+  width: 50px;
+  height: 50px;
+  border-radius: 14px;
+  background: $x-peach center / 28px 28px no-repeat;
+}
+
+.ts-lux--bookings .ts-appbar::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e8740f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='5' width='16' height='16' rx='2'/%3E%3Cpath d='M16 3v4M8 3v4M4 11h16M8 15h2M12 15h2M16 15h.01M8 18h.01M12 18h2'/%3E%3C/svg%3E");
+}
+
+.ts-lux--requests .ts-appbar::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e8740f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M8 16l2-6 6-2-2 6z'/%3E%3C/svg%3E");
+}
+
+.ts-lux .ts-appbar__title h1 {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ts-ink);
+}
+
+.ts-lux .ts-appbar__title p {
+  color: var(--ts-ink-muted);
+}
+
+.ts-lux .ts-icon-btn {
+  color: var(--ts-ink);
+}
+
+// The new booking button: an orange pill in the title card on a computer, floating on a phone
+.ts-lux .ts-fab {
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, $x-orange, $x-orange-deep);
+  box-shadow: 0 6px 14px rgb(232 116 15 / 30%);
+  color: #fff;
+}
+
+@media (min-width: 768px) {
+  .ts-lux .ts-appbar .ts-fab--float {
+    position: static;
+    padding: 12px 22px;
+  }
+}
+
+// The search and filters card
+.ts-lux .ts-listbar {
+  padding: 14px 14px 0;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 6px 18px rgb(34 34 42 / 6%);
+}
+
+.ts-lux .ts-search {
+  border-radius: 30px;
+  background: #faf9fb;
+  border-color: var(--ts-line);
+}
+
+.ts-lux .ts-chip {
+  border-color: var(--ts-line);
+  background: #fff;
+  color: var(--ts-ink);
+}
+
+.ts-lux .ts-chip.is-selected {
+  border-color: transparent;
+  background: linear-gradient(90deg, $x-orange, $x-orange-deep);
+  box-shadow: 0 4px 10px rgb(232 116 15 / 25%);
+  color: #fff;
+}
+
+.ts-lux .ts-chip.is-selected .ts-chip__dot {
+  background: #fff !important;
+}
+
+.ts-lux .ts-segmented {
+  border-bottom: 0;
+  background: transparent;
+}
+
+.ts-lux .ts-segmented button.is-selected,
+.ts-lux .ts-segmented .is-selected {
+  border-bottom-color: $x-orange-deep;
+  color: var(--ts-ink);
+}
+
+.ts-lux .ts-group-label {
+  margin: 14px 6px 6px;
+  color: var(--ts-ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+// Three cards in a row on a computer, each row as tall as its tallest card
+// A card needs about 380px for a name, its history and the barcode side by side: two in a row on a laptop beside
+// the menu, three on a wider screen
+.ts-lux .ts-list--grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr));
+  align-items: stretch;
+  gap: 16px;
+}
+
+@media (min-width: 1500px) {
+  .ts-lux .ts-list--grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.ts-lux .ts-list--grid > *:not(.ts-group-label) {
+  display: flex;
+  flex-direction: column;
+}
+
+.ts-lux .ts-list--grid > * > * {
+  flex: 1 1 auto;
+}
+
+// ---------- The booking as a boarding pass ----------
+.ts-lux .ts-pass,
+.ts-lux .ts-pass .ts-ticket {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.ts-lux .ts-pass .ts-ticket {
+  overflow: hidden;
+  border-radius: 20px;
+  background: #fffefc;
+  box-shadow: 0 6px 16px rgb(34 34 42 / 8%);
+}
+
+// The orange band along the top, curving down at the corners, with a plane at the end
+.ts-lux .ts-pass .ts-ticket::before {
+  content: '';
+  display: block;
+  height: 26px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23fff'%3E%3Cpath d='M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z'/%3E%3C/svg%3E")
+      no-repeat calc(100% - 12px) 3px / 18px 18px,
+    linear-gradient(90deg, $x-orange, $x-orange-deep);
+  clip-path: path('M0 0 H2000 V26 Q1990 11 1956 11 H44 Q10 11 0 26 Z');
+}
+
+[dir='rtl'] .ts-lux .ts-pass .ts-ticket::before {
+  background-position:
+    12px 3px,
+    0 0;
+}
+
+.ts-lux .ts-pass .ts-ticket__top {
+  position: relative;
+  flex: 1 1 auto;
+  padding: 10px 16px 12px;
+  padding-inline-end: 52px;
+}
+
+// The barcode down the side, behind a dashed line
+.ts-lux .ts-pass__barcode {
+  position: absolute;
+  top: 10px;
+  bottom: 12px;
+  inset-inline-end: 12px;
+  width: 18px;
+  background: repeating-linear-gradient(
+    180deg,
+    #2b2b33 0 2px,
+    transparent 2px 4px,
+    #2b2b33 4px 5px,
+    transparent 5px 8px,
+    #2b2b33 8px 11px,
+    transparent 11px 13px
+  );
+}
+
+.ts-lux .ts-pass__barcode::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  inset-inline-start: -9px;
+  border-inline-start: 1.5px dashed var(--ts-line);
+}
+
+.ts-lux .ts-pass .ts-card-title {
+  font-weight: 700;
+}
+
+.ts-lux .ts-pass .ts-avatar {
+  background: $x-peach;
+  color: $x-orange-deep;
+}
+
+// The facts and the chips each on one line; the hidden ones are counted in "+N"
+.ts-lux :is(.ts-bk-facts, .ts-chipline)[tsOneLine],
+.ts-lux .ts-chipline {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  overflow: hidden;
+  gap: 8px;
+}
+
+.ts-lux .ts-bk-facts {
+  gap: 14px;
+}
+
+.ts-lux .ts-chipline {
+  margin-top: 10px;
+}
+
+.ts-lux .ts-chipline > *,
+.ts-lux .ts-bk-facts > * {
+  flex: 0 0 auto;
+}
+
+.ts-lux .ts-pass .ts-card-row .ts-wrap {
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.ts-lux .ts-pass .ts-card-row .ts-wrap > * {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ts-lux .ts-pass .ts-total {
+  color: var(--ts-ink);
+  font-weight: 700;
+}
+
+// The name keeps most of the line; a long name or history ends in "…" on its own reading side
+.ts-lux .ts-pass .ts-card-row .ts-wrap > .ts-card-title {
+  flex: 0 1 auto;
+  unicode-bidi: plaintext;
+}
+
+// The history chip gives way first (it shrinks a hundred times faster than the name)
+.ts-lux .ts-pass .ts-card-row .ts-wrap > ts-tag {
+  flex: 0 100 auto;
+  min-width: 36px;
+}
+
+.ts-lux .ts-pass .ts-card-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// The reference gives way first, on one line; the totals always show in full
+.ts-lux .ts-pass .ts-ticket__bottom .ts-grow {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ts-lux .ts-pass .ts-ticket__bottom :is(.ts-strike, .ts-total, ts-dot) {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+// ---------- Custom requests ----------
+// The four numbers as tiles
+.ts-lux .ts-rq-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+@media (max-width: 767px) {
+  .ts-lux .ts-rq-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+
+.ts-lux .ts-rq-tile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--ts-line);
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 6px 18px rgb(34 34 42 / 6%);
+}
+
+.ts-lux .ts-rq-tile > span:last-child {
+  display: grid;
+  min-width: 0;
+}
+
+.ts-lux .ts-rq-tile strong {
+  color: var(--ts-ink);
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.ts-lux .ts-rq-tile small {
+  overflow: hidden;
+  color: var(--ts-ink-muted);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ts-lux .ts-rq-tile__icon {
+  display: inline-flex;
+  flex: 0 0 44px;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--ts-hover);
+  color: var(--ts-ink);
+  font-size: 22px;
+}
+
+.ts-lux .ts-rq-tile--ok .ts-rq-tile__icon {
+  background: var(--ts-ok-bg);
+  color: var(--ts-ok-fg);
+}
+
+.ts-lux .ts-rq-tile--wait .ts-rq-tile__icon {
+  background: $x-peach;
+  color: $x-orange-deep;
+}
+
+.ts-lux .ts-rq-tile--off .ts-rq-tile__icon {
+  color: var(--ts-ink-muted);
+}
+
+// A request: a band in the colour of where it stands, the place with a pin, the chips on one line, and the
+// customer at the bottom under a dashed line
+.ts-lux .ts-rq-card {
+  height: 100%;
+  overflow: hidden;
+  padding: 20px 16px 14px;
+  gap: 10px;
+  border-radius: 20px;
+  background: #fffefc;
+  box-shadow: 0 6px 16px rgb(34 34 42 / 8%);
+}
+
+.ts-lux .ts-rq-card::before {
+  inset: 0 0 auto;
+  width: auto;
+  height: 6px;
+}
+
+.ts-lux .ts-rq-card .ts-card-title {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.ts-lux .ts-rq-pin {
+  color: $x-orange-deep;
+  font-size: 20px;
+}
+
+.ts-lux .ts-rq-card .ts-chipline {
+  min-height: 30px;
+  margin-top: 0;
+}
+
+.ts-lux .ts-rq-customer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1.5px dashed var(--ts-line);
+  color: var(--ts-ink);
+  font-weight: 600;
+}
+
+.ts-lux .ts-rq-initial {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: $x-peach;
+  color: $x-orange-deep;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+}

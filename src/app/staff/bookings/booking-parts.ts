@@ -14,8 +14,10 @@ import { fmtDate, fmtNum } from '../core/format';
   imports: [CommonModule, TranslateModule, ...KIT, ...LISTS],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ts-ticket [borderColor]="waiting ? 'var(--ts-pend-line)' : null" (click)="open.emit()" (keydown.enter)="open.emit()">
+    <ts-ticket class="ts-pass" [borderColor]="waiting ? 'var(--ts-pend-line)' : null" (click)="open.emit()" (keydown.enter)="open.emit()">
       <div top>
+        <!-- The boarding pass of 28 Nov 2026: a barcode down the side (decoration only) -->
+        <span class="ts-pass__barcode" aria-hidden="true"></span>
         <div class="ts-card-row">
           <ts-avatar [name]="b.customer.name"></ts-avatar>
           <div class="ts-card-row__main">
@@ -27,17 +29,21 @@ import { fmtDate, fmtNum } from '../core/format';
           </div>
           <ts-pill [tone]="tone">{{ waiting ? ('APP.checkReceipt' | translate) : b.statusName }}</ts-pill>
         </div>
-        <div class="ts-bk-facts">
+        <div class="ts-bk-facts" tsOneLine>
           <span *ngIf="people > 0"><i class="ti ti-users"></i>{{ 'APP.peopleN' | translate: { n: num(people) } }}</span>
           <span *ngIf="date"><i class="ti ti-calendar-event"></i>{{ date }}</span>
           <span *ngIf="b.customer.phone" class="ts-num" dir="ltr"><i class="ti ti-phone"></i>{{ b.customer.phone }}</span>
           <span *ngIf="!b.customer.phone && b.customer.contactHidden" class="ts-muted"><i class="ti ti-lock"></i>{{ 'APP.contactHiddenShort' | translate }}</span>
+          <span class="ts-more ts-muted"></span>
         </div>
-        <div class="ts-wrap" style="margin-top: 10px">
+        <!-- One line of chips; what doesn't fit is counted in "+N" so every pass is the same height -->
+        <div class="ts-chipline" tsOneLine>
           <ts-tag [icon]="pay.icon" [tone]="pay.tone">{{ pay.label }}</ts-tag>
+          <ts-tag *ngIf="payMethod" tone="info">{{ payMethod }}</ts-tag>
           <ts-tag *ngIf="item?.vendorName" icon="ti ti-building-store">{{ item?.vendorName }}</ts-tag>
           <ts-tag *ngIf="b.coupon?.code" icon="ti ti-tag" tone="ok">{{ b.coupon?.code }} −{{ b.couponDiscount | ts }}</ts-tag>
           <ts-tag *ngIf="b.paidFromBonus > 0" icon="ti ti-gift" tone="gold">{{ 'APP.bonus' | translate }} −{{ b.paidFromBonus | ts }}</ts-tag>
+          <span class="ts-tag ts-tone-neutral ts-more"></span>
         </div>
       </div>
       <div bottom class="ts-spread">
@@ -114,7 +120,13 @@ export class BookingCardComponent {
     if (this.b.payChannel === 'instapay') return { label: this.t('APP.payInstaPay'), icon: 'ti ti-receipt', tone: 'pending' };
     if (this.b.payChannel === 'wallet') return { label: this.t('APP.wallet'), icon: 'ti ti-wallet', tone: 'neutral' };
     const m = this.b.payMethod;
-    return { label: `EasyKash${m == null ? '' : ' · ' + this.t(PayMethod.label(m))}`, icon: 'ti ti-credit-card', tone: 'info' };
+    return { label: 'EasyKash', icon: 'ti ti-credit-card', tone: 'info' };
+  }
+
+  /** The way of paying through EasyKash (card, installments…), as a chip of its own beside "EasyKash". */
+  get payMethod(): string | null {
+    if (this.b.payChannel === 'instapay' || this.b.payChannel === 'wallet' || this.b.payMethod == null) return null;
+    return this.t(PayMethod.label(this.b.payMethod));
   }
 
   /** BookingsCount counts this booking too: "first booking", or how many before it and how many of all were completed. */

@@ -11,10 +11,12 @@
     class="pc-head-link desktop-menu-toggle"
     id="sidebar-hide"
     (click)="navCollapse()"
-    [attr.aria-label]="(navCollapsed ? 'NAV_UI.EXPAND_SIDEBAR' : 'NAV_UI.COLLAPSE_SIDEBAR') | translate"
+    [attr.aria-label]="(navCollapsed ? 'APP.menuExpand' : 'APP.menuCollapse') | translate"
+    [attr.title]="(navCollapsed ? 'APP.menuExpand' : 'APP.menuCollapse') | translate"
     [attr.aria-expanded]="!navCollapsed"
     aria-controls="dashboard-sidebar"
   >
-    <i [class]="navCollapsed ? 'ti ti-layout-sidebar-left-expand' : 'ti ti-layout-sidebar-left-collapse'" aria-hidden="true"></i>
+    <!-- « folds the menu to its icons, » opens it again -->
+    <i [class]="navCollapsed ? 'ti ti-chevrons-right fold-arrow' : 'ti ti-chevrons-left fold-arrow'" aria-hidden="true"></i>
   </button>
 </div>
