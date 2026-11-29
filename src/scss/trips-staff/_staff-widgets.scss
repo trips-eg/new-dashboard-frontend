@@ -426,6 +426,120 @@ a.ts-kpi:hover {
   border-color: var(--ts-line);
 }
 
+// Customer sign-ins by Android and iPhone (29 Nov 2026): a two-column tile next to "Due to vendors"
+.ts-kpi-grid__wide {
+  grid-column: span 2;
+  min-width: 0;
+}
+
+// On a wide screen the four tiles and the sign-ins card share one row
+@media (min-width: 1280px) {
+  .ts-kpi-grid:has(> .ts-kpi-grid__wide) {
+    grid-template-columns: repeat(4, minmax(150px, 1fr)) minmax(320px, 1.7fr);
+  }
+
+  .ts-kpi-grid > .ts-kpi-grid__wide {
+    grid-column: auto;
+  }
+}
+
+.ts-logins {
+  gap: 8px;
+}
+
+.ts-logins .ts-kpi__head {
+  flex-wrap: wrap;
+}
+
+.ts-logins .ts-kpi__label {
+  white-space: nowrap;
+}
+
+.ts-logins__modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.ts-logins__modes .ts-chip {
+  padding: 2px 10px;
+  font-size: 12px;
+}
+
+.ts-logins__range {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.ts-logins__range label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ts-logins__range input {
+  width: 150px;
+}
+
+.ts-logins__error {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--ts-canc-ink);
+  font-size: 12px;
+}
+
+.ts-logins__table.is-loading {
+  opacity: 0.5;
+}
+
+.ts-logins__row {
+  display: grid;
+  grid-template-columns: minmax(90px, 1.2fr) minmax(60px, 0.8fr) minmax(90px, 1.2fr);
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 0;
+  border-top: 1px solid var(--ts-line);
+}
+
+.ts-logins__row--head {
+  padding-top: 0;
+  border-top: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  opacity: 0.7;
+}
+
+.ts-logins__platform {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.ts-logins__row[data-platform='android'] .ts-logins__platform i {
+  color: #3ddc84;
+}
+
+.ts-logins__num {
+  font-family: var(--ts-font-latin);
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ts-logins__num small {
+  display: block;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  opacity: 0.7;
+}
+
 .ts-kpi__head {
   display: flex;
   align-items: center;
@@ -1079,6 +1193,10 @@ a.ts-action-row:hover {
 
   .ts-kpi {
     padding: 12px;
+  }
+
+  .ts-logins__range input {
+    width: 130px;
   }
 
   .ts-kpi__value {

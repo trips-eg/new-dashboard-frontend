@@ -1,0 +1,49 @@
+<section class="ts-kpi ts-tone-neutral ts-logins" [attr.aria-label]="'APP.loginsTitle' | translate">
+  <div class="ts-kpi__head">
+    <span class="ts-kpi__icon" aria-hidden="true"><i class="ti ti-login-2"></i></span>
+    <span class="ts-kpi__label">{{ 'APP.loginsTitle' | translate }}</span>
+    <div class="ts-logins__modes" role="group">
+      <button type="button" class="ts-chip" [class.is-selected]="mode === 'all'" [attr.aria-pressed]="mode === 'all'" (click)="setMode('all')">
+        {{ 'APP.loginsAllTime' | translate }}
+      </button>
+      <button type="button" class="ts-chip" [class.is-selected]="mode === 'period'" [attr.aria-pressed]="mode === 'period'" (click)="setMode('period')">
+        <i class="ti ti-calendar-event" aria-hidden="true"></i>{{ 'APP.loginsPeriod' | translate }}
+      </button>
+    </div>
+  </div>
+
+  <form class="ts-logins__range" *ngIf="mode === 'period'" (submit)="$event.preventDefault(); apply()">
+    <label>
+      <span>{{ 'APP.loginsFrom' | translate }}</span>
+      <input type="date" class="form-control form-control-sm" [max]="todayIso" [value]="from" (input)="from = $any($event.target).value; error = ''" />
+    </label>
+    <label>
+      <span>{{ 'APP.loginsTo' | translate }}</span>
+      <input type="date" class="form-control form-control-sm" [max]="todayIso" [value]="to" (input)="to = $any($event.target).value; error = ''" />
+    </label>
+    <button type="submit" class="btn btn-sm btn-primary"><i class="ti ti-check" aria-hidden="true"></i>{{ 'APP.rangeApply' | translate }}</button>
+    <p class="ts-logins__error" *ngIf="error" role="alert">{{ error | translate }}</p>
+  </form>
+
+  <div class="ts-logins__table" [class.is-loading]="loading">
+    <div class="ts-logins__row ts-logins__row--head">
+      <span></span>
+      <span>{{ 'APP.loginsToday' | translate }}</span>
+      <span>{{ (mode === 'period' ? 'APP.loginsPeriodTotal' : 'APP.loginsTotal') | translate }}</span>
+    </div>
+    <div class="ts-logins__row" *ngFor="let r of rows" [attr.data-platform]="r.key">
+      <span class="ts-logins__platform"><i [class]="r.icon" aria-hidden="true"></i>{{ r.label | translate }}</span>
+      <span class="ts-logins__num">{{ fmtNum(r.row.today) }}</span>
+      <span class="ts-logins__num">
+        {{ fmtNum(r.row.logins) }}
+        <small>{{ 'APP.loginsCustomersN' | translate: { n: fmtNum(r.row.users) } }}</small>
+      </span>
+    </div>
+  </div>
+
+  <div class="ts-kpi__foot">
+    <span class="ts-kpi__note" *ngIf="failed" role="alert">{{ 'STAFF_UI.LOAD_FAILED' | translate }}</span>
+    <span class="ts-kpi__note" *ngIf="!failed && stats && !stats.since">{{ 'APP.loginsNone' | translate }}</span>
+    <span class="ts-kpi__note" *ngIf="!failed && since">{{ 'APP.loginsSince' | translate: { date: since } }}</span>
+  </div>
+</section>

@@ -160,6 +160,23 @@ export function apiDate(d: Date): string {
  * StaffAdminController). All read only except the weekly email subscription. The backend scopes a vendor to the
  * company in the token, so no companyId is sent.
  */
+export interface LoginPlatformCount {
+  platform: 'android' | 'ios' | 'web' | 'unknown' | string;
+  logins: number;
+  users: number;
+  today: number;
+}
+
+export interface LoginStats {
+  from: string | null;
+  to: string | null;
+  since: string | null;
+  platforms: LoginPlatformCount[];
+  totalLogins: number;
+  totalUsers: number;
+  totalToday: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class StaffAnalyticsService {
   private readonly base = environment.apiUrl + 'staff/';
@@ -193,6 +210,15 @@ export class StaffAnalyticsService {
 
   ranking(r: Range, order: 'top' | 'bottom' = 'top', take = 5): Observable<Ranked[]> {
     return this.get('analytics/products/ranking', this.params(r, { order, take }));
+  }
+
+  /** Customer sign-ins by Android and iPhone (29 Nov 2026): the period's (yyyy-MM-dd, both days included), or all
+   *  recorded when there is none, and today's. */
+  logins(from?: string | null, to?: string | null): Observable<LoginStats> {
+    let p = new HttpParams();
+    if (from) p = p.set('from', from);
+    if (to) p = p.set('to', to);
+    return this.get('analytics/logins', p);
   }
 
   engagement(r: Range): Observable<any> {

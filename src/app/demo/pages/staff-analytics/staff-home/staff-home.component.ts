@@ -17,6 +17,7 @@ import {
   presetRange
 } from '../staff-analytics.service';
 import { STAFF_UI, fmtCompact, fmtNum } from '../staff-ui';
+import { StaffLoginsCardComponent } from '../staff-logins-card/staff-logins-card.component';
 
 interface AdminHome {
   overview: Overview;
@@ -39,7 +40,7 @@ interface VendorHome {
 @Component({
   selector: 'app-staff-home',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule, ...STAFF_UI],
+  imports: [CommonModule, RouterModule, TranslateModule, ...STAFF_UI, StaffLoginsCardComponent],
   templateUrl: './staff-home.component.html'
 })
 export class StaffHomeComponent implements OnInit {
