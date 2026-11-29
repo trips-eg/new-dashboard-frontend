@@ -518,6 +518,11 @@ const routes: Routes = [
         loadComponent: () => import('./demo/pages/settings/home-content/home-content.component').then((m) => m.HomeContentComponent)
       },
       {
+        // Force update and maintenance switches of the customer app (Firebase Remote Config)
+        path: 'app-version',
+        loadComponent: () => import('./demo/pages/settings/app-version/app-version.component').then((m) => m.AppVersionComponent)
+      },
+      {
         path: 'app-rating',
         loadComponent: () => import('./demo/pages/settings/app-rating/app-rating.component').then((m) => m.AppRatingComponent)
       },
