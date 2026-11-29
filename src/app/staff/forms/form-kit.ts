@@ -94,6 +94,24 @@ export class FormsApi {
     return this.http.put(`/api/staff/outings/${outingId}/schedules/${id}`, body);
   }
 
+  /** PUT TripTickets/UpdateListTripTicket: the trip's tickets (24 Nov 2026), by id; rows without an id are added. */
+  saveTripTickets(tripId: number, tickets: unknown[]): Observable<unknown> {
+    return this.postJson('/api/TripTickets/UpdateListTripTicket/', { tripId, tickets }, true);
+  }
+
+  deleteTripTicket(id: number): Observable<unknown> {
+    return this.delete('/api/TripTickets/DeleteTripTicket/', id);
+  }
+
+  /** PUT HajjPackageTickets/UpdateList: an Umrah or Hajj package's tickets, apart from its rooms. */
+  saveHajjPackageTickets(hajjId: number, tickets: unknown[]): Observable<unknown> {
+    return this.postJson('/api/HajjPackageTickets/UpdateList/', { hajjId, tickets }, true);
+  }
+
+  deleteHajjPackageTicket(id: number): Observable<unknown> {
+    return this.delete('/api/HajjPackageTickets/Delete/', id);
+  }
+
   bookingRule(type: number, id: number, min: number, max: number | null): Observable<unknown> {
     return this.http.put(`/api/staff/items/${type}/${id}/booking-rule`, { minQuantity: min, maxQuantity: max });
   }
@@ -739,6 +757,104 @@ export class ChildPoliciesComponent {
   }
 }
 
+/**
+ * An optional ticket of a trip or a Hajj / Umrah package (24 Nov 2026), e.g. one per hotel: the customer picks one
+ * and pays its price instead of the product's. The same as the Trips Partners forms (TripTicketRow).
+ */
+export interface TicketRow {
+  id: number | null;
+  type: string;
+  hotel: string;
+  description: string;
+  price: string;
+  childPrice: string;
+  quantity: string;
+  active: boolean;
+}
+
+export function ticketFrom(t: any): TicketRow {
+  return {
+    id: t?.id ?? null,
+    type: t?.ticketType ?? '',
+    hotel: t?.hotelName ?? '',
+    description: t?.description ?? '',
+    price: t?.price == null ? '' : fmtNum(t.price),
+    childPrice: t?.childPrice == null ? '' : fmtNum(t.childPrice),
+    quantity: (t?.availableQuantity ?? 0) > 0 ? String(t.availableQuantity) : '',
+    active: t?.isActive ?? true
+  };
+}
+
+/** Nothing typed: an untouched row, not a ticket. */
+export function ticketIsBlank(t: TicketRow): boolean {
+  return t.id == null && !t.type.trim() && !t.hotel.trim() && amountOf(t.price) == null;
+}
+
+/** [withId] false when the tickets are copied to newly created products (one per date). */
+export function ticketJson(t: TicketRow, withId = true) {
+  return {
+    ...(withId && t.id != null ? { id: t.id } : {}),
+    ticketType: t.type.trim(),
+    hotelName: t.hotel.trim() || null,
+    description: t.description.trim(),
+    price: amountOf(t.price),
+    childPrice: amountOf(t.childPrice),
+    availableQuantity: intOf(t.quantity) ?? 0,
+    isActive: t.active
+  };
+}
+
+/** The message key when a filled-in ticket can't be saved (blank rows are ignored), or null. */
+export function ticketsError(rows: TicketRow[]): string | null {
+  for (const t of rows.filter((x) => !ticketIsBlank(x))) {
+    const price = amountOf(t.price);
+    if (!t.type.trim() || price == null || price <= 0) return 'APP.tripTicketsRequired';
+    if ((amountOf(t.childPrice) ?? 0) < 0 || (intOf(t.quantity) ?? 0) < 0) return 'APP.tripTicketsRequired';
+  }
+  return null;
+}
+
+/** The tickets in a form: name, hotel, description, prices, seats, on sale. */
+@Component({
+  selector: 'ts-tickets-editor',
+  standalone: true,
+  imports: [CommonModule, TranslateModule, FieldComponent],
+  template: `
+    <div class="ts-row-box" *ngFor="let t of rows; let i = index; trackBy: byIndex">
+      <button type="button" class="ts-row-box__remove" (click)="removeAt(i)" [attr.aria-label]="'APP.remove' | translate"><i class="ti ti-trash"></i></button>
+      <ts-field [label]="'APP.ticketName' | translate" [hint]="'APP.tripTicketNameHint' | translate" [required]="true" [(value)]="t.type" (valueChange)="emit()"></ts-field>
+      <ts-field [label]="('APP.hotelName' | translate) + ' (' + ('APP.optional' | translate) + ')'" [(value)]="t.hotel" (valueChange)="emit()"></ts-field>
+      <ts-field [label]="('APP.description' | translate) + ' (' + ('APP.optional' | translate) + ')'" [lines]="2" [(value)]="t.description" (valueChange)="emit()"></ts-field>
+      <div class="ts-two">
+        <ts-field [label]="'APP.adultPrice' | translate" [number]="true" [suffix]="'APP.egp' | translate" [required]="true" [(value)]="t.price" (valueChange)="emit()"></ts-field>
+        <ts-field [label]="('APP.childPrice' | translate) + ' (' + ('APP.optional' | translate) + ')'" [number]="true" [suffix]="'APP.egp' | translate" [(value)]="t.childPrice" (valueChange)="emit()"></ts-field>
+      </div>
+      <ts-field [label]="'APP.ticketSeats' | translate" [hint]="'APP.ticketSeatsHint' | translate" [number]="true" [(value)]="t.quantity" (valueChange)="emit()"></ts-field>
+      <label class="ts-switch-line">
+        <span><strong>{{ 'APP.availableForBooking' | translate }}</strong></span>
+        <input type="checkbox" role="switch" class="form-check-input" [checked]="t.active" (change)="t.active = $any($event.target).checked; emit()" />
+      </label>
+    </div>
+    <button type="button" class="btn btn-secondary" (click)="add()"><i class="ti ti-plus"></i>{{ 'APP.addTicket' | translate }}</button>
+  `
+})
+export class TicketsEditorComponent {
+  @Input() rows: TicketRow[] = [];
+  @Output() rowsChange = new EventEmitter<TicketRow[]>();
+  byIndex = (i: number) => i;
+  emit(): void {
+    this.rowsChange.emit(this.rows);
+  }
+  add(): void {
+    this.rows = [...this.rows, { id: null, type: '', hotel: '', description: '', price: '', childPrice: '', quantity: '', active: true }];
+    this.emit();
+  }
+  removeAt(i: number): void {
+    this.rows = this.rows.filter((_, j) => j !== i);
+    this.emit();
+  }
+}
+
 /** ProgramStep (CreateProgramStepDto): type, title, time, details. */
 export interface ProgramStep {
   id: number;
@@ -927,6 +1043,7 @@ export const FORM_KIT = [
   DateFieldComponent,
   ImagesFieldComponent,
   ChildPoliciesComponent,
+  TicketsEditorComponent,
   ProgramEditorComponent,
   PointsEditorComponent,
   RulesForeignComponent

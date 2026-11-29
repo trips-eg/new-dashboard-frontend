@@ -25,6 +25,11 @@ import { RichTextComponent,
   programStepFrom,
   programStepJson,
   runFollowUps,
+  TicketRow,
+  ticketFrom,
+  ticketIsBlank,
+  ticketJson,
+  ticketsError,
   jsonEach
 } from './form-kit';
 
@@ -113,6 +118,9 @@ interface TripDateRow {
             <ts-field [label]="'APP.pricePerPerson' | translate" [number]="true" [suffix]="'APP.egp' | translate" [required]="true" [(value)]="p.price"></ts-field>
           </div>
           <button type="button" class="btn btn-secondary" (click)="periods.push({ id: 0, from: null, to: null, price: '' })"><i class="ti ti-plus"></i>{{ 'APP.addPeriod' | translate }}</button>
+        </ts-form-section>
+        <ts-form-section [title]="'APP.tripTickets' | translate" [subtitle]="'APP.tripTicketsHint' | translate" icon="ti ti-ticket" kind="money">
+          <ts-tickets-editor [(rows)]="tickets"></ts-tickets-editor>
         </ts-form-section>
         <ts-form-section [title]="'APP.childPricing' | translate" [subtitle]="'APP.childPricingHint' | translate" icon="ti ti-mood-kid" kind="money">
           <ts-child-policies [(rows)]="children"></ts-child-policies>
@@ -220,6 +228,9 @@ export class TripFormComponent implements OnInit {
   accommodations: FilterOption[] | null = null;
   accId: string | null = null;
   periods: { id: number; from: Date | null; to: Date | null; price: string }[] = [];
+  /** Optional tickets (one per hotel, say): the customer picks one and pays its price instead of the trip's. */
+  tickets: TicketRow[] = [];
+  private originalTicketIds = new Set<number>();
   private originalStepIds = new Set<number>();
   /** Loaded on edit and sent back unchanged (see the class comment). */
   private kept: Record<string, unknown> = {};
@@ -315,6 +326,8 @@ export class TripFormComponent implements OnInit {
           to: parseDate(x.toDate),
           price: x.pricePerPerson == null ? '' : fmtNum(x.pricePerPerson)
         }));
+        this.tickets = (d.tickets ?? []).map(ticketFrom);
+        this.originalTicketIds = new Set(this.tickets.filter((t) => t.id != null).map((t) => t.id!));
         this.kept = { Rating: d.rating ?? null, IsRecommended: !!d.isRecommended, IsFake: !!d.isFake };
         this.loading = false;
       },
@@ -345,7 +358,7 @@ export class TripFormComponent implements OnInit {
         if (f.tripType !== 3 && this.dates.some((d) => !d.end || d.end < d.start!)) return 'APP.endDateRequired';
         if (f.tripType === 2 && (intOf(f.days) ?? 0) <= 0) return 'APP.daysRequired';
         if (this.periods.some((p) => !p.from || !p.to || p.to < p.from || amountOf(p.price) == null)) return 'APP.periodInvalid';
-        return childPolicyError(this.children);
+        return ticketsError(this.tickets) ?? childPolicyError(this.children);
       case 2:
         if (this.descriptions.every((d) => !d.trim())) return 'APP.descriptionRequired';
         if (!this.images.length && !this.existingImages.length) return 'APP.imageRequired';
@@ -439,7 +452,17 @@ export class TripFormComponent implements OnInit {
     const kept = new Set(steps.map((s) => s.id));
     const removedSteps = [...this.originalStepIds].filter((s) => !kept.has(s));
     const r = this.rules;
+    const tickets = this.tickets.filter((x) => !ticketIsBlank(x));
+    const removedTickets = [...this.originalTicketIds].filter((x) => !tickets.some((k) => k.id === x));
     const failed = await runFollowUps([
+      // Tickets: the edited trip's by id (removed ones deleted first), copied without ids to every new trip
+      ...(this.id
+        ? [
+            ...removedTickets.map((ticketId) => [t('APP.tickets'), () => this.api.deleteTripTicket(ticketId)] as [string, any]),
+            ...(tickets.length ? [[t('APP.tickets'), () => this.api.saveTripTickets(this.id!, tickets.map((k) => ticketJson(k)))] as [string, any]] : [])
+          ]
+        : []),
+      ...(tickets.length ? created.map((id) => [t('APP.tickets'), () => this.api.saveTripTickets(id, tickets.map((k) => ticketJson(k, false)))] as [string, any]) : []),
       ...this.removedImageIds.map((imageId) => [t('APP.images'), () => this.api.deleteTripImage(imageId)] as [string, any]),
       // The edited trip keeps its step ids (UpdateProgramSteps updates by id and adds id 0)
       ...(this.id

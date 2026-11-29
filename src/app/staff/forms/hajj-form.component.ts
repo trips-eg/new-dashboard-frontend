@@ -26,6 +26,11 @@ import { RichTextComponent,
   programStepFrom,
   programStepJson,
   runFollowUps,
+  TicketRow,
+  ticketFrom,
+  ticketIsBlank,
+  ticketJson,
+  ticketsError,
   jsonEach
 } from './form-kit';
 
@@ -222,6 +227,10 @@ interface HajjGroup {
       <ts-form-section *ngIf="step === 3" [title]="'APP.stepRooms' | translate" [subtitle]="'APP.roomsHint' | translate" icon="ti ti-bed">
         <ts-rooms-editor [(rows)]="rooms"></ts-rooms-editor>
       </ts-form-section>
+      <!-- Tickets (24 Nov 2026, as in Trips Partners): apart from the rooms, the customer picks one and pays its price -->
+      <ts-form-section *ngIf="step === 3" [title]="'APP.tripTickets' | translate" [subtitle]="'APP.umrahTicketsHint' | translate" icon="ti ti-ticket" kind="money">
+        <ts-tickets-editor [(rows)]="tickets"></ts-tickets-editor>
+      </ts-form-section>
     </ts-step-scaffold>
   `
 })
@@ -289,6 +298,9 @@ export class HajjFormComponent implements OnInit {
   images: File[] = [];
   program: ProgramStep[] = [];
   rooms: HajjRoom[] = [newRoom()];
+  /** Optional tickets of the package (HajjPackageTicket), apart from the rooms. */
+  tickets: TicketRow[] = [];
+  private originalTicketIds = new Set<number>();
   /** What the package includes (TravelFeature, as the old form) and its accommodation type. */
   features: FilterOption[] | null = null;
   featureIds = new Set<number>();
@@ -361,6 +373,8 @@ export class HajjFormComponent implements OnInit {
         this.accId = acc == null ? null : String(acc);
         this.program = (d.segments ?? []).map(programStepFrom);
         this.originalStepIds = new Set(this.program.map((s) => s.id).filter((x): x is number => x != null));
+        this.tickets = (d.packageTickets ?? []).map(ticketFrom);
+        this.originalTicketIds = new Set(this.tickets.filter((t) => t.id != null).map((t) => t.id!));
         const rooms: any[] = d.tickets ?? [];
         this.originalRoomIds = new Set(rooms.map((x) => x.id));
         this.rooms = rooms.map((x) => ({
@@ -459,6 +473,7 @@ export class HajjFormComponent implements OnInit {
       }
       case 3:
         if (!this.rooms.length || this.rooms.some((r) => !r.type.trim() || r.price == null || r.quantity == null)) return 'APP.roomsRequired';
+        if (ticketsError(this.tickets)) return ticketsError(this.tickets);
     }
     return null;
   }
@@ -538,7 +553,9 @@ export class HajjFormComponent implements OnInit {
       const sameDay = (a: Date | null, b: Date | null) => !!a && !!b && a.toDateString() === b.toDateString();
       const r = this.rules;
       const steps = this.program.filter((s) => s.title.trim());
+      const tickets = this.tickets.filter((x) => !ticketIsBlank(x));
       const failed = await runFollowUps([
+        ...(tickets.length ? [[tr('APP.tickets'), () => this.api.saveHajjPackageTickets(id, tickets.map((k) => ticketJson(k, false)))] as [string, any]] : []),
         ...(steps.length
           ? [[tr('APP.stepProgram'), () => this.api.postJson('/api/Hajj/AddHajjProgramStepsV3/', { tripIds: [id], steps: steps.map((s) => camel(programStepJson(s, id, true))) })] as [string, any]]
           : []),
@@ -653,7 +670,11 @@ export class HajjFormComponent implements OnInit {
       const removedSteps = [...this.originalStepIds].filter((x) => !steps.some((s) => s.id === x));
       const r = this.rules;
       const rulesChanged = JSON.stringify(r) !== this.rulesAtLoad;
+      const tickets = this.tickets.filter((x) => !ticketIsBlank(x));
+      const removedTickets = [...this.originalTicketIds].filter((x) => !tickets.some((k) => k.id === x));
       const failed = await runFollowUps([
+        ...removedTickets.map((ticketId) => [tr('APP.tickets'), () => this.api.deleteHajjPackageTicket(ticketId)] as [string, any]),
+        ...(tickets.length ? [[tr('APP.tickets'), () => this.api.saveHajjPackageTickets(id, tickets.map((k) => ticketJson(k)))] as [string, any]] : []),
         ...removedSteps.map((stepId) => [tr('APP.stepProgram'), () => this.api.deleteHajjProgramStep(stepId)] as [string, any]),
         ...(steps.length
           ? [[tr('APP.stepProgram'), () => this.api.updateHajjProgram(id, steps.map((s) => camel(programStepJson(s, id, true))))] as [string, any]]
