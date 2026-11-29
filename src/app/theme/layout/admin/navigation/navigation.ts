@@ -254,6 +254,10 @@ export const Permissions = {
   HomeContentView: 'Permissions.HomeContent.View',
   HomeContentEdit: 'Permissions.HomeContent.Edit',
 
+  // Force update and maintenance switches of the customer app (Firebase Remote Config)
+  AppVersionView: 'Permissions.AppVersion.View',
+  AppVersionEdit: 'Permissions.AppVersion.Edit',
+
   // The in-app support chat (الدعم / الشات)
   SupportChatView: 'Permissions.SupportChat.View',
   SubscriptionsView: 'Permissions.Subscriptions.View',
@@ -970,6 +974,16 @@ const LegacyItems = [
         icon: 'fa-solid fa-mobile-screen',
         breadcrumbs: false,
         permissions: [Permissions.HomeContentView]
+      },
+      {
+        id: 'app-version',
+        title: 'app version',
+        type: 'item',
+        classes: 'nav-item',
+        url: '/app-version',
+        icon: 'fa-solid fa-arrows-rotate',
+        breadcrumbs: false,
+        permissions: [Permissions.AppVersionView]
       },
       {
         id: 'scanner',
