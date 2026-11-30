@@ -184,6 +184,8 @@ export class AdminMoreComponent implements OnInit {
             { icon: 'ti ti-layout-rows', label: 'APP.sidebars', ...trip, route: '/a/more/sidebars' },
             // The customer app's home icons, trust section, bottom and top bars (the existing screen, /home-content)
             { icon: 'ti ti-device-mobile', label: 'home content', ...trip, route: '/home-content', perm: P.homeContentView },
+            // Force update and maintenance of the customer app, published to Firebase Remote Config (29 Nov 2026)
+            { icon: 'ti ti-refresh-alert', label: 'app version', ...mkt, route: '/app-version', perm: P.appVersionView },
             // The customer app's rating popup: when it shows, and the ratings (app 1.0.51)
             { icon: 'ti ti-star', label: 'app rating', ...mkt, route: '/app-rating', perm: P.homeContentView },
             { icon: 'ti ti-user-plus', label: 'invite friends', ...mkt, route: '/referrals', perm: P.homeContentView },

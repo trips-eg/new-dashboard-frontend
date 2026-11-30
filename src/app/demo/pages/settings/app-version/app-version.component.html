@@ -1,0 +1,127 @@
+<div class="main app-version" dir="rtl">
+  <sub-header [mainHeader]="'app version' | translate" [mainSection]="'Settings' | translate"></sub-header>
+
+  <div *ngIf="loading && !current" class="card p-4 text-center text-muted">جاري التحميل...</div>
+
+  <div *ngIf="loadError && !current" class="card p-4 text-center">
+    <p class="text-danger mb-3">{{ loadError }}</p>
+    <button type="button" class="btn btn-primary" (click)="load()">حاول تاني</button>
+  </div>
+
+  <ng-container *ngIf="current">
+    <div class="card p-3 mb-3 av-info">
+      <p class="mb-2">
+        القيم دي بتتنشر على <strong>Firebase Remote Config</strong>، وكل نسخة من التطبيق على موبايلات الناس بتقراها وهي بتفتح.
+        التغيير بيوصل للناس <strong>خلال ساعة بالكتير</strong>.
+      </p>
+      <p class="mb-0 text-muted small">
+        <span *ngIf="current.version">نسخة الإعدادات {{ current.version }}</span>
+        <span *ngIf="current.updatedAt"> · آخر تعديل {{ current.updatedAt | date: 'd/M/yyyy h:mm a' }}</span>
+        <span *ngIf="current.description"> · {{ current.description }}</span>
+      </p>
+      <p *ngIf="!canEdit" class="mb-0 mt-2"><span class="badge bg-secondary">عرض بس (مالكش صلاحية التعديل)</span></p>
+      <div *ngIf="current.conditionalKeys.length" class="alert alert-warning mt-3 mb-0">
+        القيم دي ليها شروط (conditions) في Firebase، والتطبيق ممكن ياخد قيمة الشرط بدل اللي هنا:
+        <strong dir="ltr">{{ current.conditionalKeys.join(', ') }}</strong>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <!-- iPhone -->
+      <div class="col-md-6">
+        <div class="card p-3 h-100">
+          <h5 class="mb-3"><i class="fa-brands fa-apple"></i> آيفون</h5>
+
+          <label class="form-label" for="minIosBuild">أقل بيلد مسموح (تحديث إجباري)</label>
+          <input
+            id="minIosBuild"
+            type="number"
+            min="1"
+            step="1"
+            class="form-control"
+            dir="ltr"
+            [class.is-invalid]="iosInvalid"
+            [(ngModel)]="minIosBuild"
+            [disabled]="!canEdit || confirming || saving" />
+          <div class="form-text">
+            دلوقتي: <strong>{{ current.minIosBuild ?? 'مش متحدد' }}</strong>. رقم البيلد مش رقم النسخة؛ مثلًا 1.0.57 على الآيفون بيلدها 126.
+          </div>
+          <div *ngIf="iosInvalid" class="invalid-feedback d-block">رقم صحيح من 1 لـ 1,000,000</div>
+
+          <div class="d-flex align-items-center justify-content-between mt-4">
+            <label class="form-label mb-0" for="iosMaintenance">وضع الصيانة</label>
+            <p-inputSwitch inputId="iosMaintenance" [(ngModel)]="iosMaintenance" [disabled]="!canEdit || confirming || saving"></p-inputSwitch>
+          </div>
+          <div class="form-text">لما يبقى شغال، كل مستخدمين الآيفون بيشوفوا شاشة الصيانة.</div>
+        </div>
+      </div>
+
+      <!-- Android -->
+      <div class="col-md-6">
+        <div class="card p-3 h-100">
+          <h5 class="mb-3"><i class="fa-brands fa-android"></i> أندرويد</h5>
+
+          <label class="form-label" for="minAndroidBuild">أقل بيلد مسموح (تحديث إجباري)</label>
+          <input
+            id="minAndroidBuild"
+            type="number"
+            min="1"
+            step="1"
+            class="form-control"
+            dir="ltr"
+            [class.is-invalid]="androidInvalid"
+            [(ngModel)]="minAndroidBuild"
+            [disabled]="!canEdit || confirming || saving" />
+          <div class="form-text">
+            دلوقتي: <strong>{{ current.minAndroidBuild ?? 'مش متحدد' }}</strong>. ده الـ version code اللي على Google Play.
+          </div>
+          <div *ngIf="androidInvalid" class="invalid-feedback d-block">رقم صحيح من 1 لـ 1,000,000</div>
+
+          <div class="d-flex align-items-center justify-content-between mt-4">
+            <label class="form-label mb-0" for="androidMaintenance">وضع الصيانة</label>
+            <p-inputSwitch
+              inputId="androidMaintenance"
+              [(ngModel)]="androidMaintenance"
+              [disabled]="!canEdit || confirming || saving"></p-inputSwitch>
+          </div>
+          <div class="form-text">لما يبقى شغال، كل مستخدمين الأندرويد بيشوفوا شاشة الصيانة.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="alert alert-warning mt-3">
+      <strong>قبل ما ترفع أقل بيلد:</strong> اتأكد إن النسخة الجديدة نزلت فعلًا للناس على الستور. لو رفعته قبلها، الناس هتتقفل عليها
+      التطبيق ومش هتلاقي تحديث.
+    </div>
+
+    <!-- Confirm step: what changes and what it does -->
+    <div *ngIf="confirming" class="card p-3 mt-3 border-danger av-confirm">
+      <h5 class="mb-3">متأكد؟ ده اللي هيتنشر للناس:</h5>
+      <ul class="mb-3">
+        <li *ngFor="let change of changes" class="mb-2">
+          <strong>{{ change.label }}:</strong>
+          <span dir="ltr">{{ change.from }} ← {{ change.to }}</span>
+          <div class="text-danger small">{{ change.effect }}</div>
+        </li>
+      </ul>
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-danger" (click)="publish()" [disabled]="!canSave">
+          <i class="fa-solid fa-paper-plane"></i> {{ saving ? 'جاري النشر...' : 'أيوه، انشر' }}
+        </button>
+        <button type="button" class="btn btn-outline-secondary" (click)="confirming = false" [disabled]="saving">رجوع</button>
+      </div>
+    </div>
+
+    <div *ngIf="!confirming" class="d-flex gap-2 mt-3">
+      <button type="button" class="btn btn-primary" (click)="review()" [disabled]="!canSave">
+        <i class="fa-solid fa-floppy-disk"></i> حفظ ونشر
+      </button>
+      <button type="button" class="btn btn-outline-secondary" (click)="cancel()" [disabled]="saving || changes.length === 0">
+        إلغاء التعديلات
+      </button>
+      <button type="button" class="btn btn-outline-secondary" (click)="load()" [disabled]="loading || saving">
+        <i class="fa-solid fa-rotate"></i> تحميل من جديد
+      </button>
+    </div>
+  </ng-container>
+</div>
