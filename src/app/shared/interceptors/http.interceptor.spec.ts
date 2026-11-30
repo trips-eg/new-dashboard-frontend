@@ -3,6 +3,25 @@ import { of, throwError } from 'rxjs';
 import { HttpInterceptorInterceptor } from './http.interceptor';
 
 describe('HttpInterceptorInterceptor', () => {
+  it('sends API calls past the service worker so an unreachable server is not reported as a 504', () => {
+    const interceptor = new HttpInterceptorInterceptor(
+      { UserToken: () => null } as any,
+      { currentLang: 'ar' } as any,
+      {} as any,
+      { show: () => {}, hide: () => {} } as any,
+      {} as any
+    );
+    const seen: (string | null)[] = [];
+    const handler: HttpHandler = {
+      handle: (request) => {
+        seen.push(request.headers.get('ngsw-bypass'));
+        return of(new HttpResponse({ status: 200 }));
+      }
+    };
+    interceptor.intercept(new HttpRequest('GET', 'https://web-api.trips.eg/api/staff/support-chat/counts'), handler).subscribe();
+    interceptor.intercept(new HttpRequest('GET', '/assets/i18n/ar.json'), handler).subscribe();
+    expect(seen).toEqual(['true', null]);
+  });
   it('attaches a Bearer token to both protected customer dashboard endpoints', () => {
     const interceptor = new HttpInterceptorInterceptor(
       { UserToken: () => 'dashboard-jwt' } as any,
