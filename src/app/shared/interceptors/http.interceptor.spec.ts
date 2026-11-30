@@ -1,4 +1,4 @@
-import { HttpErrorResponse, HttpHandler, HttpRequest, HttpResponse } from '@angular/common/http';
+import { HttpErrorResponse, HttpHandler, HttpHeaders, HttpRequest, HttpResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
 import { HttpInterceptorInterceptor } from './http.interceptor';
 
@@ -41,6 +41,29 @@ describe('HttpInterceptorInterceptor', () => {
       interceptor.intercept(new HttpRequest('POST', `/api/Dashboard/${endpoint}/`, {}), handler).subscribe();
     }
     expect(headers).toEqual(['Bearer dashboard-jwt', 'Bearer dashboard-jwt']);
+  });
+  it('sends the token once: no second "token" header, even when a caller set one', () => {
+    const interceptor = new HttpInterceptorInterceptor(
+      { UserToken: () => 'big-jwt' } as any,
+      { currentLang: 'en' } as any,
+      {} as any,
+      { show: () => {}, hide: () => {} } as any,
+      {} as any
+    );
+    const sent: { auth: string | null; token: string | null }[] = [];
+    const handler: HttpHandler = {
+      handle: (request) => {
+        sent.push({ auth: request.headers.get('Authorization'), token: request.headers.get('token') });
+        return of(new HttpResponse({ status: 200 }));
+      }
+    };
+    interceptor.intercept(new HttpRequest('GET', '/api/staff/home'), handler).subscribe();
+    const withOld = new HttpRequest('GET', '/api/Room/GetAllRooms', { headers: new HttpHeaders({ token: 'big-jwt' }) });
+    interceptor.intercept(withOld, handler).subscribe();
+    expect(sent).toEqual([
+      { auth: 'Bearer big-jwt', token: null },
+      { auth: 'Bearer big-jwt', token: null }
+    ]);
   });
   it('preserves the backend status and body for feature-level handling', () => {
     const config = { UserToken: () => null } as any;

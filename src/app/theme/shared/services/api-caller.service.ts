@@ -11,14 +11,9 @@ export class ApiCallerService {
    constructor(private _http: HttpClient) {
 
    }
+   /** The sign-in token is added once, as Authorization, by the HTTP interceptor (a second copy made requests too large). */
    private  setRequiredHeaders() {
-       const token = sessionStorage.getItem('token') ?? localStorage.getItem('token');
-        let headers = {};
-       if (token) {
-           headers = { token: token };
-       }
-       return headers;
-
+       return {};
    }
 
    public createWebApiUrl(url) {

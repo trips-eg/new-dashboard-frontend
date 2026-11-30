@@ -45,13 +45,13 @@ export class HttpInterceptorInterceptor implements HttpInterceptor {
       req.headers.get('Accept-Language') ?? (/\/TripStar\//i.test(req.url) ? (Lang === 'ar' ? 'ar-EG' : 'en-US') : Lang);
 
     if (token !== null && token !== undefined && token !== '') {
+      // The token goes once, in Authorization. It used to go twice (also in a "token" header nothing reads): with an
+      // admin's 188 permissions the token is ~8 KB, and two copies took the request past the server's 16 KB header
+      // limit, so it dropped the connection and every call failed (30 Nov 2026).
       authReq = req.clone({
+        headers: req.headers.delete('token'),
         setHeaders: {
           Authorization: `Bearer ${token}`,
-          token: `Bearer ${token}`,
-          // withCredentials: 'true',
-          //  cookies: `Bearer ${token}`,
-
           'Accept-Language': languageHeader
         }
       });
@@ -68,7 +68,7 @@ export class HttpInterceptorInterceptor implements HttpInterceptor {
                 this._configService.Logout();
                 return throwError(() => err);
               }
-              return next.handle(authReq.clone({ setHeaders: { Authorization: `Bearer ${fresh}`, token: `Bearer ${fresh}` } }));
+              return next.handle(authReq.clone({ setHeaders: { Authorization: `Bearer ${fresh}` } }));
             })
           );
         }
