@@ -483,24 +483,26 @@ const COMMISSION_PATHS: Record<string, string> = { trips: '/api/Travels/GetAllTr
       <ts-empty *ngIf="!error && !loading && !visible().length" icon="ti ti-percentage" [message]="'APP.nothingHereYet' | translate"></ts-empty>
       <button type="button" class="ts-commission-row" *ngFor="let r of visible()" [style.--c]="color(r)" (click)="sheet.show(r.itemType, r.itemId)">
         <div class="ts-wrap ts-wrap--between" style="align-items: flex-start">
-          <i [class]="r.itemType === 5 ? 'ti ti-ticket' : 'ti ti-package'" style="color: var(--c); font-size: 20px"></i>
+          <i [class]="r.itemType === 5 || r.itemType === 6 ? 'ti ti-ticket' : 'ti ti-package'" style="color: var(--c); font-size: 20px"></i>
           <div class="ts-grow" style="min-width: 0">
             <p class="ts-card-title">{{ r.name }}</p>
-            <p *ngIf="r.itemType === 5 && r.sub" class="ts-muted" style="color: var(--c); font-weight: 700">{{ 'APP.ticket' | translate }}: {{ r.sub }}</p>
+            <p *ngIf="(r.itemType === 5 || r.itemType === 6) && r.sub" class="ts-muted" style="color: var(--c); font-weight: 700">{{ 'APP.ticket' | translate }}: {{ r.sub }}</p>
             <p class="ts-muted">#{{ r.itemId }}{{ r.vendor ? ' · ' + r.vendor : '' }}</p>
           </div>
           <ng-container [ngSwitch]="modelOf(r)">
             <ts-tag *ngSwitchCase="1" tone="ok" icon="ti ti-percentage">{{ num(r.policy.tripsCommissionValue) }}% {{ 'APP.rate' | translate }}</ts-tag>
             <ts-tag *ngSwitchCase="2" tone="done" icon="ti ti-cash">{{ num(r.policy.tripsCommissionValue) }} {{ 'APP.egp' | translate }} {{ 'APP.fixed' | translate }}</ts-tag>
             <ts-tag *ngSwitchCase="3" tone="gold" icon="ti ti-heart-handshake">{{ 'APP.committedPrice' | translate }}</ts-tag>
-            <ts-tag *ngSwitchDefault tone="cancelled" icon="ti ti-help">{{ 'APP.notConfigured' | translate }}</ts-tag>
+            <ts-tag *ngSwitchDefault [tone]="r.itemType === 6 ? 'neutral' : 'cancelled'" [icon]="r.itemType === 6 ? 'ti ti-arrow-back-up' : 'ti ti-help'">{{
+              (r.itemType === 6 ? 'APP.tripCommissionApplies' : 'APP.notConfigured') | translate
+            }}</ts-tag>
           </ng-container>
         </div>
         <div class="ts-figures">
-          <div><small>{{ (r.itemType === 5 ? 'APP.pricePerTicket' : 'APP.pricePerSeat') | translate }}</small><strong class="ts-num">{{ num(r.price) }} {{ 'APP.egp' | translate }}</strong></div>
+          <div><small>{{ (r.itemType === 5 || r.itemType === 6 ? 'APP.pricePerTicket' : 'APP.pricePerSeat') | translate }}</small><strong class="ts-num">{{ num(r.price) }} {{ 'APP.egp' | translate }}</strong></div>
           <div><small>{{ 'APP.vendorNet' | translate }}</small><strong class="ts-num">{{ profit(r) == null ? '—' : num(r.price - profit(r)!) + ' ' + ('APP.egp' | translate) }}</strong></div>
           <div>
-            <small>{{ (r.itemType === 5 ? 'APP.commissionPerTicket' : 'APP.commissionPerSeat') | translate }}</small>
+            <small>{{ (r.itemType === 5 || r.itemType === 6 ? 'APP.commissionPerTicket' : 'APP.commissionPerSeat') | translate }}</small>
             <strong class="ts-num" [style.color]="profit(r) == null ? null : profit(r)! >= 0 ? 'var(--ts-ok-fg)' : 'var(--ts-danger-ink)'">
               {{ profit(r) == null ? '—' : (profit(r)! >= 0 ? '+' : '') + num(profit(r)) + ' ' + ('APP.egp' | translate) }}
             </strong>
@@ -599,6 +601,12 @@ export class CommissionComponent implements OnInit, OnDestroy {
             }
           } else {
             rows.push({ itemType: tab === 'trips' ? 1 : 4, itemId: d.id, name: d.name, vendor, price: d.price ?? 0, policy: d.itemPricingPolicy });
+            // A trip's tickets under it, each with its own commission or the trip's (30 Nov 2026)
+            if (tab === 'trips') {
+              for (const tk of d.tickets ?? []) {
+                rows.push({ itemType: 6, itemId: tk.id, name: d.name, sub: tk.ticketType, vendor, price: tk.price ?? 0, policy: tk.itemPricingPolicy });
+              }
+            }
           }
         }
         this.rows = [...this.rows, ...rows];

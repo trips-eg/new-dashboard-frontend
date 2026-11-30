@@ -2108,6 +2108,8 @@
     "groupMoney": "Money",
     "groupMarketing": "Content and marketing",
     "loginsTitle": "Sign-ins",
+    "tripTicketCommissionHint": "Tap a ticket to give it a commission of its own. A ticket without one takes the trip's commission.",
+    "tripCommissionApplies": "Trip's commission",
     "loginsQuickToday": "Today",
     "loginsQuick7": "7 days",
     "loginsQuickMonth": "This month",

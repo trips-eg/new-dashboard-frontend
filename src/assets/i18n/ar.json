@@ -2144,6 +2144,8 @@
     "groupMoney": "الفلوس",
     "groupMarketing": "المحتوى والتسويق",
     "loginsTitle": "تسجيل الدخول",
+    "tripTicketCommissionHint": "اضغط على التيكت عشان تحطله عمولة خاصة. التيكت اللي ملوش عمولة بتتطبق عليه عمولة الرحلة.",
+    "tripCommissionApplies": "عمولة الرحلة",
     "loginsQuickToday": "النهارده",
     "loginsQuick7": "7 أيام",
     "loginsQuickMonth": "الشهر ده",

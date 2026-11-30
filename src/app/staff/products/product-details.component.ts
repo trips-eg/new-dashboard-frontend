@@ -95,15 +95,19 @@ interface Action {
           </ts-card>
 
           <ts-card *ngIf="d.tickets?.length" [title]="(type.value === 4 ? 'APP.rooms' : 'APP.tickets') | translate">
-            <div class="ts-row" *ngFor="let t of d.tickets" [class.is-link]="ticketCommission" (click)="ticketCommission && commission.show(5, t.id)">
+            <p class="ts-muted" *ngIf="ticketCommission && type.value === 1">{{ 'APP.tripTicketCommissionHint' | translate }}</p>
+            <div class="ts-row" *ngFor="let t of d.tickets" [class.is-link]="ticketCommission" (click)="ticketCommission && commission.show(ticketItemType, t.id)">
               <span class="ts-row__label">{{ t.ticketType }}</span>
               <span class="ts-wrap">
                 <ts-pill *ngIf="t.isActive === false" tone="cancelled">{{ 'APP.hidden' | translate }}</ts-pill>
-                <ng-container *ngIf="type.value === 2">
+                <ng-container *ngIf="type.value === 2 || type.value === 1">
                   <ts-tag *ngIf="t.itemPricingPolicy?.pricingModel === 1" tone="ok">{{ num(t.itemPricingPolicy.tripsCommissionValue) }}%</ts-tag>
                   <ts-tag *ngIf="t.itemPricingPolicy?.pricingModel === 2" tone="info">{{ num(t.itemPricingPolicy.tripsCommissionValue) }} {{ 'APP.egp' | translate }}</ts-tag>
                   <ts-tag *ngIf="t.itemPricingPolicy?.pricingModel === 3" tone="gold">{{ 'APP.committedPrice' | translate }}</ts-tag>
-                  <ts-tag *ngIf="!t.itemPricingPolicy?.pricingModel" tone="cancelled">{{ 'APP.notConfigured' | translate }}</ts-tag>
+                  <!-- A trip ticket without its own commission takes the trip's (30 Nov 2026) -->
+                  <ts-tag *ngIf="!t.itemPricingPolicy?.pricingModel" [tone]="type.value === 1 ? 'neutral' : 'cancelled'">{{
+                    (type.value === 1 ? 'APP.tripCommissionApplies' : 'APP.notConfigured') | translate
+                  }}</ts-tag>
                 </ng-container>
                 <strong class="ts-num">{{ t.price | ts }} {{ 'APP.egp' | translate }}</strong>
                 <i *ngIf="ticketCommission" class="ti ti-edit ts-muted"></i>
@@ -223,9 +227,16 @@ export class ProductDetailsComponent implements OnInit {
     return (this.type.value === 1 ? this.d?.tripDates : this.d?.dates) ?? [];
   }
 
-  /** Outing commission lives on each ticket (ItemType.OutingTicket = 5): shown and edited per ticket. */
+  /**
+   * Outing commission lives on each ticket (ItemType.OutingTicket = 5). A trip ticket may have its own too
+   * (ItemType.TripTicket = 6, 30 Nov 2026); without one the trip's commission applies.
+   */
   get ticketCommission(): boolean {
-    return this.type.value === 2 && this.actions.some((a) => a.key === 'commission');
+    return (this.type.value === 2 || this.type.value === 1) && this.actions.some((a) => a.key === 'commission');
+  }
+
+  get ticketItemType(): number {
+    return this.type.value === 1 ? 6 : 5;
   }
 
   /** The product's actions, filtered by permission (the backend enforces each one). */
