@@ -367,6 +367,12 @@ export class APIs {
     settings: 'staff/referrals/settings'
   };
 
+  // The customer app's force update and maintenance switches (Firebase Remote Config, 29 Nov 2026)
+  public static AppVersion = {
+    get: 'staff/app-version',
+    save: 'staff/app-version'
+  };
+
   public static HomeContent = {
     get: 'staff/home-content',
     saveTrust: 'staff/home-content/trust',

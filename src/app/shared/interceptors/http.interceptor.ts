@@ -11,6 +11,13 @@ import { Router } from '@angular/router';
 /** Header a request sets to skip the full-screen spinner; removed before the request leaves. */
 export const SKIP_SPINNER = 'X-Skip-Spinner';
 
+/**
+ * API calls skip the service worker (ngsw-bypass). Through it, a call that could not reach the server (no connection, a
+ * blocked network) came back as the worker's own "504 Gateway Timeout", which the screens read as a slow server
+ * (30 Nov 2026: the server never saw those calls). Without it the browser reports the failure as it is (status 0).
+ */
+export const NGSW_BYPASS = 'ngsw-bypass';
+
 @Injectable()
 export class HttpInterceptorInterceptor implements HttpInterceptor {
   constructor(
@@ -27,6 +34,7 @@ export class HttpInterceptorInterceptor implements HttpInterceptor {
     if (quiet) req = req.clone({ headers: req.headers.delete(SKIP_SPINNER) });
     // Show spinner when request starts
     if (!quiet) this.spinner.show();
+    if (/\/api\//i.test(req.url) && !req.headers.has(NGSW_BYPASS)) req = req.clone({ setHeaders: { [NGSW_BYPASS]: 'true' } });
 
     let authReq = req;
     const token = this._configService.UserToken();
@@ -37,13 +45,13 @@ export class HttpInterceptorInterceptor implements HttpInterceptor {
       req.headers.get('Accept-Language') ?? (/\/TripStar\//i.test(req.url) ? (Lang === 'ar' ? 'ar-EG' : 'en-US') : Lang);
 
     if (token !== null && token !== undefined && token !== '') {
+      // The token goes once, in Authorization. It used to go twice (also in a "token" header nothing reads): with an
+      // admin's 188 permissions the token is ~8 KB, and two copies took the request past the server's 16 KB header
+      // limit, so it dropped the connection and every call failed (30 Nov 2026).
       authReq = req.clone({
+        headers: req.headers.delete('token'),
         setHeaders: {
           Authorization: `Bearer ${token}`,
-          token: `Bearer ${token}`,
-          // withCredentials: 'true',
-          //  cookies: `Bearer ${token}`,
-
           'Accept-Language': languageHeader
         }
       });
@@ -60,7 +68,7 @@ export class HttpInterceptorInterceptor implements HttpInterceptor {
                 this._configService.Logout();
                 return throwError(() => err);
               }
-              return next.handle(authReq.clone({ setHeaders: { Authorization: `Bearer ${fresh}`, token: `Bearer ${fresh}` } }));
+              return next.handle(authReq.clone({ setHeaders: { Authorization: `Bearer ${fresh}` } }));
             })
           );
         }
