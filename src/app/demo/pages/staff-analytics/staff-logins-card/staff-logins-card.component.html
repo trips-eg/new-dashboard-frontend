@@ -2,17 +2,25 @@
   <div class="ts-kpi__head">
     <span class="ts-kpi__icon" aria-hidden="true"><i class="ti ti-login-2"></i></span>
     <span class="ts-kpi__label">{{ 'APP.loginsTitle' | translate }}</span>
-    <div class="ts-logins__modes" role="group">
-      <button type="button" class="ts-chip" [class.is-selected]="mode === 'all'" [attr.aria-pressed]="mode === 'all'" (click)="setMode('all')">
-        {{ 'APP.loginsAllTime' | translate }}
-      </button>
-      <button type="button" class="ts-chip" [class.is-selected]="mode === 'period'" [attr.aria-pressed]="mode === 'period'" (click)="setMode('period')">
-        <i class="ti ti-calendar-event" aria-hidden="true"></i>{{ 'APP.loginsPeriod' | translate }}
-      </button>
-    </div>
+    <span class="ts-logins__today" *ngIf="stats">
+      {{ 'APP.loginsTodayCustomers' | translate: { n: fmtNum(stats.totalTodayUsers) } }}
+    </span>
   </div>
 
-  <form class="ts-logins__range" *ngIf="mode === 'period'" (submit)="$event.preventDefault(); apply()">
+  <div class="ts-logins__modes" role="group" [attr.aria-label]="'APP.loginsPeriod' | translate">
+    <button
+      type="button"
+      class="ts-chip"
+      *ngFor="let q of quicks"
+      [class.is-selected]="quick === q.key"
+      [attr.aria-pressed]="quick === q.key"
+      (click)="pick(q.key)"
+    >
+      <i *ngIf="q.key === 'custom'" class="ti ti-calendar-event" aria-hidden="true"></i>{{ q.label | translate }}
+    </button>
+  </div>
+
+  <form class="ts-logins__range" *ngIf="quick === 'custom'" (submit)="$event.preventDefault(); apply()">
     <label>
       <span>{{ 'APP.loginsFrom' | translate }}</span>
       <input type="date" class="form-control form-control-sm" [max]="todayIso" [value]="from" (input)="from = $any($event.target).value; error = ''" />
@@ -29,21 +37,36 @@
     <div class="ts-logins__row ts-logins__row--head">
       <span></span>
       <span>{{ 'APP.loginsToday' | translate }}</span>
-      <span>{{ (mode === 'period' ? 'APP.loginsPeriodTotal' : 'APP.loginsTotal') | translate }}</span>
+      <span>{{ (quick === 'all' ? 'APP.loginsTotal' : 'APP.loginsPeriodTotal') | translate }}</span>
     </div>
     <div class="ts-logins__row" *ngFor="let r of rows" [attr.data-platform]="r.key">
       <span class="ts-logins__platform"><i [class]="r.icon" aria-hidden="true"></i>{{ r.label | translate }}</span>
-      <span class="ts-logins__num">{{ fmtNum(r.row.today) }}</span>
+      <span class="ts-logins__num">
+        {{ fmtNum(r.row.today) }}
+        <small>{{ 'APP.loginsCustomersN' | translate: { n: fmtNum(r.row.todayUsers) } }}</small>
+      </span>
       <span class="ts-logins__num">
         {{ fmtNum(r.row.logins) }}
         <small>{{ 'APP.loginsCustomersN' | translate: { n: fmtNum(r.row.users) } }}</small>
       </span>
     </div>
+    <div class="ts-logins__row ts-logins__row--total" *ngIf="stats">
+      <span class="ts-logins__platform">{{ 'APP.loginsAll' | translate }}</span>
+      <span class="ts-logins__num">
+        {{ fmtNum(stats.totalToday) }}
+        <small>{{ 'APP.loginsCustomersN' | translate: { n: fmtNum(stats.totalTodayUsers) } }}</small>
+      </span>
+      <span class="ts-logins__num">
+        {{ fmtNum(stats.totalLogins) }}
+        <small>{{ 'APP.loginsCustomersN' | translate: { n: fmtNum(stats.totalUsers) } }}</small>
+      </span>
+    </div>
   </div>
 
-  <div class="ts-kpi__foot">
+  <div class="ts-kpi__foot ts-logins__foot">
     <span class="ts-kpi__note" *ngIf="failed" role="alert">{{ 'STAFF_UI.LOAD_FAILED' | translate }}</span>
     <span class="ts-kpi__note" *ngIf="!failed && stats && !stats.since">{{ 'APP.loginsNone' | translate }}</span>
     <span class="ts-kpi__note" *ngIf="!failed && since">{{ 'APP.loginsSince' | translate: { date: since } }}</span>
+    <span class="ts-kpi__note" *ngIf="!failed && exactSince">{{ 'APP.loginsApproxBefore' | translate: { date: exactSince } }}</span>
   </div>
 </section>

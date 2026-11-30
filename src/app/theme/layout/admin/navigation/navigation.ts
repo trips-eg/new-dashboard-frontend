@@ -305,6 +305,17 @@ const STAFF_ANALYTICS = {
         adminOnly: true
       },
       {
+        id: 'staff-analytics-customers',
+        title: 'APP.ciTitle',
+        type: 'item',
+        classes: 'nav-item',
+        url: '/analytics/customers',
+        icon: 'fas fa-users-viewfinder',
+        breadcrumbs: false,
+        permissions: [Permissions.BookingView],
+        adminOnly: true
+      },
+      {
         id: 'staff-analytics-reports',
         title: 'STAFF_UI.REPORTS',
         type: 'item',

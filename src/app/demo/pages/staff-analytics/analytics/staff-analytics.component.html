@@ -7,6 +7,8 @@
             ? 'STAFF_UI.SEARCH_AND_SALES'
             : view === 'custom'
               ? 'STAFF_UI.CUSTOM_TRIPS_ANALYTICS'
+              : view === 'customers'
+                ? 'APP.ciTitle'
               : view === 'reports'
                 ? 'STAFF_UI.REPORTS'
                 : isVendor
@@ -22,6 +24,7 @@
       <ng-container *ngIf="!isVendor">
         <a routerLink="/analytics/sales" [class.is-active]="view === 'sales'"><i class="ti ti-search" aria-hidden="true"></i>{{ 'STAFF_UI.SEARCH_AND_SALES' | translate }}</a>
         <a routerLink="/analytics/custom-trips" [class.is-active]="view === 'custom'"><i class="ti ti-compass" aria-hidden="true"></i>{{ 'STAFF_UI.CUSTOM_TRIPS' | translate }}</a>
+        <a routerLink="/analytics/customers" [class.is-active]="view === 'customers'"><i class="ti ti-users-group" aria-hidden="true"></i>{{ 'APP.ciTitle' | translate }}</a>
       </ng-container>
       <a routerLink="/analytics/reports" [class.is-active]="view === 'reports'"><i class="ti ti-download" aria-hidden="true"></i>{{ 'STAFF_UI.REPORTS' | translate }}</a>
     </nav>
@@ -46,6 +49,9 @@
     <span>{{ 'STAFF_UI.LOAD_FAILED' | translate }}</span>
     <button type="button" class="btn btn-secondary" (click)="load()"><i class="ti ti-refresh" aria-hidden="true"></i>{{ 'STAFF_UI.RETRY' | translate }}</button>
   </div>
+
+  <!-- ================= Customers (admin, 30 Nov 2026) ================= -->
+  <app-staff-customer-insights *ngIf="view === 'customers' && !adminOnly" [range]="range"></app-staff-customer-insights>
 
   <!-- ================= Growth (admin) / my numbers (vendor) ================= -->
   <ng-container *ngIf="view === 'growth' && data && !loading">

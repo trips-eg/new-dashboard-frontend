@@ -165,6 +165,8 @@ export interface LoginPlatformCount {
   logins: number;
   users: number;
   today: number;
+  /** Different customers who signed in today. */
+  todayUsers: number;
 }
 
 export interface LoginStats {
@@ -175,6 +177,54 @@ export interface LoginStats {
   totalLogins: number;
   totalUsers: number;
   totalToday: number;
+  totalTodayUsers: number;
+  /** From this day each sign-in is recorded with its phone; before it the phone split is approximate. */
+  exactSince: string | null;
+}
+
+/** Advanced customer analytics (30 Nov 2026), GET staff/analytics/customers. */
+export interface CustomerInsights {
+  from: string;
+  to: string;
+  previousFrom: string;
+  active: {
+    trackingSince: string | null;
+    dau: number;
+    wau: number;
+    mau: number;
+    avgDau: number;
+    stickinessPct: number;
+    platforms: { platform: string; dau: number; wau: number; mau: number }[];
+    daily: { day: string; count: number }[];
+  };
+  retention: { weekStart: string; size: number; day1Pct: number | null; day7Pct: number | null; day30Pct: number | null }[];
+  funnel: { key: string; count: number; previous: number }[];
+  atRisk: number;
+  atRiskQuietDays: number;
+  noBookings: number;
+  /** 7 rows (0 = Saturday) × 24 hours. */
+  heatmap: number[][];
+  signInMethods: { key: string; count: number }[];
+  signInMethodsSince: string | null;
+  appVersions: { platform: string; version: string; build: number | null; devices: number; latest: boolean }[];
+  phoneModels: { key: string; count: number }[];
+}
+
+export interface InsightCustomer {
+  id: number;
+  name: string;
+  phone: string | null;
+  email: string | null;
+  lastActive: string | null;
+  activeDays: number;
+  bookings: number;
+  registered: string;
+}
+
+export interface InsightCustomersPage {
+  kind: 'at-risk' | 'no-bookings';
+  total: number;
+  rows: InsightCustomer[];
 }
 
 @Injectable({ providedIn: 'root' })
@@ -219,6 +269,25 @@ export class StaffAnalyticsService {
     if (from) p = p.set('from', from);
     if (to) p = p.set('to', to);
     return this.get('analytics/logins', p);
+  }
+
+  /** The customer analytics of a range (30 Nov 2026); quietDays: how long a regular has been away to count as at risk. */
+  customerInsights(r: Range, quietDays = 14): Observable<CustomerInsights> {
+    return this.get('analytics/customers', this.params(r, { quietDays }));
+  }
+
+  /** The customers behind "at risk" or "signed in, never booked". */
+  insightCustomers(kind: 'at-risk' | 'no-bookings', quietDays = 14, take = 200): Observable<InsightCustomersPage> {
+    return this.get('analytics/customers/list', new HttpParams().set('kind', kind).set('quietDays', quietDays).set('take', take));
+  }
+
+  /** A push (and inbox notification) to these customers, through the existing send: POST Notification/SendNotification. */
+  notifyCustomers(ids: number[], title: string, body: string): Observable<unknown> {
+    const form = new FormData();
+    form.append('title', title);
+    form.append('body', body);
+    ids.forEach((id) => form.append('UsersId', String(id)));
+    return this.http.post(environment.apiUrl + 'Notification/SendNotification', form);
   }
 
   engagement(r: Range): Observable<any> {

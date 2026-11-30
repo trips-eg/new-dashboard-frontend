@@ -1,3 +1,4 @@
+import { StaffCustomerInsightsComponent } from '../staff-customer-insights/staff-customer-insights.component';
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
@@ -11,7 +12,7 @@ import { ConfigureService } from 'src/app/theme/shared/services/configure.servic
 import { Kpi, Range, RangeKey, StaffAnalyticsService, Subscription as ReportSubscription, moduleOf, presetRange } from '../staff-analytics.service';
 import { STAFF_UI, fmtCompact, fmtNum, fmtPct } from '../staff-ui';
 
-export type AnalyticsView = 'growth' | 'sales' | 'custom' | 'reports';
+export type AnalyticsView = 'growth' | 'sales' | 'custom' | 'reports' | 'customers';
 
 /** Where a number leads (kpiTarget in the app): the dashboard list of the records behind it. */
 const ADMIN_TARGET: Record<string, string> = {
@@ -70,7 +71,7 @@ const STEP_LABEL: Record<string, string> = {
 @Component({
   selector: 'app-staff-analytics',
   standalone: true,
-  imports: [CommonModule, RouterModule, FormsModule, TranslateModule, InputSwitchModule, ...STAFF_UI],
+  imports: [CommonModule, RouterModule, FormsModule, TranslateModule, InputSwitchModule, ...STAFF_UI, StaffCustomerInsightsComponent],
   templateUrl: './staff-analytics.component.html'
 })
 export class StaffAnalyticsComponent implements OnInit {
@@ -111,7 +112,7 @@ export class StaffAnalyticsComponent implements OnInit {
 
   /** Search, sales and custom trips are admin screens (the backend refuses vendors with 403). */
   get adminOnly(): boolean {
-    return this.isVendor && (this.view === 'sales' || this.view === 'custom');
+    return this.isVendor && (this.view === 'sales' || this.view === 'custom' || this.view === 'customers');
   }
 
   get reports(): { key: string; label: string }[] {
@@ -154,6 +155,11 @@ export class StaffAnalyticsComponent implements OnInit {
     }
     this.loading = true;
     const r = this.range;
+    // The customers' tab loads its own numbers (app-staff-customer-insights)
+    if (this.view === 'customers') {
+      this.loading = false;
+      return;
+    }
     let source: Observable<any>;
     switch (this.view) {
       case 'sales':

@@ -1,0 +1,288 @@
+<div class="ts-kpi-grid" *ngIf="loading && !data" aria-busy="true">
+  <div class="ts-skeleton"></div>
+  <div class="ts-skeleton"></div>
+  <div class="ts-skeleton"></div>
+  <div class="ts-skeleton"></div>
+</div>
+
+<div class="ts-error" *ngIf="failed" role="alert">
+  <i class="ti ti-alert-triangle" aria-hidden="true"></i>
+  <span>{{ 'STAFF_UI.LOAD_FAILED' | translate }}</span>
+  <button type="button" class="btn btn-secondary" (click)="load()"><i class="ti ti-refresh" aria-hidden="true"></i>{{ 'STAFF_UI.RETRY' | translate }}</button>
+</div>
+
+<ng-container *ngIf="data as d">
+  <div class="ts-ci" [class.is-loading]="loading">
+    <!-- 1, 2: active customers and stickiness -->
+    <div class="ts-kpi-grid">
+      <ts-kpi [label]="'APP.ciDau' | translate" icon="ti ti-user-check" tone="info" [value]="fmtNum(d.active.dau)" [spark]="dailyValues()"></ts-kpi>
+      <ts-kpi [label]="'APP.ciWau' | translate" icon="ti ti-calendar-week" tone="neutral" [value]="fmtNum(d.active.wau)"></ts-kpi>
+      <ts-kpi [label]="'APP.ciMau' | translate" icon="ti ti-calendar-month" tone="neutral" [value]="fmtNum(d.active.mau)"></ts-kpi>
+      <ts-kpi
+        [label]="'APP.ciStickiness' | translate"
+        icon="ti ti-magnet"
+        tone="revenue"
+        [value]="fmtPct(d.active.stickinessPct)"
+        [footnote]="'APP.ciStickinessHint' | translate: { n: fmtNum(d.active.avgDau) }"
+      ></ts-kpi>
+    </div>
+
+    <div class="ts-grid-2">
+      <section class="ts-section">
+        <div class="ts-section__head">
+          <span class="ts-section__chip" aria-hidden="true"><i class="ti ti-device-mobile"></i></span>
+          <div class="ts-section__title">
+            <h2>{{ 'APP.ciActiveByPhone' | translate }}</h2>
+            <p *ngIf="d.active.trackingSince">{{ 'APP.ciTrackingSince' | translate: { date: date(d.active.trackingSince) } }}</p>
+          </div>
+        </div>
+        <table class="ts-ci-table">
+          <thead>
+            <tr>
+              <th></th>
+              <th>{{ 'APP.ciDayShort' | translate }}</th>
+              <th>{{ 'APP.ciWeekShort' | translate }}</th>
+              <th>{{ 'APP.ciMonthShort' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let p of d.active.platforms">
+              <th scope="row"><i [class]="platform(p.platform).icon" aria-hidden="true"></i>{{ platform(p.platform).label | translate }}</th>
+              <td>{{ fmtNum(p.dau) }}</td>
+              <td>{{ fmtNum(p.wau) }}</td>
+              <td>{{ fmtNum(p.mau) }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <h3 class="ts-ci-sub">{{ 'APP.ciDailyLast30' | translate }}</h3>
+        <ts-bars [values]="dailyValues()" [labels]="dailyLabels()" color="var(--ts-teal)"></ts-bars>
+      </section>
+
+      <!-- 3: coming back after registering -->
+      <section class="ts-section">
+        <div class="ts-section__head">
+          <span class="ts-section__chip" aria-hidden="true"><i class="ti ti-repeat"></i></span>
+          <div class="ts-section__title">
+            <h2>{{ 'APP.ciRetention' | translate }}</h2>
+            <p>{{ 'APP.ciRetentionHint' | translate }}</p>
+          </div>
+        </div>
+        <table class="ts-ci-table ts-ci-retention">
+          <thead>
+            <tr>
+              <th>{{ 'APP.ciRegWeek' | translate }}</th>
+              <th>{{ 'APP.ciCustomers' | translate }}</th>
+              <th>{{ 'APP.ciAfter1' | translate }}</th>
+              <th>{{ 'APP.ciAfter7' | translate }}</th>
+              <th>{{ 'APP.ciAfter30' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let w of d.retention">
+              <th scope="row">{{ date(w.weekStart) }}</th>
+              <td>{{ fmtNum(w.size) }}</td>
+              <td [class]="retentionTone(w.day1Pct)">{{ w.day1Pct == null ? '—' : fmtPct(w.day1Pct) }}</td>
+              <td [class]="retentionTone(w.day7Pct)">{{ w.day7Pct == null ? '—' : fmtPct(w.day7Pct) }}</td>
+              <td [class]="retentionTone(w.day30Pct)">{{ w.day30Pct == null ? '—' : fmtPct(w.day30Pct) }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="ts-ci-note">{{ 'APP.ciRetentionNote' | translate }}</p>
+      </section>
+    </div>
+
+    <!-- 4: the funnel against the period before -->
+    <section class="ts-section">
+      <div class="ts-section__head">
+        <span class="ts-section__chip" aria-hidden="true"><i class="ti ti-filter"></i></span>
+        <div class="ts-section__title">
+          <h2>{{ 'APP.ciFunnel' | translate }}</h2>
+          <p>{{ 'APP.ciFunnelHint' | translate: { from: date(d.previousFrom), to: date(d.from) } }}</p>
+        </div>
+      </div>
+      <p class="ts-ci-new" *ngIf="registered as r">
+        <i class="ti ti-user-plus" aria-hidden="true"></i>{{ 'APP.ciNewCustomers' | translate: { n: fmtNum(r.count) } }}
+        <span
+          *ngIf="change(r.count, r.previous) as ch"
+          class="ts-delta"
+          [class.is-good]="ch >= 0"
+          [class.is-bad]="ch < 0"
+          >{{ fmtPct(ch, true) }}</span
+        >
+        <span class="ts-ci-muted">{{ 'APP.ciBefore' | translate: { n: fmtNum(r.previous) } }}</span>
+      </p>
+      <div class="ts-ci-funnel">
+        <div class="ts-ci-funnel__step" *ngFor="let s of steps; let i = index">
+          <div class="ts-ci-funnel__top">
+            <span>{{ step(s.key) | translate }}</span>
+            <strong>{{ fmtNum(s.count) }}</strong>
+          </div>
+          <ts-progress [value]="s.count / (steps[0].count || 1)"></ts-progress>
+          <div class="ts-ci-funnel__meta">
+            <span *ngIf="i > 0 && share(s.count) as c">{{ 'APP.ciOfSignedIn' | translate: { n: fmtPct(c) } }}</span>
+            <span
+              *ngIf="change(s.count, s.previous) as ch"
+              class="ts-delta"
+              [class.is-good]="ch >= 0"
+              [class.is-bad]="ch < 0"
+              >{{ fmtPct(ch, true) }}</span
+            >
+            <span class="ts-ci-muted">{{ 'APP.ciBefore' | translate: { n: fmtNum(s.previous) } }}</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5, 9: who to win back -->
+    <div class="ts-grid-2">
+      <section class="ts-section">
+        <div class="ts-section__head">
+          <span class="ts-section__chip" aria-hidden="true"><i class="ti ti-alert-circle"></i></span>
+          <div class="ts-section__title">
+            <h2>{{ 'APP.ciAtRisk' | translate }}</h2>
+            <p>{{ 'APP.ciAtRiskHint' | translate: { n: d.atRiskQuietDays } }}</p>
+          </div>
+        </div>
+        <div class="ts-ci-big">{{ fmtNum(d.atRisk) }}</div>
+        <div class="ts-chips" role="group" [attr.aria-label]="'APP.ciQuietFor' | translate">
+          <button type="button" class="ts-chip" *ngFor="let q of [14, 30]" [class.is-selected]="quietDays === q" (click)="setQuiet(q)">
+            {{ 'APP.ciQuietDays' | translate: { n: q } }}
+          </button>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-primary ts-ci-show" (click)="openList('at-risk')" [disabled]="!d.atRisk">
+          <i class="ti ti-list" aria-hidden="true"></i>{{ (listKind === 'at-risk' && list ? 'APP.ciHideList' : 'APP.ciShowList') | translate }}
+        </button>
+      </section>
+
+      <section class="ts-section">
+        <div class="ts-section__head">
+          <span class="ts-section__chip" aria-hidden="true"><i class="ti ti-shopping-cart-off"></i></span>
+          <div class="ts-section__title">
+            <h2>{{ 'APP.ciNoBookings' | translate }}</h2>
+            <p>{{ 'APP.ciNoBookingsHint' | translate }}</p>
+          </div>
+        </div>
+        <div class="ts-ci-big">{{ fmtNum(d.noBookings) }}</div>
+        <button type="button" class="btn btn-sm btn-outline-primary ts-ci-show" (click)="openList('no-bookings')" [disabled]="!d.noBookings">
+          <i class="ti ti-list" aria-hidden="true"></i>{{ (listKind === 'no-bookings' && list ? 'APP.ciHideList' : 'APP.ciShowList') | translate }}
+        </button>
+      </section>
+    </div>
+
+    <section class="ts-section" *ngIf="listLoading || list">
+      <div class="ts-section__head">
+        <span class="ts-section__chip" aria-hidden="true"><i class="ti ti-users"></i></span>
+        <div class="ts-section__title">
+          <h2>{{ (listKind === 'at-risk' ? 'APP.ciAtRisk' : 'APP.ciNoBookings') | translate }}</h2>
+          <p *ngIf="list">{{ 'APP.ciListShown' | translate: { n: fmtNum(list.rows.length), total: fmtNum(list.total) } }}</p>
+        </div>
+        <button type="button" class="btn btn-sm btn-primary" *ngIf="list?.rows?.length" (click)="notifyOpen = !notifyOpen">
+          <i class="ti ti-bell" aria-hidden="true"></i>{{ 'APP.ciNotify' | translate }}
+        </button>
+      </div>
+      <div class="ts-skeleton" *ngIf="listLoading"></div>
+
+      <form class="ts-ci-notify" *ngIf="notifyOpen" (submit)="$event.preventDefault(); notify()">
+        <input class="form-control" name="title" maxlength="60" [(ngModel)]="notifyTitle" [placeholder]="'APP.ciNotifyTitle' | translate" required />
+        <textarea class="form-control" name="body" rows="2" maxlength="200" [(ngModel)]="notifyBody" [placeholder]="'APP.ciNotifyBody' | translate" required></textarea>
+        <button type="submit" class="btn btn-primary" [disabled]="notifyBusy || !notifyTitle.trim() || !notifyBody.trim()">
+          <i class="ti ti-send" aria-hidden="true"></i>{{ 'APP.ciNotifySend' | translate: { n: fmtNum(list?.rows?.length ?? 0) } }}
+        </button>
+      </form>
+      <p class="ts-ci-note" *ngIf="notifyDone" role="status">{{ notifyDone }}</p>
+
+      <div class="ts-ci-scroll" *ngIf="list">
+        <table class="ts-ci-table ts-ci-people">
+          <thead>
+            <tr>
+              <th>{{ 'APP.ciName' | translate }}</th>
+              <th>{{ 'APP.ciPhone' | translate }}</th>
+              <th>{{ (listKind === 'at-risk' ? 'APP.ciLastActive' : 'APP.ciLastSignIn') | translate }}</th>
+              <th *ngIf="listKind === 'at-risk'">{{ 'APP.ciActiveDays' | translate }}</th>
+              <th>{{ 'APP.ciBookings' | translate }}</th>
+              <th>{{ 'APP.ciRegistered' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let p of list.rows">
+              <th scope="row">{{ p.name || '—' }}</th>
+              <td dir="ltr">{{ p.phone || p.email || '—' }}</td>
+              <td>{{ date(p.lastActive) }}</td>
+              <td *ngIf="listKind === 'at-risk'">{{ fmtNum(p.activeDays) }}</td>
+              <td>{{ fmtNum(p.bookings) }}</td>
+              <td>{{ date(p.registered) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 6: when customers use the app -->
+    <section class="ts-section">
+      <div class="ts-section__head">
+        <span class="ts-section__chip" aria-hidden="true"><i class="ti ti-clock-hour-4"></i></span>
+        <div class="ts-section__title">
+          <h2>{{ 'APP.ciHeatmap' | translate }}</h2>
+          <p *ngIf="peak as pk">{{ 'APP.ciPeak' | translate: { day: (pk.day | translate), hour: pk.hour } }}</p>
+        </div>
+      </div>
+      <div class="ts-ci-scroll">
+        <div class="ts-ci-heat" role="img" [attr.aria-label]="'APP.ciHeatmap' | translate">
+          <span class="ts-ci-heat__corner"></span>
+          <span class="ts-ci-heat__hour" *ngFor="let h of hours">{{ h % 3 === 0 ? h : '' }}</span>
+          <ng-container *ngFor="let row of d.heatmap; let di = index">
+            <span class="ts-ci-heat__day">{{ days[di] | translate }}</span>
+            <span class="ts-ci-heat__cell" *ngFor="let v of row; let h = index" [style.background]="heat(v)" [title]="(days[di] | translate) + ' ' + h + ':00 — ' + fmtNum(v)"></span>
+          </ng-container>
+        </div>
+      </div>
+      <p class="ts-ci-note">{{ 'APP.ciHeatmapNote' | translate }}</p>
+    </section>
+
+    <div class="ts-grid-2">
+      <!-- 7: how customers sign in -->
+      <section class="ts-section">
+        <div class="ts-section__head">
+          <span class="ts-section__chip" aria-hidden="true"><i class="ti ti-key"></i></span>
+          <div class="ts-section__title">
+            <h2>{{ 'APP.ciMethods' | translate }}</h2>
+            <p *ngIf="d.signInMethodsSince">{{ 'APP.ciMethodsSince' | translate: { date: date(d.signInMethodsSince) } }}</p>
+          </div>
+        </div>
+        <p class="ts-ci-note" *ngIf="!d.signInMethods.length">{{ 'APP.ciNothingYet' | translate }}</p>
+        <div class="ts-step" *ngFor="let m of d.signInMethods">
+          <div class="ts-step__row">
+            <span>{{ method(m.key) | translate }}</span><strong>{{ fmtNum(m.count) }}</strong>
+          </div>
+          <ts-progress [value]="m.count / maxOf(d.signInMethods)"></ts-progress>
+        </div>
+      </section>
+
+      <!-- 8: app versions and phones -->
+      <section class="ts-section">
+        <div class="ts-section__head">
+          <span class="ts-section__chip" aria-hidden="true"><i class="ti ti-versions"></i></span>
+          <div class="ts-section__title">
+            <h2>{{ 'APP.ciVersions' | translate }}</h2>
+            <p>{{ 'APP.ciVersionsHint' | translate }}</p>
+          </div>
+        </div>
+        <div class="ts-ci-versions" *ngFor="let os of ['android', 'ios']">
+          <h3 class="ts-ci-sub"><i [class]="platform(os).icon" aria-hidden="true"></i>{{ platform(os).label | translate }}</h3>
+          <div class="ts-step" *ngFor="let v of versions(os).slice(0, 6)">
+            <div class="ts-step__row">
+              <span dir="ltr">{{ v.version }}<small *ngIf="v.build"> ({{ v.build }})</small></span>
+              <span class="ts-ci-latest" *ngIf="v.latest">{{ 'APP.ciLatest' | translate }}</span>
+              <strong>{{ fmtNum(v.devices) }}</strong>
+            </div>
+            <ts-progress [value]="versionShare(os, v.devices)" [color]="v.latest ? 'var(--ts-teal)' : 'var(--ts-accent)'"></ts-progress>
+          </div>
+        </div>
+        <h3 class="ts-ci-sub">{{ 'APP.ciPhones' | translate }}</h3>
+        <div class="ts-ci-models">
+          <span class="ts-ci-model" *ngFor="let m of d.phoneModels" dir="ltr">{{ m.key }} <strong>{{ fmtNum(m.count) }}</strong></span>
+        </div>
+      </section>
+    </div>
+  </div>
+</ng-container>

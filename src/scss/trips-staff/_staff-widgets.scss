@@ -1374,3 +1374,217 @@ a.ts-action-row:hover {
   &__why { display: flex; gap: 6px; margin: 0; padding: 8px 10px; border-radius: 10px; background: var(--ts-info-bg); color: var(--ts-ink); font-size: 12.5px; line-height: 1.5; i { flex: 0 0 auto; margin-top: 2px; color: var(--ts-blue, var(--ts-accent)); } }
   &__add { margin: 0 12px 12px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 }
+
+// Sign-ins card additions (30 Nov 2026): today's customers, a total row, a second note line
+.ts-logins__today {
+  margin-inline-start: auto;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--ts-info-bg);
+  color: var(--ts-ink);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ts-logins__row--total {
+  font-weight: 700;
+}
+
+.ts-logins__row--total .ts-logins__num {
+  font-size: 16px;
+}
+
+.ts-logins__foot {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+
+// Customer analytics (30 Nov 2026)
+.ts-ci {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ts-ci.is-loading {
+  opacity: 0.6;
+}
+
+.ts-ci-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.ts-ci-table th,
+.ts-ci-table td {
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--ts-line);
+  text-align: start;
+  white-space: nowrap;
+}
+
+.ts-ci-table thead th {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.7;
+}
+
+.ts-ci-table tbody th {
+  font-weight: 600;
+}
+
+.ts-ci-table tbody th i {
+  margin-inline-end: 6px;
+}
+
+.ts-ci-table td {
+  font-variant-numeric: tabular-nums;
+}
+
+.ts-ci-retention td.is-good {
+  background: var(--ts-ok-bg, #e5f4ea);
+  font-weight: 700;
+}
+
+.ts-ci-retention td.is-mid {
+  background: var(--ts-pend-bg, #fff4e0);
+}
+
+.ts-ci-retention td.is-low {
+  background: var(--ts-canc-bg, #fde8e8);
+}
+
+.ts-ci-sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 14px 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.ts-ci-note {
+  margin: 10px 0 0;
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.ts-ci-muted {
+  opacity: 0.7;
+}
+
+.ts-ci-big {
+  font-family: var(--ts-font-latin);
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.1;
+  margin: 4px 0 10px;
+}
+
+.ts-ci-show {
+  margin-top: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ts-ci-funnel {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 14px;
+}
+
+.ts-ci-funnel__top {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13.5px;
+}
+
+.ts-ci-funnel__top strong {
+  font-family: var(--ts-font-latin);
+  font-size: 18px;
+}
+
+.ts-ci-funnel__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 12px;
+}
+
+.ts-ci-notify {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.ts-ci-scroll {
+  overflow-x: auto;
+}
+
+.ts-ci-people td,
+.ts-ci-people th {
+  white-space: nowrap;
+}
+
+.ts-ci-heat {
+  display: grid;
+  grid-template-columns: 64px repeat(24, minmax(18px, 1fr));
+  gap: 3px;
+  min-width: 560px;
+  direction: ltr;
+}
+
+.ts-ci-heat__hour {
+  font-size: 10.5px;
+  text-align: center;
+  opacity: 0.7;
+}
+
+.ts-ci-heat__day {
+  font-size: 12px;
+  font-weight: 600;
+  align-self: center;
+  direction: rtl;
+}
+
+.ts-ci-heat__cell {
+  height: 20px;
+  border-radius: 4px;
+}
+
+.ts-ci-latest {
+  margin-inline-start: auto;
+  margin-inline-end: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--ts-ok-bg, #e5f4ea);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ts-ci-models {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ts-ci-model {
+  padding: 4px 10px;
+  border: 1px solid var(--ts-line);
+  border-radius: 999px;
+  font-size: 12px;
+}
+
+.ts-ci-new {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+  font-weight: 600;
+}

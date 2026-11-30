@@ -66,6 +66,11 @@ const routes: Routes = [
         data: { view: 'custom' }
       },
       {
+        path: 'analytics/customers',
+        loadComponent: () => import('./demo/pages/staff-analytics/analytics/staff-analytics.component').then((c) => c.StaffAnalyticsComponent),
+        data: { view: 'customers' }
+      },
+      {
         path: 'analytics/reports',
         loadComponent: () => import('./demo/pages/staff-analytics/analytics/staff-analytics.component').then((c) => c.StaffAnalyticsComponent),
         data: { view: 'reports' }
