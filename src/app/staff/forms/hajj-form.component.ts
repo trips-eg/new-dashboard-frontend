@@ -123,9 +123,11 @@ interface HajjGroup {
 }
 
 /**
- * f-hajj-1 … f-hajj-4: POST AddHajj (multipart HajjRequest, rooms and groups inside it). Then the program
- * (AddHajjProgramStepsV3), and with the new ids from GetHajjById: seats per group, gathering points, the package
- * rule and foreign price, and each room's foreign price and minimum.
+ * f-hajj-1 … f-hajj-4: POST AddHajj (multipart HajjRequest, groups inside it), then the rooms on their own
+ * (UpdateListHajjTicket: AddHajj doesn't read rooms, so packages made here were saved without them until 1 Dec 2026,
+ * as Trips Partners was until 24 Nov). Then the program (AddHajjProgramStepsV3), and with the new ids from
+ * GetHajjById: seats per group, gathering points, the package rule and foreign price, and each room's foreign price
+ * and minimum.
  */
 @Component({
   selector: 'ts-hajj-form',
@@ -542,10 +544,14 @@ export class HajjFormComponent implements OnInit {
           IsActive: f.active,
           ChildPricingPolicies: jsonEach(this.children.map(childPolicyJson)),
           Descriptions: jsonEach(this.descriptions.filter((d) => d.trim()).map((d) => ({ Description: d.trim() }))),
-          ImagesFiles: this.images,
-          Tickets: this.rooms.map(roomJson)
+          ImagesFiles: this.images
         })
       ));
+      // The rooms on their own (HajjRequest has no Tickets: sent inside AddHajj they were dropped without a word).
+      // The package exists now, so a failure is reported with the rest instead of stopping (a retry would add it twice).
+      const failedRooms = await runFollowUps([
+        [tr('APP.stepRooms'), () => this.api.postJson('/api/HajjTickets/UpdateListHajjTicket/', { hajjId: id, tickets: this.rooms.map((x) => camel(roomJson(x))) }, true)]
+      ]);
       // The new groups and rooms have ids now; match them back to what was typed
       const saved = await firstValueFrom(this.api.get('/api/Hajj/GetHajjById/', id).pipe(catchError(() => of({} as any))));
       const savedDates: any[] = saved?.dates ?? [];
@@ -554,7 +560,7 @@ export class HajjFormComponent implements OnInit {
       const r = this.rules;
       const steps = this.program.filter((s) => s.title.trim());
       const tickets = this.tickets.filter((x) => !ticketIsBlank(x));
-      const failed = await runFollowUps([
+      const failed = failedRooms.concat(await runFollowUps([
         ...(tickets.length ? [[tr('APP.tickets'), () => this.api.saveHajjPackageTickets(id, tickets.map((k) => ticketJson(k, false)))] as [string, any]] : []),
         ...(steps.length
           ? [[tr('APP.stepProgram'), () => this.api.postJson('/api/Hajj/AddHajjProgramStepsV3/', { tripIds: [id], steps: steps.map((s) => camel(programStepJson(s, id, true))) })] as [string, any]]
@@ -583,7 +589,7 @@ export class HajjFormComponent implements OnInit {
               ...(room.min != null || room.max != null ? [[tr('APP.bookingRule'), () => this.api.bookingRule(6, s.id, room.min ?? 1, room.max)] as [string, any]] : [])
             ])
         )
-      ]);
+      ]));
       this.text.showDone(failed.length ? this.text.tr('APP.savedExcept', { n: [...new Set(failed)].join('، ') }) : tr('APP.productSaved'));
       this.location.back();
     } catch (e) {
