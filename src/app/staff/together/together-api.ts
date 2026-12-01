@@ -1,0 +1,287 @@
+import { Injectable, inject } from '@angular/core';
+import { Observable, map } from 'rxjs';
+import { StaffHttp } from '../core/staff-http';
+import { ApiPage, asPage } from '../core/query';
+
+// ---------------- Trips Together for Trips' team (backend: api/staff/together, docs/TRIPS_TOGETHER_API.md) ----------------
+// Admins only. View: the numbers, the groups, the reports and the audit. Moderate: a group's page, its messages and
+// every action on it (all logged). Settings: the on/off switch and the limits.
+
+/** AppContentSetting "together" (TogetherSettingsDto). */
+export interface TogetherSettings {
+  enabled: boolean;
+  maxMembers: number;
+  inviteDays: number;
+  assistantName: string;
+  /** {name} is the person who joined. */
+  welcomeText: string;
+  bannedWords: string[];
+  messagesPerMinute: number;
+  phoneInvitesPerHour: number;
+}
+
+/** TogetherStatsDto: groups made in the range (default the last 30 days). */
+export interface TogetherStats {
+  groups: number;
+  activeGroups: number;
+  bookedGroups: number;
+  closedGroups: number;
+  messages: number;
+  averageMembers: number;
+  phoneInvites: number;
+  joinedFromLink: number;
+  joinedFromPhone: number;
+  openReports: number;
+  bookings: number;
+  bookingsTotal: number;
+}
+
+export type TogetherGroupStatus = 'active' | 'booked' | 'closed' | string;
+
+/** TogetherStaffGroupRowDto. */
+export interface TogetherGroupRow {
+  id: number;
+  title: string;
+  status: TogetherGroupStatus;
+  ownerName: string;
+  ownerUserId: number;
+  membersCount: number;
+  itemName?: string | null;
+  /** "trip", "picnic" or "religion". */
+  itemType?: string | null;
+  openReports: number;
+  assistantEnabled: boolean;
+  createdAt: string;
+  lastMessageAt?: string | null;
+}
+
+/** TogetherStaffMemberDto. */
+export interface TogetherMember {
+  userId: number;
+  name: string;
+  phone?: string | null;
+  isOwner: boolean;
+  /** "created", "link" or "phone". */
+  joinedFrom: string;
+  joinedAt: string;
+  hiddenFromAssistant: boolean;
+  accountBlocked: boolean;
+}
+
+/** TogetherStaffReportDto. */
+export interface TogetherReport {
+  id: number;
+  groupId: number;
+  groupTitle: string;
+  messageId?: number | null;
+  messageText?: string | null;
+  messageSenderUserId?: number | null;
+  messageSenderName?: string | null;
+  reporterName: string;
+  /** "abuse", "inappropriate", "scam", "harassment" or "other". */
+  reason: string;
+  note?: string | null;
+  /** "open", "resolved" or "dismissed". */
+  status: string;
+  createdAt: string;
+}
+
+export interface TogetherItem {
+  type: string;
+  id: number;
+  name?: string | null;
+  imageUrl?: string | null;
+  price?: number | null;
+}
+
+export interface TogetherPlanPart {
+  userId: number;
+  name: string;
+  adults: number;
+  children: number;
+  amount: number;
+  settled: boolean;
+}
+
+/** TogetherPlanDto: the cost split, one member paying for everyone. */
+export interface TogetherPlan {
+  id: number;
+  item?: TogetherItem | null;
+  adultPrice: number;
+  childPrice: number;
+  total: number;
+  adults: number;
+  children: number;
+  /** "open", "booked" or "cancelled". */
+  status: string;
+  payerUserId?: number | null;
+  payerName?: string | null;
+  bookingId?: number | null;
+  parts: TogetherPlanPart[];
+}
+
+/** TogetherStaffGroupDto. */
+export interface TogetherGroup {
+  group: TogetherGroupRow;
+  closedReason?: string | null;
+  closedAt?: string | null;
+  inviteCode: string;
+  inviteExpiresAt: string;
+  item?: TogetherItem | null;
+  members: TogetherMember[];
+  reports: TogetherReport[];
+  plan?: TogetherPlan | null;
+  messagesCount: number;
+}
+
+export interface TogetherPollOption {
+  id: number;
+  label: string;
+  item?: TogetherItem | null;
+  votes: number;
+}
+
+export interface TogetherPoll {
+  id: number;
+  question: string;
+  multiChoice: boolean;
+  closesAt?: string | null;
+  closed: boolean;
+  voters: number;
+  options: TogetherPollOption[];
+}
+
+/** TogetherMessageDto. Staff see the text of removed messages too. */
+export interface TogetherMessage {
+  id: number;
+  /** "member", "assistant", "system" or "staff". */
+  sender: string;
+  senderUserId?: number | null;
+  senderName?: string | null;
+  senderImageUrl?: string | null;
+  /** "text", "item", "poll", "plan", "booking" or "system". */
+  kind: string;
+  text?: string | null;
+  item?: TogetherItem | null;
+  poll?: TogetherPoll | null;
+  plan?: TogetherPlan | null;
+  replyToMessageId?: number | null;
+  /** Deleted by its sender or hidden by Trips' team. */
+  removed: boolean;
+  createdAt: string;
+}
+
+export interface TogetherMessagesPage {
+  messages: TogetherMessage[];
+  hasOlder: boolean;
+  lastReadMessageId: number;
+}
+
+/** TogetherAuditRowDto. */
+export interface TogetherAuditRow {
+  groupId: number;
+  groupTitle: string;
+  staffName: string;
+  action: string;
+  detail?: string | null;
+  at: string;
+}
+
+export interface TogetherGroupsQuery {
+  q?: string | null;
+  /** "reported", "active", "booked" or "closed". */
+  status?: string | null;
+  itemType?: string | null;
+  from?: string | null;
+  to?: string | null;
+  pageIndex?: number;
+  pageSize?: number;
+}
+
+export type TogetherResolveAction = 'hide_message' | 'remove_member' | 'block_account' | 'close_group' | 'dismiss';
+
+@Injectable({ providedIn: 'root' })
+export class TogetherApi {
+  private readonly http = inject(StaffHttp);
+  private readonly base = '/api/staff/together';
+
+  settings(): Observable<TogetherSettings> {
+    return this.http.get<TogetherSettings>(`${this.base}/settings`);
+  }
+
+  saveSettings(s: TogetherSettings): Observable<TogetherSettings> {
+    return this.http.put<TogetherSettings>(`${this.base}/settings`, s);
+  }
+
+  /** from / to as yyyy-MM-dd; none = the last 30 days. */
+  stats(from?: string | null, to?: string | null): Observable<TogetherStats> {
+    return this.http.get<TogetherStats>(`${this.base}/stats`, { from, to });
+  }
+
+  /** Reported groups first, then by last activity. */
+  groups(q: TogetherGroupsQuery): Observable<ApiPage<TogetherGroupRow>> {
+    return this.http.get<unknown>(`${this.base}/groups`, { ...q }).pipe(map((d) => asPage<TogetherGroupRow>(d)));
+  }
+
+  /** Moderate; logged as "open". */
+  group(id: number): Observable<TogetherGroup> {
+    return this.http.get<TogetherGroup>(`${this.base}/groups/${id}`);
+  }
+
+  /** Moderate; oldest first. No beforeId / afterId = the latest page (logged as "read_messages"). */
+  messages(id: number, o: { beforeId?: number | null; afterId?: number | null; pageSize?: number } = {}): Observable<TogetherMessagesPage> {
+    return this.http.get<TogetherMessagesPage>(`${this.base}/groups/${id}/messages`, { beforeId: o.beforeId, afterId: o.afterId, pageSize: o.pageSize });
+  }
+
+  /** status: open (default), resolved, dismissed or all (the latest 200). */
+  reports(status: string = 'open'): Observable<TogetherReport[]> {
+    return this.http.get<TogetherReport[]>(`${this.base}/reports`, { status });
+  }
+
+  /** One decision settles every open report on the same message (or the whole group for close_group). */
+  resolve(reportId: number, action: TogetherResolveAction, reason?: string | null): Observable<TogetherGroup> {
+    return this.http.post<TogetherGroup>(`${this.base}/reports/${reportId}/resolve`, { action, reason: reason ?? null });
+  }
+
+  close(id: number, reason: string | null): Observable<TogetherGroup> {
+    return this.http.post<TogetherGroup>(`${this.base}/groups/${id}/close`, { reason });
+  }
+
+  reopen(id: number): Observable<TogetherGroup> {
+    return this.http.post<TogetherGroup>(`${this.base}/groups/${id}/reopen`, {});
+  }
+
+  /** Gone from the members' apps; a booking made from it stays. */
+  delete(id: number): Observable<boolean> {
+    return this.http.delete<boolean>(`${this.base}/groups/${id}`);
+  }
+
+  /** Out, and can't come back with the link. */
+  removeMember(id: number, userId: number): Observable<TogetherGroup> {
+    return this.http.delete<TogetherGroup>(`${this.base}/groups/${id}/members/${userId}`);
+  }
+
+  setOwner(id: number, userId: number): Observable<TogetherGroup> {
+    return this.http.post<TogetherGroup>(`${this.base}/groups/${id}/owner/${userId}`, {});
+  }
+
+  assistant(id: number, on: boolean): Observable<TogetherGroup> {
+    return this.http.post<TogetherGroup>(`${this.base}/groups/${id}/assistant`, {}, { on });
+  }
+
+  /** The share link stops working; the owner can make a new one from the app. */
+  revokeInvite(id: number): Observable<TogetherGroup> {
+    return this.http.post<TogetherGroup>(`${this.base}/groups/${id}/invite-code/revoke`, {});
+  }
+
+  /** A message from Trips' team (the members get a push). */
+  staffMessage(id: number, text: string): Observable<TogetherMessage> {
+    return this.http.post<TogetherMessage>(`${this.base}/groups/${id}/messages`, { text });
+  }
+
+  audit(o: { groupId?: number | null; pageIndex?: number; pageSize?: number } = {}): Observable<ApiPage<TogetherAuditRow>> {
+    return this.http
+      .get<unknown>(`${this.base}/audit`, { groupId: o.groupId, pageIndex: o.pageIndex ?? 1, pageSize: o.pageSize ?? 30 })
+      .pipe(map((d) => asPage<TogetherAuditRow>(d)));
+  }
+}
