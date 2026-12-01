@@ -12,7 +12,7 @@ import { FilterOption } from '../core/query';
 import { fmtNum, parseAmount, parseDate } from '../core/format';
 import { ProductsApi } from '../products/products-api';
 import { ApiError } from '../core/staff-http';
-import { RichTextComponent, FORM_KIT, FormsApi, Picked, amountOf, cleanPoints, formDate, intOf, runFollowUps } from './form-kit';
+import { RichTextComponent, FORM_KIT, FormsApi, ImageEntry, Picked, amountOf, cleanPoints, formDate, imagesToSend, intOf, runFollowUps } from './form-kit';
 
 interface OutingTicket {
   id: number | null;
@@ -144,7 +144,7 @@ export function to24(t: string | null | undefined): string {
           <ts-chipbar *ngIf="features" [wrap]="true" [items]="featureChips()" [selected]="featureKeys()" (tap)="toggleFeature(+$event)"></ts-chipbar>
         </ts-form-section>
         <ts-form-section [title]="'APP.images' | translate" [subtitle]="'APP.imagesHint' | translate" icon="ti ti-photo" kind="media">
-          <ts-images-field [(files)]="images" [existing]="existingImages" (removeExisting)="removeImage($event)"></ts-images-field>
+          <ts-images-field [(files)]="images" [existing]="existingImages" [existingIds]="existingImageIds" [(order)]="imageOrder" (removeExisting)="removeImage($event)"></ts-images-field>
         </ts-form-section>
       </ng-container>
 
@@ -358,7 +358,9 @@ export class OutingFormComponent implements OnInit {
   points: any[] = [];
   images: File[] = [];
   existingImages: string[] = [];
-  private existingImageIds: number[] = [];
+  existingImageIds: number[] = [];
+  /** The pictures as arranged with the cover star and the arrows (1 Dec 2026), see arrangedImages. */
+  imageOrder: ImageEntry[] = [];
   private removedImageIds: number[] = [];
   /** Feature ids picked now and the ones loaded: UpdateOuting adds new Features and removes DeletedFeatureIds. */
   featureIds = new Set<number>();
@@ -649,6 +651,7 @@ export class OutingFormComponent implements OnInit {
 
   private async saveOuting(): Promise<void> {
     const f = this.f;
+    const pictures = imagesToSend(this.imageOrder, this.existingImageIds, this.existingImages, this.images);
     const body: Record<string, unknown> = {
       ...this.kept,
       ...(this.outingId != null ? { Id: this.outingId } : {}),
@@ -667,7 +670,8 @@ export class OutingFormComponent implements OnInit {
       IsRefundable: f.refundable,
       MinimumDaysToRefund: f.refundable ? intOf(f.refundDays) : null,
       CancellationPolicy: f.policy.trim(),
-      UploadedImages: this.images,
+      UploadedImages: pictures.files,
+      ...(this.outingId != null ? { ImagesOrder: pictures.order } : {}),
       Features: [...this.featureIds],
       ...(this.outingId != null ? { DeletedImageIds: this.removedImageIds, DeletedFeatureIds: [...this.savedFeatureIds].filter((x) => !this.featureIds.has(x)) } : {})
     };
@@ -680,6 +684,7 @@ export class OutingFormComponent implements OnInit {
     this.savedFeatureIds = new Set(this.featureIds);
     // The new images are on the server now: a retry of this step must not upload them again
     this.images = [];
+    this.imageOrder = [];
     const saved = await firstValueFrom(this.api.get('/api/Outings/GetOutingById/', this.outingId!));
     this.applyImages(saved);
     this.kept = { ...this.kept, ImageUrl: saved.imageUrl ?? '', Branshes: (saved.branshes ?? []).map((b: any) => b.id) };

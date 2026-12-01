@@ -31,7 +31,9 @@ import { RichTextComponent,
   ticketIsBlank,
   ticketJson,
   ticketsError,
-  jsonEach
+  jsonEach,
+  ImageEntry,
+  imagesToSend
 } from './form-kit';
 
 /** A room type of a package (HajjTicketRequest), with its own foreign price and limits (staff tables, type 6). */
@@ -218,7 +220,7 @@ interface HajjGroup {
           <ts-chipbar *ngIf="accommodations" [wrap]="true" [items]="chips(accommodations)" [selected]="accId ? [accId] : []" (tap)="accId = accId === $event ? null : $event"></ts-chipbar>
         </ts-form-section>
         <ts-form-section [title]="'APP.images' | translate" [subtitle]="'APP.imagesHint' | translate" icon="ti ti-photo" kind="media">
-          <ts-images-field [(files)]="images" [existing]="existingImages" (removeExisting)="removeImage($event)"></ts-images-field>
+          <ts-images-field [(files)]="images" [existing]="existingImages" [existingIds]="existingImageIds" [(order)]="imageOrder" (removeExisting)="removeImage($event)"></ts-images-field>
         </ts-form-section>
       </ng-container>
 
@@ -254,7 +256,9 @@ export class HajjFormComponent implements OnInit {
   loading = false;
   loadError: unknown = null;
   existingImages: string[] = [];
-  private existingImageIds: number[] = [];
+  existingImageIds: number[] = [];
+  /** The pictures as arranged with the cover star and the arrows (1 Dec 2026), see arrangedImages. */
+  imageOrder: ImageEntry[] = [];
   private removedImageIds: number[] = [];
   private originalStepIds = new Set<number>();
   private originalRoomIds = new Set<number>();
@@ -544,7 +548,7 @@ export class HajjFormComponent implements OnInit {
           IsActive: f.active,
           ChildPricingPolicies: jsonEach(this.children.map(childPolicyJson)),
           Descriptions: jsonEach(this.descriptions.filter((d) => d.trim()).map((d) => ({ Description: d.trim() }))),
-          ImagesFiles: this.images
+          ImagesFiles: imagesToSend(this.imageOrder, [], [], this.images).files
         })
       ));
       // The rooms on their own (HajjRequest has no Tickets: sent inside AddHajj they were dropped without a word).
@@ -616,6 +620,7 @@ export class HajjFormComponent implements OnInit {
       const groups = [...this.groups].sort((a, b) => a.start!.getTime() - b.start!.getTime());
       const end = new Date(groups[0].start!);
       end.setDate(end.getDate() + days);
+      const pictures = imagesToSend(this.imageOrder, this.existingImageIds, this.existingImages, this.images);
       await firstValueFrom(
         this.api.postForm(
           '/api/Hajj/UpdateHajj/',
@@ -656,8 +661,9 @@ export class HajjFormComponent implements OnInit {
             IsActive: f.active,
             ChildPricingPolicies: jsonEach(this.children.map(childPolicyJson)),
             Descriptions: jsonEach(this.descriptions.filter((d) => d.trim()).map((d) => ({ Description: d.trim() }))),
-            ImagesFiles: this.images,
-            DeletedImageIds: this.removedImageIds
+            ImagesFiles: pictures.files,
+            DeletedImageIds: this.removedImageIds,
+            ImagesOrder: pictures.order
           },
           true
         )

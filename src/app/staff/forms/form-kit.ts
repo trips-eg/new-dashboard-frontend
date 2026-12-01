@@ -553,10 +553,41 @@ export class DateFieldComponent {
   }
 }
 
+/** A saved picture's id or a file picked now: one entry of the pictures as the staff arranged them (1 Dec 2026). */
+export type ImageEntry = number | File;
+
+/**
+ * The pictures in the order the staff arranged them: entries no longer saved or picked are dropped, ones the order
+ * doesn't name yet (just loaded or just picked) follow in their own order, saved first.
+ */
+export function arrangedImages(order: ImageEntry[] | null | undefined, existingIds: number[], files: File[]): ImageEntry[] {
+  const out: ImageEntry[] = (order ?? []).filter((o) => (typeof o === 'number' ? existingIds.includes(o) : files.includes(o)));
+  existingIds.forEach((id) => out.includes(id) || out.push(id));
+  files.forEach((f) => out.includes(f) || out.push(f));
+  return out;
+}
+
+/**
+ * What a save sends: the new files in the order they show, and the order for the server ("url:<address>" for a
+ * saved picture, "new:0" for the first file sent), first one the cover. Saved pictures go by address: the server
+ * moves pictures between rows, so the same order saved twice (after a step that failed) changes nothing.
+ */
+export function imagesToSend(order: ImageEntry[] | null | undefined, existingIds: number[], existingUrls: string[], files: File[]): { files: File[]; order: string[] } {
+  const arranged = arrangedImages(order, existingIds, files);
+  const sent = arranged.filter((o): o is File => typeof o !== 'number');
+  return {
+    files: sent,
+    order: arranged.map((o) => (typeof o === 'number' ? `url:${existingUrls[existingIds.indexOf(o)]}` : `new:${sent.indexOf(o)}`))
+  };
+}
+
 /**
  * ImagesField: the one image uploader of the forms. Picked photos (new files) and the ones already saved, the first
  * one the cover; a tile per image with a preview, replace and remove; drop files on it or pick them; the formats
  * and size are checked before anything is sent. [multiple]="false" keeps one image (a logo, a banner).
+ * With (orderChange) bound (1 Dec 2026, the owner: "to change the cover I have to remove every picture") each picture
+ * gets a star that makes it the cover and arrows that move it one place; [existingIds] are the saved pictures' ids
+ * in the order of [existing], and [order] what (orderChange) last gave.
  */
 @Component({
   selector: 'ts-images-field',
@@ -572,26 +603,30 @@ export class DateFieldComponent {
       (dragleave)="dragging = false"
       (drop)="$event.preventDefault(); dragging = false; add($event.dataTransfer?.files ?? null)"
     >
-      <div class="ts-images__tile" *ngFor="let e of existing; let i = index">
-        <img [src]="url(e)" alt="" loading="lazy" />
-        <ts-tag *ngIf="i === 0 && multiple && cover" tone="info" class="ts-images__cover">{{ 'APP.cover' | translate }}</ts-tag>
+      <div class="ts-images__tile" *ngFor="let e of tiles; let at = index; trackBy: trackTile">
+        <img *ngIf="e.saved != null" [src]="url(existing[e.saved])" alt="" loading="lazy" />
+        <img *ngIf="e.file" [src]="preview(e.file)" alt="" />
+        <ts-tag *ngIf="at === 0 && multiple && cover" tone="info" class="ts-images__cover">{{ 'APP.cover' | translate }}</ts-tag>
+        <ts-tag *ngIf="e.file" tone="ok" class="ts-images__new">{{ 'APP.newImage' | translate }}</ts-tag>
         <div class="ts-images__actions">
-          <button *ngIf="removeExisting.observed" type="button" class="ts-images__btn ts-images__btn--danger" (click)="removeExisting.emit(i)" [attr.aria-label]="'APP.removeImage' | translate" [title]="'APP.removeImage' | translate">
+          <button *ngIf="ordering && at > 0" type="button" class="ts-images__btn ts-images__btn--star" (click)="move(at, 0)" [attr.aria-label]="'APP.makeCover' | translate" [title]="'APP.makeCover' | translate">
+            <i class="ti ti-star-filled"></i>
+          </button>
+          <label *ngIf="e.file" class="ts-images__btn" [title]="'APP.replaceImage' | translate">
+            <i class="ti ti-replace"></i>
+            <input type="file" [accept]="accept" (change)="replace(e.fileIndex!, $any($event.target).files); $any($event.target).value = ''" />
+          </label>
+          <button *ngIf="e.file || removeExisting.observed" type="button" class="ts-images__btn ts-images__btn--danger" (click)="e.file ? remove(e.fileIndex!) : removeExisting.emit(e.saved!)" [attr.aria-label]="'APP.removeImage' | translate" [title]="'APP.removeImage' | translate">
             <i class="ti ti-trash"></i>
           </button>
         </div>
-      </div>
-      <div class="ts-images__tile" *ngFor="let f of files; let i = index">
-        <img [src]="preview(f)" alt="" />
-        <ts-tag *ngIf="multiple && cover && !existing.length && i === 0" tone="info" class="ts-images__cover">{{ 'APP.cover' | translate }}</ts-tag>
-        <ts-tag tone="ok" class="ts-images__new">{{ 'APP.newImage' | translate }}</ts-tag>
-        <div class="ts-images__actions">
-          <label class="ts-images__btn" [title]="'APP.replaceImage' | translate">
-            <i class="ti ti-replace"></i>
-            <input type="file" [accept]="accept" (change)="replace(i, $any($event.target).files); $any($event.target).value = ''" />
-          </label>
-          <button type="button" class="ts-images__btn ts-images__btn--danger" (click)="remove(i)" [attr.aria-label]="'APP.removeImage' | translate" [title]="'APP.removeImage' | translate">
-            <i class="ti ti-trash"></i>
+        <!-- one place before / after, in the reading direction (in Arabic the first picture is on the right) -->
+        <div class="ts-images__move" *ngIf="ordering">
+          <button *ngIf="at > 0" type="button" class="ts-images__btn" (click)="move(at, at - 1)" [attr.aria-label]="'APP.moveImageBefore' | translate" [title]="'APP.moveImageBefore' | translate">
+            <i class="ti ti-chevron-left ts-images__dir"></i>
+          </button>
+          <button *ngIf="at < tiles.length - 1" type="button" class="ts-images__btn" (click)="move(at, at + 1)" [attr.aria-label]="'APP.moveImageAfter' | translate" [title]="'APP.moveImageAfter' | translate">
+            <i class="ti ti-chevron-right ts-images__dir"></i>
           </button>
         </div>
       </div>
@@ -624,6 +659,44 @@ export class ImagesFieldComponent implements OnDestroy {
   @Output() filesChange = new EventEmitter<File[]>();
   /** Removes a saved image by its index in [existing]; not bound when the backend cannot delete one. */
   @Output() removeExisting = new EventEmitter<number>();
+  /** The saved pictures' ids, in the order of [existing] (for the order). */
+  @Input() existingIds: number[] | null = null;
+  /** The pictures as arranged (see arrangedImages); with (orderChange) bound each picture can be moved. */
+  @Input() order: ImageEntry[] | null = null;
+  @Output() orderChange = new EventEmitter<ImageEntry[]>();
+
+  get ordering(): boolean {
+    return this.orderChange.observed && this.multiple && this.cover && this.tiles.length > 1;
+  }
+
+  /** Without ids the saved pictures are told apart by their place. */
+  private get ids(): number[] {
+    return this.existingIds ?? this.existing.map((_, i) => -1 - i);
+  }
+
+  private get arranged(): ImageEntry[] {
+    return this.orderChange.observed ? arrangedImages(this.order, this.ids, this.files) : [...this.ids, ...this.files];
+  }
+
+  /** One tile per picture in the order shown: a saved one by its index in [existing], a new one by its file. */
+  get tiles(): { saved: number | null; file: File | null; fileIndex: number | null }[] {
+    const ids = this.ids;
+    return this.arranged.map((o) =>
+      typeof o === 'number'
+        ? { saved: ids.indexOf(o), file: null, fileIndex: null }
+        : { saved: null, file: o, fileIndex: this.files.indexOf(o) }
+    );
+  }
+
+  /** The same picture keeps its tile (and its loaded image) when the order changes. */
+  trackTile = (_: number, e: { saved: number | null; file: File | null }): unknown => e.file ?? `saved:${this.existing[e.saved!]}`;
+
+  move(from: number, to: number): void {
+    const next = [...this.arranged];
+    next.splice(to, 0, ...next.splice(from, 1));
+    this.order = next;
+    this.orderChange.emit(next);
+  }
   readonly accept = 'image/png,image/jpeg,image/webp';
   dragging = false;
   error = '';
@@ -662,7 +735,13 @@ export class ImagesFieldComponent implements OnDestroy {
   replace(i: number, list: FileList | null): void {
     const ok = this.accepted(list);
     if (!ok.length) return;
+    const old = this.files[i];
     this.files = this.files.map((f, j) => (j === i ? ok[0] : f));
+    // the new file takes the old one's place in the order
+    if (this.order?.includes(old)) {
+      this.order = this.order.map((o) => (o === old ? ok[0] : o));
+      this.orderChange.emit(this.order);
+    }
     this.filesChange.emit(this.files);
   }
 

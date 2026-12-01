@@ -1335,7 +1335,13 @@ a.ts-action-row:hover {
     input { display: none; }
     &:hover { background: #fff; color: var(--ts-accent); }
     &--danger:hover { color: var(--ts-danger-ink); }
+    // 1 Dec 2026: make this picture the cover
+    &--star { color: #e0a100; &:hover { color: #c78f00; } }
   }
+  // 1 Dec 2026: move a picture one place; the arrows turn with the reading direction
+  &__move { position: absolute; bottom: 8px; inset-inline-end: 8px; display: flex; gap: 6px; }
+  &__dir { display: inline-block; }
+  [dir='rtl'] &__dir { transform: scaleX(-1); }
   &__add {
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 12px; text-align: center; cursor: pointer;
     border: 2px dashed var(--ts-line-control, var(--ts-line)); background: var(--ts-surface); color: var(--ts-ink-muted); margin: 0;

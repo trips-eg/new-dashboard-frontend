@@ -30,7 +30,9 @@ import { RichTextComponent,
   ticketIsBlank,
   ticketJson,
   ticketsError,
-  jsonEach
+  jsonEach,
+  ImageEntry,
+  imagesToSend
 } from './form-kit';
 
 interface TripDateRow {
@@ -151,7 +153,7 @@ interface TripDateRow {
           <ts-chipbar *ngIf="accommodations" [wrap]="true" [items]="chips(accommodations)" [selected]="accId ? [accId] : []" (tap)="accId = accId === $event ? null : $event"></ts-chipbar>
         </ts-form-section>
         <ts-form-section [title]="'APP.images' | translate" [subtitle]="'APP.imagesHint' | translate" icon="ti ti-photo" kind="media">
-          <ts-images-field [(files)]="images" [existing]="existingImages" (removeExisting)="removeImage($event)"></ts-images-field>
+          <ts-images-field [(files)]="images" [existing]="existingImages" [existingIds]="existingImageIds" [(order)]="imageOrder" (removeExisting)="removeImage($event)"></ts-images-field>
         </ts-form-section>
         <ts-form-section [title]="'APP.moreOptions' | translate" icon="ti ti-adjustments" kind="general">
           <ts-switch-row [title]="'APP.priceIncludesVat' | translate" [(value)]="f.vat"></ts-switch-row>
@@ -219,7 +221,9 @@ export class TripFormComponent implements OnInit {
   descriptions: string[] = [''];
   images: File[] = [];
   existingImages: string[] = [];
-  private existingImageIds: number[] = [];
+  existingImageIds: number[] = [];
+  /** The pictures as arranged with the cover star and the arrows (1 Dec 2026), see arrangedImages. */
+  imageOrder: ImageEntry[] = [];
   private removedImageIds: number[] = [];
   program: ProgramStep[] = [];
   /** What the trip includes (TravelFeature) and its accommodation type, as the old dashboard sent them. */
@@ -380,6 +384,7 @@ export class TripFormComponent implements OnInit {
   }
 
   private body(): Record<string, unknown> {
+    const pictures = imagesToSend(this.imageOrder, this.existingImageIds, this.existingImages, this.images);
     const f = this.f;
     const first = this.dates[0];
     const days = intOf(f.days) ?? (!first.end ? 1 : Math.round((first.end.getTime() - first.start!.getTime()) / 86400000) + 1);
@@ -414,7 +419,8 @@ export class TripFormComponent implements OnInit {
       CancellationPolicy: f.policy.trim(),
       ChildPricingPolicies: jsonEach(this.children.map(childPolicyJson)),
       Descriptions: jsonEach(this.descriptions.filter((d) => d.trim()).map((d) => ({ Description: d.trim() }))),
-      ImagesFiles: this.images,
+      ImagesFiles: pictures.files,
+      ...(this.id ? { ImagesOrder: pictures.order } : {}),
       IsIncludeVate: f.vat,
       ExternalLink: f.link.trim(),
       ...(!this.vendor ? { IsRecommended: f.recommended, IsFake: f.fake } : {}),

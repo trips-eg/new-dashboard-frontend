@@ -10,7 +10,7 @@ import { StaffDialogs } from '../ui/dialogs';
 import { P, StaffSession } from '../core/session';
 import { FilterOption } from '../core/query';
 import { fmtNum, parseAmount, parseDate } from '../core/format';
-import { RichTextComponent, FORM_KIT, FormsApi, Picked, amountOf, intOf } from './form-kit';
+import { RichTextComponent, FORM_KIT, FormsApi, ImageEntry, Picked, amountOf, imagesToSend, intOf } from './form-kit';
 
 /** A price for a date range (CustomPrices in C#): replaces the night price between From and To. */
 interface SeasonPrice {
@@ -91,7 +91,7 @@ function seasonPriceError(rows: SeasonPrice[]): string | null {
           <button type="button" class="btn btn-secondary" (click)="seasons.push({ id: 0, from: null, to: null, price: null })"><i class="ti ti-plus"></i>{{ 'APP.addSeason' | translate }}</button>
         </ts-form-section>
         <ts-form-section [title]="'APP.images' | translate" [subtitle]="'APP.imagesHint' | translate" icon="ti ti-photo" kind="media">
-          <ts-images-field [(files)]="images" [existing]="existingImages" (removeExisting)="removeImage($event)"></ts-images-field>
+          <ts-images-field [(files)]="images" [existing]="existingImages" [existingIds]="existingImageIds" [(order)]="imageOrder" (removeExisting)="removeImage($event)"></ts-images-field>
         </ts-form-section>
         <ts-form-section [title]="'APP.paymentAndRefund' | translate" icon="ti ti-wallet" kind="money">
           <ts-switch-row [title]="'APP.refundable' | translate" [(value)]="f.refundable"></ts-switch-row>
@@ -132,7 +132,9 @@ export class RoomFormComponent implements OnInit {
   seasons: SeasonPrice[] = [];
   images: File[] = [];
   existingImages: string[] = [];
-  private existingImageIds: number[] = [];
+  existingImageIds: number[] = [];
+  /** The pictures as arranged with the cover star and the arrows (1 Dec 2026), see arrangedImages. */
+  imageOrder: ImageEntry[] = [];
   private removedImageIds: number[] = [];
   /** Loaded on edit and sent back unchanged: the mapping copies them from the request. */
   private kept: Record<string, unknown> = {};
@@ -251,6 +253,7 @@ export class RoomFormComponent implements OnInit {
     if (error) return this.text.showError(this.text.tr(error));
     const f = this.f;
     this.busy = true;
+    const pictures = imagesToSend(this.imageOrder, this.existingImageIds, this.existingImages, this.images);
     const body: Record<string, unknown> = {
       ...this.kept,
       ...(this.id ? { Id: this.id } : {}),
@@ -276,8 +279,8 @@ export class RoomFormComponent implements OnInit {
       IsIncludeVate: f.vat,
       Features: [...this.featureIds],
       CustomPrices: this.seasons.map((s) => ({ ...(this.id ? { Id: s.id } : {}), From: s.from, To: s.to, Price: s.price })),
-      ImagesFiles: this.images,
-      ...(this.id ? { RemovedImageIds: this.removedImageIds } : {})
+      ImagesFiles: pictures.files,
+      ...(this.id ? { RemovedImageIds: this.removedImageIds, ImagesOrder: pictures.order } : {})
     };
     try {
       await firstValueFrom(this.id ? this.api.postForm('/api/Room/UpdateRoom/', body, true) : this.api.postForm('/api/Room/AddRoom/', body));
