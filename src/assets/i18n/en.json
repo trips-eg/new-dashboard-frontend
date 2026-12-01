@@ -1572,6 +1572,10 @@
     "ERROR_TITLE": "Sign-in failed",
     "NETWORK_ERROR": "We couldn’t sign you in. Please try again."
   },
+  "MARKET_UI": {
+    "LABEL": "Market",
+    "STRIP": "You are working on the {{name}} market · prices in {{currency}}"
+  },
   "NAV_UI": {
     "DASHBOARD": "Dashboard",
     "WORKSPACE": "Operations workspace",
