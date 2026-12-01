@@ -101,7 +101,7 @@ const KV_SCREENS: Record<string, { title: string; sections: KvSection[] }> = {
 @Component({
   selector: 'ts-kv-settings',
   standalone: true,
-  imports: [CommonModule, TranslateModule, ...KIT, ...FORM_KIT],
+  imports: [CommonModule, TranslateModule, ...KIT, ...FORM_KIT, SwitchRowComponent],
   template: `
     <div class="ts-screen ts-screen--narrow">
       <ts-appbar [title]="screen.title | translate"></ts-appbar>
@@ -110,14 +110,26 @@ const KV_SCREENS: Record<string, { title: string; sections: KvSection[] }> = {
       <ng-container *ngIf="data">
         <ts-card *ngFor="let s of screen.sections; let i = index" [title]="s.title | translate" icon="ti ti-adjustments">
           <p class="ts-muted" *ngIf="!data[i].length">{{ 'APP.nothingHereYet' | translate }}</p>
-          <ts-field
-            *ngFor="let x of data[i]"
-            [label]="label(x)"
-            [number]="true"
-            [readonly]="!canEdit"
-            [value]="edits[s.post]?.[x.id] ?? num(x.value)"
-            (valueChange)="edit(s.post, x.id, $event)"
-          ></ts-field>
+          <ng-container *ngFor="let x of data[i]">
+            <!-- the welcome balance on/off switch (1 Dec 2026): a switch, not a number -->
+            <ts-switch-row
+              *ngIf="isSwitch(x); else numberField"
+              [title]="label(x)"
+              [subtitle]="'APP.welcomeBonusSwitchNote' | translate"
+              [value]="switchOn(s.post, x)"
+              [disabled]="!canEdit"
+              (valueChange)="edit(s.post, x.id, $event ? '1' : '0')"
+            ></ts-switch-row>
+            <ng-template #numberField>
+              <ts-field
+                [label]="label(x)"
+                [number]="true"
+                [readonly]="!canEdit"
+                [value]="edits[s.post]?.[x.id] ?? num(x.value)"
+                (valueChange)="edit(s.post, x.id, $event)"
+              ></ts-field>
+            </ng-template>
+          </ng-container>
         </ts-card>
         <div class="ts-sticky-foot" *ngIf="canEdit">
           <button type="button" class="btn btn-primary ts-wide-btn" [disabled]="busy" (click)="save()"><i *ngIf="busy" class="pi pi-spin pi-spinner"></i>{{ 'APP.save' | translate }}</button>
@@ -159,6 +171,18 @@ export class KeyValueSettingsComponent implements OnInit {
 
   label(x: any): string {
     return this.text.arabic ? x.nameAr || x.nameEn : x.nameEn || x.nameAr;
+  }
+
+  /** Settings that are on (1) or off (0), shown as a switch. */
+  static readonly SWITCHES = ['RegistrationBonusEnabled'];
+
+  isSwitch(x: any): boolean {
+    return KeyValueSettingsComponent.SWITCHES.includes(x?.settingType);
+  }
+
+  switchOn(post: string, x: any): boolean {
+    const edited = this.edits[post]?.[x.id];
+    return (edited != null ? Number(edited) : Number(x.value)) !== 0;
   }
 
   edit(post: string, id: number, v: string): void {
