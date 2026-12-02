@@ -2406,6 +2406,7 @@
     "sendAsEmail": "Send by email",
     "customTripSettings": "Custom trips settings",
     "financeSettings": "Financial settings",
+    "welcomeBonusSwitchNote": "Off: new customers get no welcome balance and the app stops mentioning it (sign-in, sign-up, home, menu). Anyone who already has it keeps it until it is used or expires.",
     "deleteItemQ": "“{{n}}” will be deleted. Sure?",
     "edit": "Edit",
     "groupSettings": "Settings",
