@@ -261,7 +261,12 @@ export const Permissions = {
   // The in-app support chat (الدعم / الشات)
   SupportChatView: 'Permissions.SupportChat.View',
   SubscriptionsView: 'Permissions.Subscriptions.View',
-  SupportChatReply: 'Permissions.SupportChat.Reply'
+  SupportChatReply: 'Permissions.SupportChat.Reply',
+
+  // Trips Together: the customers' group chats (1 Dec 2026)
+  TogetherView: 'Permissions.Together.View',
+  TogetherModerate: 'Permissions.Together.Moderate',
+  TogetherSettings: 'Permissions.Together.Settings'
 };
 
 /** The analytics screens of the TRIPS Staff app. */
@@ -393,6 +398,29 @@ const STAFF_SUPPORT_USERS = {
       icon: 'fas fa-comments',
       breadcrumbs: false,
       permissions: [Permissions.SupportChatView],
+      adminOnly: true
+    },
+    {
+      // Trips Together (1 Dec 2026): the numbers, groups, reports, audit and settings are tabs inside the page
+      id: 'a-together',
+      title: 'TOGETHER.navTitle',
+      type: 'item',
+      classes: 'nav-item',
+      url: '/a/more/together',
+      icon: 'fas fa-users',
+      breadcrumbs: false,
+      permissions: [Permissions.TogetherView],
+      adminOnly: true
+    },
+    {
+      id: 'a-together-reports',
+      title: 'TOGETHER.navReports',
+      type: 'item',
+      classes: 'nav-item',
+      url: '/a/more/together/reports',
+      icon: 'fas fa-flag',
+      breadcrumbs: false,
+      permissions: [Permissions.TogetherView],
       adminOnly: true
     },
     {

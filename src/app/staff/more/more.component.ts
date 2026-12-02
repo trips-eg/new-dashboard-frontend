@@ -155,7 +155,10 @@ export class AdminMoreComponent implements OnInit {
           entries: [
             { icon: 'ti ti-users', label: 'APP.customers', ...main, route: '/a/more/customers', perm: P.customersView },
             { icon: 'ti ti-building-store', label: 'APP.vendors', ...trip, route: '/a/more/vendors', perm: P.companyView },
-            { icon: 'ti ti-brand-whatsapp', label: 'WEB.vendorComms', color: '#1E8E5A', bg: 'var(--ts-ok-bg)', route: '/a/more/vendor-comms', perm: P.companyView }
+            { icon: 'ti ti-brand-whatsapp', label: 'WEB.vendorComms', color: '#1E8E5A', bg: 'var(--ts-ok-bg)', route: '/a/more/vendor-comms', perm: P.companyView },
+            // Trips Together: the customers' group chats (1 Dec 2026)
+            { icon: 'ti ti-users-group', label: 'TOGETHER.navTitle', ...teal, route: '/a/more/together', perm: P.togetherView },
+            { icon: 'ti ti-flag', label: 'TOGETHER.navReports', ...mkt, route: '/a/more/together/reports', perm: P.togetherView }
           ]
         },
         {
@@ -192,7 +195,9 @@ export class AdminMoreComponent implements OnInit {
             { icon: 'ti ti-star', label: 'app rating', ...mkt, route: '/app-rating', perm: P.homeContentView },
             { icon: 'ti ti-user-plus', label: 'invite friends', ...mkt, route: '/referrals', perm: P.homeContentView },
             // Notifications the system writes by itself: drafts to approve, the log, the limits
-            { icon: 'ti ti-robot', label: 'APP.autoNotify', ...mkt, route: '/a/more/auto-notifications', perm: P.notificationView }
+            { icon: 'ti ti-robot', label: 'APP.autoNotify', ...mkt, route: '/a/more/auto-notifications', perm: P.notificationView },
+            // Trips Together's on/off switch and limits (1 Dec 2026)
+            { icon: 'ti ti-users-group', label: 'TOGETHER.settingsTitle', ...teal, route: '/a/more/together/settings', perm: P.togetherSettings }
           ]
         }
       ],
