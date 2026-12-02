@@ -35,6 +35,7 @@ import { RichTextComponent,
   ImageEntry,
   imagesToSend
 } from './form-kit';
+import { PdfImportComponent, PdfImportResult, pdfDate, pdfImageFiles } from './pdf-import.component';
 
 /** A room type of a package (HajjTicketRequest), with its own foreign price and limits (staff tables, type 6). */
 export interface HajjRoom {
@@ -134,13 +135,15 @@ interface HajjGroup {
 @Component({
   selector: 'ts-hajj-form',
   standalone: true,
-  imports: [RichTextComponent, CommonModule, TranslateModule, ...KIT, ...FORM_KIT, PillSwitchComponent, SwitchRowComponent, RoomsEditorComponent, ChipBarComponent],
+  imports: [RichTextComponent, CommonModule, TranslateModule, ...KIT, ...FORM_KIT, PillSwitchComponent, SwitchRowComponent, RoomsEditorComponent, ChipBarComponent, PdfImportComponent],
   template: `
     <ts-step-scaffold [title]="(id ? 'APP.editPackage' : 'APP.newPackage') | translate" [nextLabel]="id && step === 3 ? ('APP.saveChanges' | translate) : ''" [steps]="steps" [current]="step" [busy]="busy" (back)="step = step - 1" (next)="next()" (jump)="jump($event)">
       <ts-loading *ngIf="loading"></ts-loading>
       <ts-error *ngIf="loadError" [error]="loadError" (retry)="load()"></ts-error>
       <!-- 1: data, groups, points -->
       <ng-container *ngIf="step === 0 && !loading">
+        <!-- 2 Dec 2026, the owner: the brochure fills the form, the staff check and save -->
+        <ts-pdf-import *ngIf="!id" kind="umrah" (imported)="applyPdf($event)"></ts-pdf-import>
         <ts-form-section [title]="'APP.stepDataPlace' | translate" icon="ti ti-map" kind="place">
           <ts-pill-switch [items]="kinds" [selected]="String(f.type)" (selectedChange)="f.type = +$event"></ts-pill-switch>
           <div style="height: 12px"></div>
@@ -312,6 +315,48 @@ export class HajjFormComponent implements OnInit {
   featureIds = new Set<number>();
   accommodations: FilterOption[] | null = null;
   accId: string | null = null;
+
+  /**
+   * The brochure read by the backend (PdfImportComponent) onto the form: only what the PDF says replaces what is
+   * typed; its price options become room types (their available rooms left for the staff), its pictures are added.
+   * Nothing is saved: the staff check every step and save.
+   */
+  applyPdf(r: PdfImportResult): void {
+    const f = this.f;
+    const text = (v: string | null | undefined, cur: string) => (v && v.trim() ? v.trim() : cur);
+    const num = (v: number | null | undefined, cur: string) => (v != null && v > 0 ? fmtNum(v) : cur);
+    const int = (v: number | null | undefined, cur: string) => (v != null && v > 0 ? String(v) : cur);
+    f.name = text(r.name, f.name);
+    f.days = int(r.numberOfDays, f.days);
+    f.makkah = int(r.daysInMakkah, f.makkah);
+    f.madinah = int(r.daysInMadinah, f.madinah);
+    f.resMakkah = text(r.hotelMakkah, f.resMakkah);
+    f.resMadinah = text(r.hotelMadinah, f.resMadinah);
+    f.flight = text(r.flightLine, f.flight);
+    f.from = text(r.fromLocation, f.from);
+    f.to = text(r.toLocation, f.to);
+    f.price = num(r.price, f.price);
+    f.childPrice = num(r.childPrice, f.childPrice);
+    f.priceBefore = num(r.priceBefore, f.priceBefore);
+    if (r.depositPercent != null && r.depositPercent > 0) {
+      f.depositType = 1;
+      f.deposit = fmtNum(r.depositPercent);
+    }
+    f.policy = text(r.cancellationPolicy, f.policy);
+    if (r.descriptions?.length) this.descriptions = [...r.descriptions];
+    if (r.programSteps?.length) this.program = r.programSteps.map((s) => ({ id: 0, type: s.type || 3, title: s.title, details: s.details, time: null }));
+    if (r.options?.length)
+      this.rooms = r.options.map((o) => ({
+        ...newRoom(),
+        type: o.name,
+        description: [o.hotel, o.description].filter((x) => x && x.trim()).join(' · '),
+        price: o.price ?? null
+      }));
+    const groups = (r.dates ?? []).map((d) => ({ start: pdfDate(d.start), seats: null })).filter((g) => g.start);
+    if (groups.length) this.groups = groups;
+    const files = pdfImageFiles(r);
+    if (files.length) this.images = [...files, ...this.images];
+  }
 
   ngOnInit(): void {
     const id = this.route.snapshot.queryParams['id'];
