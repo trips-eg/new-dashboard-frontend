@@ -44,6 +44,10 @@ interface ConfirmRequest {
   message: string;
   confirm: string;
   danger: boolean;
+  /** Optional: points listed under the message, the cancel button's text, a green confirm button (2 Dec 2026). */
+  points?: string[];
+  cancel?: string;
+  success?: boolean;
   resolve: (ok: boolean) => void;
 }
 
@@ -63,7 +67,7 @@ interface AskRequest {
 export class StaffDialogs {
   current: ConfirmRequest | AskRequest | null = null;
 
-  confirm(o: { title: string; message: string; confirm: string; danger?: boolean }): Promise<boolean> {
+  confirm(o: { title: string; message: string; confirm: string; danger?: boolean; points?: string[]; cancel?: string; success?: boolean }): Promise<boolean> {
     return new Promise((resolve) => (this.current = { kind: 'confirm', danger: false, ...o, resolve }));
   }
 
@@ -101,10 +105,20 @@ export class StaffDialogs {
       <div class="ts-dialog" role="alertdialog" aria-modal="true" [attr.aria-label]="c.title">
         <h2>{{ c.title }}</h2>
         <ng-container *ngIf="c.kind === 'confirm'">
-          <p>{{ $any(c).message }}</p>
+          <p *ngIf="$any(c).message">{{ $any(c).message }}</p>
+          <ul *ngIf="$any(c).points?.length" class="ts-dialog__points">
+            <li *ngFor="let p of $any(c).points">{{ p }}</li>
+          </ul>
           <div class="ts-dialog__actions">
-            <button type="button" class="btn btn-secondary" (click)="d.close(false)">{{ 'APP.cancel' | translate }}</button>
-            <button type="button" class="btn" [class.btn-danger]="$any(c).danger" [class.btn-primary]="!$any(c).danger" (click)="d.close(true)">
+            <button type="button" class="btn btn-secondary" (click)="d.close(false)">{{ $any(c).cancel || ('APP.cancel' | translate) }}</button>
+            <button
+              type="button"
+              class="btn"
+              [class.btn-danger]="$any(c).danger"
+              [class.btn-success]="!$any(c).danger && $any(c).success"
+              [class.btn-primary]="!$any(c).danger && !$any(c).success"
+              (click)="d.close(true)"
+            >
               {{ $any(c).confirm }}
             </button>
           </div>

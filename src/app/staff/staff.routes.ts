@@ -93,6 +93,9 @@ export const STAFF_ROUTES: Routes = [
     loadComponent: () => import('./subscriptions/subscriptions.component').then((c) => c.SubscriptionsComponent)
   },
 
+  // ---- admin: opening a new market (Saudi Arabia) to customers (2 Dec 2026); the server answers admins only ----
+  { path: 'a/more/market-launch', loadComponent: () => import('./market-launch/market-launch.component').then((c) => c.MarketLaunchComponent) },
+
   // ---- More, settings, profile ----
   { path: 'a/more', loadComponent: () => import('./more/more.component').then((c) => c.AdminMoreComponent) },
   { path: 'a/more/profile', loadComponent: () => import('./more/more.component').then((c) => c.ProfileComponent) },
