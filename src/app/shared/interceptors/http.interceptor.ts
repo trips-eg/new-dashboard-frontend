@@ -7,6 +7,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
 import { NgxSpinnerService } from 'ngx-spinner'; // Import NgxSpinnerService
 import { Router } from '@angular/router';
+import { MARKET_HEADER, storedMarket } from 'src/app/staff/core/market-store';
 
 /** Header a request sets to skip the full-screen spinner; removed before the request leaves. */
 export const SKIP_SPINNER = 'X-Skip-Spinner';
@@ -35,6 +36,8 @@ export class HttpInterceptorInterceptor implements HttpInterceptor {
     // Show spinner when request starts
     if (!quiet) this.spinner.show();
     if (/\/api\//i.test(req.url) && !req.headers.has(NGSW_BYPASS)) req = req.clone({ setHeaders: { [NGSW_BYPASS]: 'true' } });
+    // The market the dashboard is on (2 Dec 2026): the server lists that market only. Egypt when none was chosen.
+    if (/\/api\//i.test(req.url) && !req.headers.has(MARKET_HEADER)) req = req.clone({ setHeaders: { [MARKET_HEADER]: storedMarket() } });
 
     let authReq = req;
     const token = this._configService.UserToken();

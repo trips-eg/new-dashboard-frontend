@@ -1092,6 +1092,18 @@ const NavigationItems = [
   },
   STAFF_SUPPORT_USERS,
   STAFF_MARKETING,
+  // Opening a new market (Saudi Arabia) to customers (2 Dec 2026): admins only
+  {
+    id: 'a-market-launch',
+    title: 'LAUNCH.title',
+    type: 'item',
+    classes: 'nav-item',
+    url: '/a/more/market-launch',
+    icon: 'fas fa-rocket',
+    breadcrumbs: false,
+    permissions: [Permissions.UsersView],
+    adminOnly: true
+  },
   {
     id: 'a-more',
     title: 'APP.tabMore',

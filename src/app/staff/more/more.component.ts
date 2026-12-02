@@ -171,6 +171,8 @@ export class AdminMoreComponent implements OnInit {
         {
           title: 'APP.groupSettings',
           entries: [
+            // Opening a new market to customers (2 Dec 2026): admins only (this screen is the admins' More)
+            { icon: 'ti ti-rocket', label: 'LAUNCH.title', color: '#157a47', bg: 'var(--ts-ok-bg)', route: '/a/more/market-launch' },
             { icon: 'ti ti-layout-grid', label: 'APP.lookups', ...main, route: '/a/more/lookups' },
             { icon: 'ti ti-file-description', label: 'APP.policies', ...nav, route: '/a/more/policies', perm: P.policyView },
             { icon: 'ti ti-heart-handshake', label: 'APP.contracts', ...trip, route: '/a/more/contracts', perm: P.vendorContractView },
