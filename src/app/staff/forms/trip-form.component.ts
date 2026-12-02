@@ -34,6 +34,7 @@ import { RichTextComponent,
   ImageEntry,
   imagesToSend
 } from './form-kit';
+import { PdfImportComponent, PdfImportResult, pdfDate, pdfImageFiles } from './pdf-import.component';
 
 interface TripDateRow {
   id: number;
@@ -51,7 +52,7 @@ interface TripDateRow {
 @Component({
   selector: 'ts-trip-form',
   standalone: true,
-  imports: [RichTextComponent, CommonModule, TranslateModule, ...KIT, ...FORM_KIT, ChipBarComponent, SwitchRowComponent],
+  imports: [RichTextComponent, CommonModule, TranslateModule, ...KIT, ...FORM_KIT, ChipBarComponent, SwitchRowComponent, PdfImportComponent],
   template: `
     <ts-loading *ngIf="loading"></ts-loading>
     <ts-error *ngIf="loadError" [error]="loadError" (retry)="load()"></ts-error>
@@ -67,6 +68,8 @@ interface TripDateRow {
     >
       <!-- 1: data and place -->
       <ng-container *ngIf="step === 0">
+        <!-- 2 Dec 2026, the owner: the brochure fills the form, the staff check and save -->
+        <ts-pdf-import *ngIf="!id" kind="trip" (imported)="applyPdf($event)"></ts-pdf-import>
         <ts-form-section [title]="'APP.stepDataPlace' | translate" icon="ti ti-map" kind="place">
           <ts-field name="Name" [label]="'APP.tripName' | translate" [required]="true" [(value)]="f.name"></ts-field>
           <span class="ts-label">{{ 'APP.tripType' | translate }}</span>
@@ -278,6 +281,44 @@ export class TripFormComponent implements OnInit {
   toggleFeature(id: number): void {
     this.featureIds.has(id) ? this.featureIds.delete(id) : this.featureIds.add(id);
     this.featureIds = new Set(this.featureIds);
+  }
+
+  /**
+   * The brochure read by the backend (PdfImportComponent) onto the form: only what the PDF says replaces what is
+   * typed; its pictures are added to the ones picked. Nothing is saved: the staff check every step and save.
+   */
+  applyPdf(r: PdfImportResult): void {
+    const f = this.f;
+    const text = (v: string | null | undefined, cur: string) => (v && v.trim() ? v.trim() : cur);
+    const num = (v: number | null | undefined, cur: string) => (v != null && v > 0 ? fmtNum(v) : cur);
+    f.name = text(r.name, f.name);
+    if (r.isExternal != null) f.external = r.isExternal;
+    f.from = text(r.fromLocation, f.from);
+    f.to = text(r.toLocation, f.to);
+    f.address = text(r.meetingPoint, f.address);
+    f.price = num(r.price, f.price);
+    f.childPrice = num(r.childPrice, f.childPrice);
+    f.priceBefore = num(r.priceBefore, f.priceBefore);
+    f.days = r.numberOfDays ? String(r.numberOfDays) : f.days;
+    f.deposit = num(r.depositPercent, f.deposit);
+    f.policy = text(r.cancellationPolicy, f.policy);
+    if (r.descriptions?.length) this.descriptions = [...r.descriptions];
+    if (r.programSteps?.length) this.program = r.programSteps.map((s) => ({ id: 0, type: s.type || 3, title: s.title, details: s.details, time: null }));
+    if (r.options?.length)
+      this.tickets = r.options.map((o) => ({
+        id: null,
+        type: o.name,
+        hotel: o.hotel ?? '',
+        description: o.description ?? '',
+        price: o.price != null ? fmtNum(o.price) : '',
+        childPrice: o.childPrice != null ? fmtNum(o.childPrice) : '',
+        quantity: '',
+        active: true
+      }));
+    const dates = (r.dates ?? []).map((d) => ({ id: 0, start: pdfDate(d.start), end: pdfDate(d.end) })).filter((d) => d.start);
+    if (dates.length) this.dates = dates;
+    const files = pdfImageFiles(r);
+    if (files.length) this.images = [...files, ...this.images];
   }
 
   load(): void {
