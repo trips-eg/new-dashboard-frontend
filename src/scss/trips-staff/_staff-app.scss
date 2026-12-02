@@ -940,6 +940,14 @@ button.ts-list-card {
   white-space: pre-line;
 }
 
+.ts-dialog__points {
+  margin: 0;
+  padding-inline-start: 18px;
+  color: var(--ts-ink-nav);
+  font-size: 14px;
+  line-height: 1.9;
+}
+
 .ts-dialog__actions {
   display: flex;
   gap: 10px;
