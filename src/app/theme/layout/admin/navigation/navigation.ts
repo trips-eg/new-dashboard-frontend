@@ -1092,6 +1092,18 @@ const NavigationItems = [
   },
   STAFF_SUPPORT_USERS,
   STAFF_MARKETING,
+  // «عجلة الحظ» of the customer app (3 Dec 2026): the coupons' permission
+  {
+    id: 'a-lucky-wheel',
+    title: 'WHEEL.title',
+    type: 'item',
+    classes: 'nav-item',
+    url: '/a/more/lucky-wheel',
+    icon: 'fas fa-dharmachakra',
+    breadcrumbs: false,
+    permissions: [Permissions.CouponsView],
+    adminOnly: true
+  },
   // Opening a new market (Saudi Arabia) to customers (2 Dec 2026): admins only
   {
     id: 'a-market-launch',
