@@ -4,12 +4,12 @@ import { TranslateModule } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
 import { of, throwError } from 'rxjs';
 import { StaffSession } from '../core/session';
-import { MarketFee, MarketFeeChange, MarketFeesApi, feeChanges, feeKey, perMarketIds, unsetNoteKey } from './market-fees';
+import { FeeGroup, MarketFee, MarketFeeChange, MarketFeesApi, MarketFeesComponent, feeChanges, feeKey, perMarketIds, unsetNoteKey } from './market-fees';
 import { KeyValueSettingsComponent, SettingsApi } from './settings.component';
 
 /** 3 Dec 2026: the booking fees with a value per country on the financial settings page. */
 describe('booking fees per country', () => {
-  const fee = (id: number, isPercent: boolean, eg: number, sa: number, saSet: boolean, group: 'trips' | 'restaurants' = 'trips'): MarketFee => ({
+  const fee = (id: number, isPercent: boolean, eg: number, sa: number, saSet: boolean, group: FeeGroup = 'trips'): MarketFee => ({
     settingTypeId: id,
     settingType: `S${id}`,
     nameAr: `اسم ${id}`,
@@ -58,6 +58,7 @@ describe('booking fees per country', () => {
     let feeSaves: MarketFeeChange[][];
     let feeGets: number;
     let feesDown: boolean;
+    let extraFees: MarketFee[];
     const list = [
       { id: 1, settingTypeId: 2, nameAr: 'نسبة أوباي', value: 2.75 },
       { id: 2, settingTypeId: 5, nameAr: 'نسبة مصاريف تشغيل', value: 1 },
@@ -69,6 +70,7 @@ describe('booking fees per country', () => {
       feeSaves = [];
       feeGets = 0;
       feesDown = false;
+      extraFees = [];
       TestBed.configureTestingModule({
         imports: [TranslateModule.forRoot()],
         providers: [
@@ -90,7 +92,7 @@ describe('booking fees per country', () => {
             useValue: {
               get: () => {
                 feeGets++;
-                return feesDown ? throwError(() => new Error('404')) : of(fees());
+                return feesDown ? throwError(() => new Error('404')) : of([...fees(), ...extraFees]);
               },
               save: (changes: MarketFeeChange[]) => {
                 feeSaves.push(changes);
@@ -146,6 +148,18 @@ describe('booking fees per country', () => {
       expect(c.error).toBeNull();
       expect(c.fees).toBeNull();
       expect(c.shown(0).map((x) => x.id)).toEqual([1, 2, 3]);
+    });
+
+    it('the card payment fee gets its own group per country, and leaves the plain list', async () => {
+      const c = make();
+      extraFees = [fee(2, true, 2.75, 2.75, false, 'gateway')];
+      await c.load();
+      expect(c.shown(0)).toEqual([]);
+
+      const card = TestBed.runInInjectionContext(() => new MarketFeesComponent());
+      card.fees = c.fees!;
+      expect(card.groups).toEqual(['trips', 'gateway', 'restaurants']);
+      expect(card.inGroup('gateway').map((f) => f.settingTypeId)).toEqual([2]);
     });
 
     it('other settings screens have no fee card', async () => {

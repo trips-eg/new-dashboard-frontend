@@ -21,12 +21,15 @@ export interface MarketFeeValue {
   isSet: boolean;
 }
 
+/** "gateway": the card payment fee (OpayRate/OpayValue), per country since 3 Dec 2026. */
+export type FeeGroup = 'trips' | 'gateway' | 'restaurants';
+
 export interface MarketFee {
   settingTypeId: number;
   settingType: string;
   nameAr: string;
   nameEn: string;
-  group: 'trips' | 'restaurants';
+  group: FeeGroup;
   isPercent: boolean;
   markets: MarketFeeValue[];
 }
@@ -150,7 +153,7 @@ export class MarketFeesComponent implements OnInit {
   @Input() edits: Record<string, string> = {};
   @Output() editsChange = new EventEmitter<Record<string, string>>();
 
-  readonly groups: Array<'trips' | 'restaurants'> = ['trips', 'restaurants'];
+  readonly groups: FeeGroup[] = ['trips', 'gateway', 'restaurants'];
   num = fmtNum;
   unsetNote = unsetNoteKey;
 
