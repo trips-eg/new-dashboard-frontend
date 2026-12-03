@@ -1,4 +1,7 @@
 {
+  "XMAS": {
+    "GREETING": "Merry Christmas and Happy New Year! The Christmas bar is on in the app until 8 January"
+  },
   "STAFF_UI": {
     "ACTIVE_USERS": "Active users",
     "ADMIN_ONLY": "Only admins can see this screen.",
