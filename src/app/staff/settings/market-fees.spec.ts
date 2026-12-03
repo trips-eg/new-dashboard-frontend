@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { StaffSession } from '../core/session';
 import { MarketFee, MarketFeeChange, MarketFeesApi, feeChanges, feeKey, perMarketIds, unsetNoteKey } from './market-fees';
 import { KeyValueSettingsComponent, SettingsApi } from './settings.component';
@@ -57,6 +57,7 @@ describe('booking fees per country', () => {
     let posts: { path: string; body: any }[];
     let feeSaves: MarketFeeChange[][];
     let feeGets: number;
+    let feesDown: boolean;
     const list = [
       { id: 1, settingTypeId: 2, nameAr: 'نسبة أوباي', value: 2.75 },
       { id: 2, settingTypeId: 5, nameAr: 'نسبة مصاريف تشغيل', value: 1 },
@@ -67,6 +68,7 @@ describe('booking fees per country', () => {
       posts = [];
       feeSaves = [];
       feeGets = 0;
+      feesDown = false;
       TestBed.configureTestingModule({
         imports: [TranslateModule.forRoot()],
         providers: [
@@ -88,7 +90,7 @@ describe('booking fees per country', () => {
             useValue: {
               get: () => {
                 feeGets++;
-                return of(fees());
+                return feesDown ? throwError(() => new Error('404')) : of(fees());
               },
               save: (changes: MarketFeeChange[]) => {
                 feeSaves.push(changes);
@@ -135,6 +137,15 @@ describe('booking fees per country', () => {
       await c.save();
       expect(feeSaves).toEqual([]);
       expect(posts).toEqual([]);
+    });
+
+    it('a backend without the per-country fees shows every setting in the plain list, as before', async () => {
+      const c = make();
+      feesDown = true;
+      await c.load();
+      expect(c.error).toBeNull();
+      expect(c.fees).toBeNull();
+      expect(c.shown(0).map((x) => x.id)).toEqual([1, 2, 3]);
     });
 
     it('other settings screens have no fee card', async () => {

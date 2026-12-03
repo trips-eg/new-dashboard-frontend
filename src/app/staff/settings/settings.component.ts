@@ -179,7 +179,8 @@ export class KeyValueSettingsComponent implements OnInit {
       const withFees = MARKET_FEE_SCREENS.includes(this.screenKey);
       const [data, fees] = await Promise.all([
         Promise.all(this.screen.sections.map((s) => firstValueFrom(this.api.settings(s.get)))),
-        withFees ? firstValueFrom(this.feesApi.get()) : Promise.resolve(null)
+        // a backend without /api/Financial/MarketFees: the plain list shows every setting, as before
+        withFees ? firstValueFrom(this.feesApi.get()).catch(() => null) : Promise.resolve(null)
       ]);
       this.fees = fees;
       this.feeIds = perMarketIds(fees);
