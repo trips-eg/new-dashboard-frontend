@@ -64,6 +64,8 @@ export const STAFF_ROUTES: Routes = [
   { path: 'a/more/coupons', loadComponent: () => import('./marketing/marketing.component').then((c) => c.CouponsComponent) },
   { path: 'a/more/coupons/used', loadComponent: () => import('./marketing/marketing.component').then((c) => c.UsedCouponsComponent) },
   { path: 'a/more/coupons/analytics', loadComponent: () => import('./marketing/marketing.component').then((c) => c.CouponAnalyticsComponent) },
+  // «عجلة الحظ» of the customer app (3 Dec 2026): the server answers with the coupons' permissions
+  { path: 'a/more/lucky-wheel', loadComponent: () => import('./lucky-wheel/lucky-wheel.component').then((c) => c.LuckyWheelComponent) },
   { path: 'a/more/emails', loadComponent: () => import('./messaging/messaging.component').then((c) => c.EmailsComponent) },
   { path: 'a/more/emails/:id', loadComponent: () => import('./messaging/messaging.component').then((c) => c.EmailDetailsComponent) },
   { path: 'a/more/notifications', loadComponent: () => import('./messaging/messaging.component').then((c) => c.NotificationLogComponent) },
