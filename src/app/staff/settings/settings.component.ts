@@ -14,6 +14,7 @@ import { ApiPage, ListResult, PagedList, asPage } from '../core/query';
 import { P, StaffSession } from '../core/session';
 import { fmtNum, parseAmount } from '../core/format';
 import { FORM_KIT, Picked, intOf, toForm } from '../forms/form-kit';
+import { MarketFee, MarketFeesApi, MarketFeesComponent, feeChanges, perMarketIds } from './market-fees';
 
 /** Some existing endpoints wrap the answer in ApiResponse and some don't (Users, Roles); this reads both. */
 function bodyOf(d: any, path: string): any {
@@ -75,6 +76,9 @@ interface KvSection {
   post: string;
 }
 
+/** The screens with the per-country booking fees card (3 Dec 2026): its settings leave the plain list. */
+const MARKET_FEE_SCREENS = ['finance'];
+
 const KV_SCREENS: Record<string, { title: string; sections: KvSection[] }> = {
   finance: {
     title: 'APP.financeSettings',
@@ -101,7 +105,7 @@ const KV_SCREENS: Record<string, { title: string; sections: KvSection[] }> = {
 @Component({
   selector: 'ts-kv-settings',
   standalone: true,
-  imports: [CommonModule, TranslateModule, ...KIT, ...FORM_KIT, SwitchRowComponent],
+  imports: [CommonModule, TranslateModule, ...KIT, ...FORM_KIT, SwitchRowComponent, MarketFeesComponent],
   template: `
     <div class="ts-screen ts-screen--narrow">
       <ts-appbar [title]="screen.title | translate"></ts-appbar>
@@ -110,7 +114,7 @@ const KV_SCREENS: Record<string, { title: string; sections: KvSection[] }> = {
       <ng-container *ngIf="data">
         <ts-card *ngFor="let s of screen.sections; let i = index" [title]="s.title | translate" icon="ti ti-adjustments">
           <p class="ts-muted" *ngIf="!data[i].length">{{ 'APP.nothingHereYet' | translate }}</p>
-          <ng-container *ngFor="let x of data[i]">
+          <ng-container *ngFor="let x of shown(i)">
             <!-- the welcome balance on/off switch (1 Dec 2026): a switch, not a number -->
             <ts-switch-row
               *ngIf="isSwitch(x); else numberField"
@@ -131,6 +135,8 @@ const KV_SCREENS: Record<string, { title: string; sections: KvSection[] }> = {
             </ng-template>
           </ng-container>
         </ts-card>
+        <!-- the booking fees, a value per country (3 Dec 2026) -->
+        <ts-market-fees *ngIf="fees?.length" [fees]="fees!" [canEdit]="canEdit" [(edits)]="feeEdits"></ts-market-fees>
         <div class="ts-sticky-foot" *ngIf="canEdit">
           <button type="button" class="btn btn-primary ts-wide-btn" [disabled]="busy" (click)="save()"><i *ngIf="busy" class="pi pi-spin pi-spinner"></i>{{ 'APP.save' | translate }}</button>
         </div>
@@ -143,19 +149,26 @@ export class KeyValueSettingsComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly session = inject(StaffSession);
   private readonly text = inject(StaffText);
+  private readonly feesApi = inject(MarketFeesApi);
   num = fmtNum;
   screen = KV_SCREENS['finance'];
+  screenKey = 'finance';
   data: any[][] | null = null;
   error: unknown = null;
   edits: Record<string, Record<number, string>> = {};
   busy = false;
+  /** The booking fees with a value per country (finance screen only); null elsewhere. */
+  fees: MarketFee[] | null = null;
+  feeEdits: Record<string, string> = {};
+  private feeIds = new Set<number>();
 
   get canEdit(): boolean {
     return this.session.can(P.financialEdit) || this.session.can(P.couponsCreate);
   }
 
   ngOnInit(): void {
-    this.screen = KV_SCREENS[this.route.snapshot.data['kv']] ?? KV_SCREENS['finance'];
+    this.screenKey = KV_SCREENS[this.route.snapshot.data['kv']] ? this.route.snapshot.data['kv'] : 'finance';
+    this.screen = KV_SCREENS[this.screenKey];
     this.load();
   }
 
@@ -163,10 +176,24 @@ export class KeyValueSettingsComponent implements OnInit {
     this.error = null;
     this.data = null;
     try {
-      this.data = await Promise.all(this.screen.sections.map((s) => firstValueFrom(this.api.settings(s.get))));
+      const withFees = MARKET_FEE_SCREENS.includes(this.screenKey);
+      const [data, fees] = await Promise.all([
+        Promise.all(this.screen.sections.map((s) => firstValueFrom(this.api.settings(s.get)))),
+        // a backend without /api/Financial/MarketFees: the plain list shows every setting, as before
+        withFees ? firstValueFrom(this.feesApi.get()).catch(() => null) : Promise.resolve(null)
+      ]);
+      this.fees = fees;
+      this.feeIds = perMarketIds(fees);
+      this.data = data;
     } catch (e) {
       this.error = e;
     }
+  }
+
+  /** A section's settings; the booking fees are in the per-country card instead. */
+  shown(i: number): any[] {
+    const rows = this.data?.[i] ?? [];
+    return this.feeIds.size ? rows.filter((x) => !this.feeIds.has(x?.settingTypeId)) : rows;
   }
 
   label(x: any): string {
@@ -190,8 +217,18 @@ export class KeyValueSettingsComponent implements OnInit {
   }
 
   async save(): Promise<void> {
+    // the per-country fees are checked before anything is saved
+    const fees = this.fees ? feeChanges(this.fees, this.feeEdits) : [];
+    if (fees === null) {
+      this.text.showError(this.text.tr('MARKET_FEES.invalid'));
+      return;
+    }
     this.busy = true;
     try {
+      if (fees.length) {
+        this.fees = await firstValueFrom(this.feesApi.save(fees));
+        this.feeEdits = {};
+      }
       for (let i = 0; i < this.screen.sections.length; i++) {
         const s = this.screen.sections[i];
         const edits = this.edits[s.post];
@@ -200,7 +237,9 @@ export class KeyValueSettingsComponent implements OnInit {
           this.api.send(
             'POST',
             s.post,
-            this.data![i].map((x) => ({
+            // only the rows shown: the booking fees were saved by the per-country card, and resending their old
+            // values here would undo that
+            this.shown(i).map((x) => ({
               id: x.id,
               value: parseAmount(edits[x.id] ?? '') ?? x.value,
               ...(x.stringValue != null ? { stringValue: x.stringValue } : {})

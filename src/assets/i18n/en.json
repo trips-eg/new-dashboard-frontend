@@ -1576,6 +1576,17 @@
     "LABEL": "Market",
     "STRIP": "You are working on the {{name}} market · prices in {{currency}}"
   },
+  "MARKET_FEES": {
+    "title": "Booking fees by country",
+    "subtitle": "Each country has its own numbers: Egypt in pounds, Saudi Arabia in riyals.",
+    "trips": "Trips, outings, Hajj and hotels (operation expense)",
+    "restaurants": "Restaurants",
+    "egypt": "Egypt",
+    "saudi": "Saudi Arabia",
+    "unsetPercent": "Not set yet: Saudi bookings use Egypt's rate ({{value}}%).",
+    "unsetAmount": "Not set yet: Saudi bookings pay no such amount (0).",
+    "invalid": "Booking fees: every value must be a number of 0 or more, and a rate between 0 and 100."
+  },
   "LAUNCH": {
     "title": "Market launch",
     "egTitle": "Egypt is always open",
