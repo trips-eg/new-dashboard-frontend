@@ -23,10 +23,14 @@ import {
   TogetherReport,
   TogetherResolveAction,
   TogetherSettings,
+  TogetherDiscountTier,
   TogetherAiUsage,
   TOGETHER_AI_MODELS,
   TogetherStats
 } from './together-api';
+
+/** One kind's group discount as typed: the first level and the levels above it. */
+type OfferRule = { on: boolean; people: string; percent: string; tiers: { people: string; percent: string }[] };
 
 /**
  * Trips Together for Trips' team (1 Dec 2026): customer group chats to plan a trip with friends. The numbers, the
@@ -1073,7 +1077,7 @@ export class TogetherReportsComponent implements OnInit {
 @Component({
   selector: 'ts-together-settings',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, ...KIT, SwitchRowComponent, FieldComponent, TogetherTabsComponent],
+  imports: [CommonModule, FormsModule, TranslateModule, ...KIT, SwitchRowComponent, PillSwitchComponent, FieldComponent, TogetherTabsComponent],
   template: `
     <div class="ts-screen ts-screen--narrow">
       <ts-appbar [title]="'TOGETHER.settingsTitle' | translate"></ts-appbar>
@@ -1129,10 +1133,22 @@ export class TogetherReportsComponent implements OnInit {
               [disabled]="!canEdit"
               (valueChange)="o[k].on = $event"
             ></ts-switch-row>
-            <div class="ts-two" *ngIf="o[k].on">
-              <ts-field [name]="k + 'DiscountPeople'" [label]="'TOGETHER.offerPeople' | translate" [number]="true" [readonly]="!canEdit" [(value)]="o[k].people"></ts-field>
-              <ts-field [name]="k + 'DiscountPercent'" [label]="'TOGETHER.offerPercent' | translate" [readonly]="!canEdit" [(value)]="o[k].percent"></ts-field>
-            </div>
+            <ng-container *ngIf="o[k].on">
+              <div class="ts-two">
+                <ts-field [name]="k + 'DiscountPeople'" [label]="'TOGETHER.offerPeople' | translate" [number]="true" [readonly]="!canEdit" [(value)]="o[k].people"></ts-field>
+                <ts-field [name]="k + 'DiscountPercent'" [label]="'TOGETHER.offerPercent' | translate" [readonly]="!canEdit" [(value)]="o[k].percent"></ts-field>
+              </div>
+              <div class="tg-tier" *ngFor="let t of o[k].tiers; let i = index">
+                <span class="tg-tier__n">{{ 'TOGETHER.tierN' | translate: { n: i + 2 } }}</span>
+                <ts-field [name]="k + 'TierPeople' + i" [label]="'TOGETHER.offerPeople' | translate" [number]="true" [readonly]="!canEdit" [(value)]="t.people"></ts-field>
+                <ts-field [name]="k + 'TierPercent' + i" [label]="'TOGETHER.offerPercent' | translate" [readonly]="!canEdit" [(value)]="t.percent"></ts-field>
+                <button *ngIf="canEdit" type="button" class="tg-link tg-link--danger" [attr.aria-label]="'TOGETHER.tierRemove' | translate" (click)="o[k].tiers.splice(i, 1)"><i class="ti ti-trash" aria-hidden="true"></i></button>
+              </div>
+              <button *ngIf="canEdit && o[k].tiers.length < 5" type="button" class="btn btn-sm btn-outline-secondary tg-tier-add" (click)="addTier(o[k])">
+                <i class="ti ti-plus" aria-hidden="true"></i> {{ 'TOGETHER.tierAdd' | translate }}
+              </button>
+              <p class="tg-note" *ngIf="ladder(o[k]) as l">{{ l }}</p>
+            </ng-container>
           </ng-container></ng-container>
           <ng-container *ngIf="freeOuting as free">
           <ts-switch-row
@@ -1149,6 +1165,62 @@ export class TogetherReportsComponent implements OnInit {
           </ng-container>
           <p class="tg-note">{{ 'TOGETHER.offersHint' | translate }}</p>
         </ts-card>
+
+        <ng-container *ngIf="growth as g">
+        <ts-card [title]="'TOGETHER.counterCard' | translate" [subtitle]="'TOGETHER.counterNote' | translate" icon="ti ti-users-plus">
+          <ts-switch-row
+            [title]="'TOGETHER.counterOn' | translate"
+            [subtitle]="'TOGETHER.counterOnText' | translate"
+            [value]="g.counterOn"
+            [disabled]="!canEdit"
+            (valueChange)="g.counterOn = $event"
+          ></ts-switch-row>
+          <ts-field *ngIf="g.counterOn" name="NudgeQuietHours" [label]="'TOGETHER.nudgeHours' | translate" [number]="true" [readonly]="!canEdit" [(value)]="g.nudgeQuietHours"></ts-field>
+          <p class="tg-note" *ngIf="g.counterOn">{{ 'TOGETHER.nudgeHint' | translate }}</p>
+        </ts-card>
+
+        <ts-card [title]="'TOGETHER.giftCard' | translate" [subtitle]="'TOGETHER.giftNote' | translate" icon="ti ti-gift">
+          <ts-switch-row
+            [title]="'TOGETHER.giftOn' | translate"
+            [subtitle]="(g.giftOn ? 'TOGETHER.giftOnText' : 'TOGETHER.offerOff') | translate: { n: g.giftPeople, v: giftText(g) }"
+            [value]="g.giftOn"
+            [disabled]="!canEdit"
+            (valueChange)="g.giftOn = $event"
+          ></ts-switch-row>
+          <ng-container *ngIf="g.giftOn">
+            <ts-pill-switch [items]="giftTypes" [selected]="g.giftType" (selectedChange)="canEdit && (g.giftType = $any($event))"></ts-pill-switch>
+            <div class="ts-two">
+              <ts-field name="GiftPeople" [label]="'TOGETHER.giftPeople' | translate" [number]="true" [readonly]="!canEdit" [(value)]="g.giftPeople"></ts-field>
+              <ts-field *ngIf="g.giftType === 'amount'" name="GiftAmount" [label]="'TOGETHER.giftAmount' | translate" [readonly]="!canEdit" [(value)]="g.giftAmount"></ts-field>
+              <ts-field *ngIf="g.giftType === 'percent'" name="GiftPercent" [label]="'TOGETHER.giftPercent' | translate" [readonly]="!canEdit" [(value)]="g.giftPercent"></ts-field>
+            </div>
+            <div class="ts-two">
+              <ts-field *ngIf="g.giftType === 'percent'" name="GiftMax" [label]="'TOGETHER.giftMax' | translate" [readonly]="!canEdit" [(value)]="g.giftMax"></ts-field>
+              <ts-field name="GiftAfterDays" [label]="'TOGETHER.giftAfterDays' | translate" [number]="true" [readonly]="!canEdit" [(value)]="g.giftAfterDays"></ts-field>
+              <ts-field name="GiftMaxPerMonth" [label]="'TOGETHER.giftPerMonth' | translate" [number]="true" [readonly]="!canEdit" [(value)]="g.giftMaxPerMonth"></ts-field>
+            </div>
+            <p class="tg-note">{{ 'TOGETHER.giftHint' | translate }}</p>
+          </ng-container>
+        </ts-card>
+
+        <ts-card [title]="'TOGETHER.holdCard' | translate" [subtitle]="'TOGETHER.holdNote' | translate" icon="ti ti-clock-hour-4">
+          <ts-switch-row
+            [title]="'TOGETHER.holdOn' | translate"
+            [subtitle]="(g.holdOn ? 'TOGETHER.holdOnText' : 'TOGETHER.offerOff') | translate: { h: g.holdHours, n: g.holdMinPeople }"
+            [value]="g.holdOn"
+            [disabled]="!canEdit"
+            (valueChange)="g.holdOn = $event"
+          ></ts-switch-row>
+          <ng-container *ngIf="g.holdOn">
+            <div class="ts-two">
+              <ts-field name="HoldHours" [label]="'TOGETHER.holdHours' | translate" [number]="true" [readonly]="!canEdit" [(value)]="g.holdHours"></ts-field>
+              <ts-field name="HoldMinPeople" [label]="'TOGETHER.holdMinPeople' | translate" [number]="true" [readonly]="!canEdit" [(value)]="g.holdMinPeople"></ts-field>
+            </div>
+            <ts-field name="HoldReminderHours" [label]="'TOGETHER.holdReminder' | translate" [number]="true" [readonly]="!canEdit" [(value)]="g.holdReminderHours"></ts-field>
+            <p class="tg-note">{{ 'TOGETHER.holdHint' | translate }}</p>
+          </ng-container>
+        </ts-card>
+        </ng-container>
 
         <ts-card [title]="'TOGETHER.assistant' | translate" [subtitle]="'TOGETHER.assistantPhase' | translate" icon="ti ti-robot">
           <ts-field name="AssistantName" [label]="'TOGETHER.assistantName' | translate" [readonly]="!canEdit" [(value)]="f.assistantName"></ts-field>
@@ -1227,6 +1299,11 @@ export class TogetherReportsComponent implements OnInit {
       .tg-off { margin-top: 10px; padding: 12px 14px; border-radius: 12px; background: var(--ts-subtle); font-size: 13px; color: var(--ts-ink-muted); }
       .tg-off ul { margin: 4px 0 10px; padding-inline-start: 18px; }
       .tg-off p { margin: 0; }
+      .tg-tier { display: grid; grid-template-columns: auto 1fr 1fr auto; gap: 10px; align-items: end; margin-top: 6px; }
+      .tg-tier__n { font-size: 12.5px; font-weight: 700; color: var(--ts-ink-muted); padding-bottom: 12px; }
+      .tg-tier .tg-link { padding: 0 6px 12px; font-size: 18px; }
+      .tg-tier-add { margin: 8px 0 2px; }
+      @media (max-width: 560px) { .tg-tier { grid-template-columns: 1fr 1fr auto; } .tg-tier__n { grid-column: 1 / -1; padding: 0; } }
     `
   ]
 })
@@ -1256,7 +1333,19 @@ export class TogetherSettingsComponent implements OnInit {
     filterCloseAfter: string;
   } | null = null;
   /** The group discount rules by kind (TogetherSettings.<kind>DiscountOn/People/Percent), numbers as typed. */
-  offers: Record<'trip' | 'outing' | 'umrah', { on: boolean; people: string; percent: string }> | null = null;
+  offers: Record<'trip' | 'outing' | 'umrah', OfferRule> | null = null;
+  /** The counter and nudge, the organizer's gift and the held discount (3 Dec 2026), numbers as typed. */
+  growth: {
+    counterOn: boolean; nudgeQuietHours: string;
+    giftOn: boolean; giftPeople: string; giftType: 'amount' | 'percent'; giftAmount: string; giftPercent: string; giftMax: string; giftAfterDays: string; giftMaxPerMonth: string;
+    holdOn: boolean; holdHours: string; holdMinPeople: string; holdReminderHours: string;
+  } | null = null;
+  get giftTypes(): { key: string; label: string }[] {
+    return [
+      { key: 'amount', label: this.text.tr('TOGETHER.giftTypeAmount') },
+      { key: 'percent', label: this.text.tr('TOGETHER.giftTypePercent') }
+    ];
+  }
   /** One adult free on cheap outings. */
   freeOuting: { on: boolean; people: string; max: string } | null = null;
   readonly offerKinds = ['trip', 'outing', 'umrah'] as const;
@@ -1307,14 +1396,52 @@ export class TogetherSettingsComponent implements OnInit {
       filterBlockHours: String(s.filterBlockHours ?? 24),
       filterCloseAfter: String(s.filterCloseAfter ?? 3)
     };
-    const rule = (on: boolean | undefined, people: number | undefined, percent: number | undefined, p: number) =>
-      ({ on: !!on, people: String(people ?? 4), percent: String(percent ?? p) });
+    const rule = (on: boolean | undefined, people: number | undefined, percent: number | undefined, p: number, tiers: TogetherDiscountTier[] | undefined): OfferRule =>
+      ({ on: !!on, people: String(people ?? 4), percent: String(percent ?? p), tiers: (tiers ?? []).map((t) => ({ people: String(t.people), percent: String(t.percent) })) });
     this.offers = {
-      trip: rule(s.tripDiscountOn, s.tripDiscountPeople, s.tripDiscountPercent, 5),
-      outing: rule(s.outingDiscountOn, s.outingDiscountPeople, s.outingDiscountPercent, 5),
-      umrah: rule(s.umrahDiscountOn, s.umrahDiscountPeople, s.umrahDiscountPercent, 3)
+      trip: rule(s.tripDiscountOn, s.tripDiscountPeople, s.tripDiscountPercent, 5, s.tripDiscountTiers),
+      outing: rule(s.outingDiscountOn, s.outingDiscountPeople, s.outingDiscountPercent, 5, s.outingDiscountTiers),
+      umrah: rule(s.umrahDiscountOn, s.umrahDiscountPeople, s.umrahDiscountPercent, 3, s.umrahDiscountTiers)
+    };
+    this.growth = {
+      counterOn: s.counterOn !== false,
+      nudgeQuietHours: String(s.nudgeQuietHours ?? 48),
+      giftOn: !!s.giftOn,
+      giftPeople: String(s.giftPeople ?? 4),
+      giftType: s.giftType === 'percent' ? 'percent' : 'amount',
+      giftAmount: String(s.giftAmount ?? 100),
+      giftPercent: String(s.giftPercent ?? 2),
+      giftMax: String(s.giftMax ?? 300),
+      giftAfterDays: String(s.giftAfterDays ?? 1),
+      giftMaxPerMonth: String(s.giftMaxPerMonth ?? 3),
+      holdOn: !!s.holdOn,
+      holdHours: String(s.holdHours ?? 24),
+      holdMinPeople: String(s.holdMinPeople ?? 3),
+      holdReminderHours: String(s.holdReminderHours ?? 6)
     };
     this.freeOuting = { on: !!s.freeOutingOn, people: String(s.freeOutingPeople ?? 5), max: String(s.freeOutingMaxPrice ?? 300) };
+  }
+
+  /** A new level: two more people and two more percent than the last one. */
+  addTier(rule: OfferRule): void {
+    const last = rule.tiers.length ? rule.tiers[rule.tiers.length - 1] : { people: rule.people, percent: rule.percent };
+    const people = this.int(last.people);
+    const percent = this.dec(last.percent);
+    rule.tiers.push({ people: String(isNaN(people) ? 6 : people + 2), percent: String(isNaN(percent) ? 5 : percent + 2) });
+  }
+
+  /** "4+ ← 5% · 6+ ← 8%": what the customer sees, from the numbers as typed. */
+  ladder(rule: OfferRule): string {
+    if (!rule.tiers.length) return '';
+    return [{ people: rule.people, percent: rule.percent }, ...rule.tiers]
+      .map((t) => this.text.tr('TOGETHER.tierStep', { n: t.people, p: t.percent }))
+      .join(' · ');
+  }
+
+  giftText(g: NonNullable<TogetherSettingsComponent['growth']>): string {
+    return g.giftType === 'percent'
+      ? this.text.tr('TOGETHER.giftPercentText', { p: g.giftPercent, max: g.giftMax })
+      : this.text.tr('TOGETHER.giftAmountText', { v: g.giftAmount });
   }
 
   bannedList(): string[] {
@@ -1335,7 +1462,9 @@ export class TogetherSettingsComponent implements OnInit {
     const f = this.f;
     const o = this.offers;
     const free = this.freeOuting;
-    if (!f || !o || !free) return;
+    const g = this.growth;
+    if (!f || !o || !free || !g) return;
+    const tiers = (r: OfferRule): TogetherDiscountTier[] => r.tiers.map((t) => ({ people: this.int(t.people), percent: this.dec(t.percent) }));
     const body: TogetherSettings = {
       enabled: f.enabled,
       maxMembers: this.int(f.maxMembers),
@@ -1365,10 +1494,30 @@ export class TogetherSettingsComponent implements OnInit {
       umrahDiscountPercent: this.dec(o.umrah.percent),
       freeOutingOn: free.on,
       freeOutingPeople: this.int(free.people),
-      freeOutingMaxPrice: this.dec(free.max)
+      freeOutingMaxPrice: this.dec(free.max),
+      tripDiscountTiers: tiers(o.trip),
+      outingDiscountTiers: tiers(o.outing),
+      umrahDiscountTiers: tiers(o.umrah),
+      counterOn: g.counterOn,
+      nudgeQuietHours: this.int(g.nudgeQuietHours),
+      giftOn: g.giftOn,
+      giftPeople: this.int(g.giftPeople),
+      giftType: g.giftType,
+      giftAmount: this.dec(g.giftAmount),
+      giftPercent: this.dec(g.giftPercent),
+      giftMax: this.dec(g.giftMax),
+      giftAfterDays: this.int(g.giftAfterDays),
+      giftMaxPerMonth: this.int(g.giftMaxPerMonth),
+      holdOn: g.holdOn,
+      holdHours: this.int(g.holdHours),
+      holdMinPeople: this.int(g.holdMinPeople),
+      holdReminderHours: this.int(g.holdReminderHours)
     };
+    const more = [body.nudgeQuietHours, body.giftPeople, body.giftAmount, body.giftPercent, body.giftMax, body.giftAfterDays, body.giftMaxPerMonth,
+      body.holdHours, body.holdMinPeople, body.holdReminderHours,
+      ...[...body.tripDiscountTiers!, ...body.outingDiscountTiers!, ...body.umrahDiscountTiers!].flatMap((t) => [t.people, t.percent])];
     if ([body.maxMembers, body.inviteDays, body.messagesPerMinute, body.phoneInvitesPerHour, body.aiDailyCostUsd, body.aiRepliesPerGroupPerDay, body.filterStrikes, body.filterBlockHours, body.filterCloseAfter,
-      body.tripDiscountPeople, body.tripDiscountPercent, body.outingDiscountPeople, body.outingDiscountPercent, body.umrahDiscountPeople, body.umrahDiscountPercent, body.freeOutingPeople, body.freeOutingMaxPrice].some((n) => isNaN(n))) {
+      body.tripDiscountPeople, body.tripDiscountPercent, body.outingDiscountPeople, body.outingDiscountPercent, body.umrahDiscountPeople, body.umrahDiscountPercent, body.freeOutingPeople, body.freeOutingMaxPrice, ...more].some((n) => isNaN(n as number))) {
       this.text.showError(this.text.tr('TOGETHER.invalidNumbers'));
       return;
     }

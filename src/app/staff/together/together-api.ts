@@ -54,6 +54,32 @@ export interface TogetherSettings {
   freeOutingOn: boolean;
   freeOutingPeople: number;
   freeOutingMaxPrice: number;
+  /** More people, bigger discount (3 Dec 2026): up to 5 levels above the first, each with more people and no lower percent. */
+  tripDiscountTiers?: TogetherDiscountTier[];
+  outingDiscountTiers?: TogetherDiscountTier[];
+  umrahDiscountTiers?: TogetherDiscountTier[];
+  /** The discount counter in the group's chat, and one nudge after nudgeQuietHours with no message (0 = no nudge). */
+  counterOn?: boolean;
+  nudgeQuietHours?: number;
+  /** The organizer's gift after the trip, when giftPeople or more booked with the group: a fixed amount or a percent of what the group paid (at most giftMax, 0 = no cap). */
+  giftOn?: boolean;
+  giftPeople?: number;
+  giftType?: 'amount' | 'percent';
+  giftAmount?: number;
+  giftPercent?: number;
+  giftMax?: number;
+  giftAfterDays?: number;
+  giftMaxPerMonth?: number;
+  /** «كل واحد يدفع نصيبه»: the group's discount is kept holdHours for each member to pay their part (only the discount, not the seats). */
+  holdOn?: boolean;
+  holdHours?: number;
+  holdMinPeople?: number;
+  holdReminderHours?: number;
+}
+
+export interface TogetherDiscountTier {
+  people: number;
+  percent: number;
 }
 
 /** The models the backend accepts (TogetherSettingsStore.AiModels); Sonnet 5.5 is the owner's pick. */
