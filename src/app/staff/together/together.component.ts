@@ -1120,6 +1120,36 @@ export class TogetherReportsComponent implements OnInit {
           </div>
         </ts-card>
 
+        <ts-card [title]="'TOGETHER.offers' | translate" [subtitle]="'TOGETHER.offersNote' | translate" icon="ti ti-discount">
+          <ng-container *ngIf="offers as o"><ng-container *ngFor="let k of offerKinds">
+            <ts-switch-row
+              [title]="'TOGETHER.offer_' + k | translate"
+              [subtitle]="(o[k].on ? 'TOGETHER.offerOnText' : 'TOGETHER.offerOff') | translate: { n: o[k].people, p: o[k].percent }"
+              [value]="o[k].on"
+              [disabled]="!canEdit"
+              (valueChange)="o[k].on = $event"
+            ></ts-switch-row>
+            <div class="ts-two" *ngIf="o[k].on">
+              <ts-field [name]="k + 'DiscountPeople'" [label]="'TOGETHER.offerPeople' | translate" [number]="true" [readonly]="!canEdit" [(value)]="o[k].people"></ts-field>
+              <ts-field [name]="k + 'DiscountPercent'" [label]="'TOGETHER.offerPercent' | translate" [readonly]="!canEdit" [(value)]="o[k].percent"></ts-field>
+            </div>
+          </ng-container></ng-container>
+          <ng-container *ngIf="freeOuting as free">
+          <ts-switch-row
+            [title]="'TOGETHER.freeOuting' | translate"
+            [subtitle]="(free.on ? 'TOGETHER.freeOutingOnText' : 'TOGETHER.offerOff') | translate: { n: free.people, max: free.max }"
+            [value]="free.on"
+            [disabled]="!canEdit"
+            (valueChange)="free.on = $event"
+          ></ts-switch-row>
+          <div class="ts-two" *ngIf="free.on">
+            <ts-field name="FreeOutingPeople" [label]="'TOGETHER.offerPeople' | translate" [number]="true" [readonly]="!canEdit" [(value)]="free.people"></ts-field>
+            <ts-field name="FreeOutingMaxPrice" [label]="'TOGETHER.freeOutingMax' | translate" [readonly]="!canEdit" [(value)]="free.max"></ts-field>
+          </div>
+          </ng-container>
+          <p class="tg-note">{{ 'TOGETHER.offersHint' | translate }}</p>
+        </ts-card>
+
         <ts-card [title]="'TOGETHER.assistant' | translate" [subtitle]="'TOGETHER.assistantPhase' | translate" icon="ti ti-robot">
           <ts-field name="AssistantName" [label]="'TOGETHER.assistantName' | translate" [readonly]="!canEdit" [(value)]="f.assistantName"></ts-field>
           <ts-field name="WelcomeText" [label]="'TOGETHER.welcomeText' | translate" [lines]="4" [readonly]="!canEdit" [(value)]="f.welcomeText"></ts-field>
@@ -1225,6 +1255,11 @@ export class TogetherSettingsComponent implements OnInit {
     filterBlockHours: string;
     filterCloseAfter: string;
   } | null = null;
+  /** The group discount rules by kind (TogetherSettings.<kind>DiscountOn/People/Percent), numbers as typed. */
+  offers: Record<'trip' | 'outing' | 'umrah', { on: boolean; people: string; percent: string }> | null = null;
+  /** One adult free on cheap outings. */
+  freeOuting: { on: boolean; people: string; max: string } | null = null;
+  readonly offerKinds = ['trip', 'outing', 'umrah'] as const;
   readonly models = TOGETHER_AI_MODELS;
   hasKey = true;
   usage: TogetherAiUsage | null = null;
@@ -1272,6 +1307,14 @@ export class TogetherSettingsComponent implements OnInit {
       filterBlockHours: String(s.filterBlockHours ?? 24),
       filterCloseAfter: String(s.filterCloseAfter ?? 3)
     };
+    const rule = (on: boolean | undefined, people: number | undefined, percent: number | undefined, p: number) =>
+      ({ on: !!on, people: String(people ?? 4), percent: String(percent ?? p) });
+    this.offers = {
+      trip: rule(s.tripDiscountOn, s.tripDiscountPeople, s.tripDiscountPercent, 5),
+      outing: rule(s.outingDiscountOn, s.outingDiscountPeople, s.outingDiscountPercent, 5),
+      umrah: rule(s.umrahDiscountOn, s.umrahDiscountPeople, s.umrahDiscountPercent, 3)
+    };
+    this.freeOuting = { on: !!s.freeOutingOn, people: String(s.freeOutingPeople ?? 5), max: String(s.freeOutingMaxPrice ?? 300) };
   }
 
   bannedList(): string[] {
@@ -1290,7 +1333,9 @@ export class TogetherSettingsComponent implements OnInit {
 
   async save(): Promise<void> {
     const f = this.f;
-    if (!f) return;
+    const o = this.offers;
+    const free = this.freeOuting;
+    if (!f || !o || !free) return;
     const body: TogetherSettings = {
       enabled: f.enabled,
       maxMembers: this.int(f.maxMembers),
@@ -1308,9 +1353,22 @@ export class TogetherSettingsComponent implements OnInit {
       filterModel: f.filterModel,
       filterStrikes: this.int(f.filterStrikes),
       filterBlockHours: this.int(f.filterBlockHours),
-      filterCloseAfter: this.int(f.filterCloseAfter)
+      filterCloseAfter: this.int(f.filterCloseAfter),
+      tripDiscountOn: o.trip.on,
+      tripDiscountPeople: this.int(o.trip.people),
+      tripDiscountPercent: this.dec(o.trip.percent),
+      outingDiscountOn: o.outing.on,
+      outingDiscountPeople: this.int(o.outing.people),
+      outingDiscountPercent: this.dec(o.outing.percent),
+      umrahDiscountOn: o.umrah.on,
+      umrahDiscountPeople: this.int(o.umrah.people),
+      umrahDiscountPercent: this.dec(o.umrah.percent),
+      freeOutingOn: free.on,
+      freeOutingPeople: this.int(free.people),
+      freeOutingMaxPrice: this.dec(free.max)
     };
-    if ([body.maxMembers, body.inviteDays, body.messagesPerMinute, body.phoneInvitesPerHour, body.aiDailyCostUsd, body.aiRepliesPerGroupPerDay, body.filterStrikes, body.filterBlockHours, body.filterCloseAfter].some((n) => isNaN(n))) {
+    if ([body.maxMembers, body.inviteDays, body.messagesPerMinute, body.phoneInvitesPerHour, body.aiDailyCostUsd, body.aiRepliesPerGroupPerDay, body.filterStrikes, body.filterBlockHours, body.filterCloseAfter,
+      body.tripDiscountPeople, body.tripDiscountPercent, body.outingDiscountPeople, body.outingDiscountPercent, body.umrahDiscountPeople, body.umrahDiscountPercent, body.freeOutingPeople, body.freeOutingMaxPrice].some((n) => isNaN(n))) {
       this.text.showError(this.text.tr('TOGETHER.invalidNumbers'));
       return;
     }

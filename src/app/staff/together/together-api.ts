@@ -36,6 +36,24 @@ export interface TogetherSettings {
   filterBlockHours: number;
   /** The group closes once this many of its messages were hidden (default 3, 0 = never). */
   filterCloseAfter: number;
+  /**
+   * The group discount (3 Dec 2026): a group of N members booking its item for N people or more gets the percent off,
+   * from Trips' commission (the vendor still gets full price). Each kind of item has its own switch, N and percent.
+   * With the customer's coupon only the bigger of the two applies.
+   */
+  tripDiscountOn: boolean;
+  tripDiscountPeople: number;
+  tripDiscountPercent: number;
+  outingDiscountOn: boolean;
+  outingDiscountPeople: number;
+  outingDiscountPercent: number;
+  umrahDiscountOn: boolean;
+  umrahDiscountPeople: number;
+  umrahDiscountPercent: number;
+  /** A cheap outing (an adult at most freeOutingMaxPrice) booked for freeOutingPeople or more: one adult free. */
+  freeOutingOn: boolean;
+  freeOutingPeople: number;
+  freeOutingMaxPrice: number;
 }
 
 /** The models the backend accepts (TogetherSettingsStore.AiModels); Sonnet 5.5 is the owner's pick. */

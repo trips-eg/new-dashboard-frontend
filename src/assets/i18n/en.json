@@ -3735,6 +3735,19 @@
     "writeBlocked": "Can't write until {{when}}",
     "a_filter_close": "The filter closed the group",
     "filterCloseAfter": "Breaking messages that close the group",
-    "filterCloseAfterHint": "Each breaking message is hidden and reported. When a group reaches this number it is closed until you review it; dismissing the report reopens it. 0 = never close."
+    "filterCloseAfterHint": "Each breaking message is hidden and reported. When a group reaches this number it is closed until you review it; dismissing the report reopens it. 0 = never close.",
+    "offers": "Group discounts",
+    "offersNote": "A group that books together gets a discount from Trips' commission; the vendor still gets the full price",
+    "offer_trip": "Trips",
+    "offer_outing": "Outings",
+    "offer_umrah": "Hajj & Umrah",
+    "offerOnText": "A group of {{n}}+ booking for {{n}}+ people → {{p}}% off",
+    "offerOff": "Off",
+    "offerPeople": "Minimum people",
+    "offerPercent": "Discount %",
+    "freeOuting": "One person free on cheap outings",
+    "freeOutingOnText": "Booking for {{n}}+ with a person at most {{max}} EGP → one person free",
+    "freeOutingMax": "Highest price per person (EGP)",
+    "offersHint": "Checkout applies it by itself when the customer is in a group of that size planning this item. With a coupon only the bigger one applies; wallet and welcome bonus work as usual. The free person and the percent don't add up: the bigger one applies."
   }
 }
