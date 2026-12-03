@@ -102,7 +102,7 @@ export class AppComponent implements OnInit, OnDestroy {
     }, 1500);
   }
 
-  // ---------- Sign out after two hours without activity ----------
+  // ---------- Sign out after two hours without activity (sessions without "remember me") ----------
 
   private setupIdleSignOut(): void {
     const mark = () => {
@@ -121,6 +121,8 @@ export class AppComponent implements OnInit, OnDestroy {
     };
     const check = () => {
       if (!this.config.UserToken()) return;
+      // "Remember me" promises to stay signed in on this browser: only a session without it ends after idle hours
+      if (this.config.isRemembered()) return mark();
       const last = lastActivity();
       if (!last) return mark();
       if (Date.now() - last < IDLE_SIGN_OUT_MS) return;
