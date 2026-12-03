@@ -164,6 +164,7 @@ export class AdminMoreComponent implements OnInit {
             { icon: 'ti ti-wallet', label: 'APP.settlements', ...main, route: '/a/more/settlements', perm: P.companyWalletView, count: t?.settlementsDue },
             { icon: 'ti ti-arrows-exchange', label: 'APP.transactions', ...teal, route: '/a/more/transactions', perm: P.bookingView },
             { icon: 'ti ti-discount', label: 'APP.coupons', ...mkt, route: '/a/more/coupons', perm: P.couponsView },
+            { icon: 'ti ti-chart-pie', label: 'WHEEL.title', ...mkt, route: '/a/more/lucky-wheel', perm: P.couponsView },
             { icon: 'ti ti-cash-banknote', label: 'APP.walletMoves', ...teal, route: '/a/more/wallet-transactions', perm: P.walletView },
             { icon: 'ti ti-currency-dollar', label: 'APP.paymentAccounts', ...main, route: '/a/more/payment-accounts', perm: P.financialView }
           ]
