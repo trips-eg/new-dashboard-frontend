@@ -50,6 +50,7 @@ const SHARED_STYLES = `
   .tg-bar .ts-field { margin: 0; min-width: 150px; }
   .tg-bar .tg-grow { flex: 1 1 240px; }
   .tg-note { font-size: 12.5px; color: var(--ts-ink-faint); margin: 8px 2px; }
+  .tg-note--warn { color: var(--ts-danger, #c0392b); }
   .tg-table-wrap { overflow-x: auto; background: var(--ts-surface); border: 1px solid var(--ts-line); border-radius: 14px; }
   .tg-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
   .tg-table th { text-align: start; font-weight: 600; font-size: 12.5px; color: var(--ts-ink-muted); background: var(--ts-subtle); padding: 10px 12px; border-bottom: 1px solid var(--ts-line); white-space: nowrap; }
@@ -1125,6 +1126,10 @@ export class TogetherReportsComponent implements OnInit {
         </ts-card>
 
         <ts-card [title]="'TOGETHER.offers' | translate" [subtitle]="'TOGETHER.offersNote' | translate" icon="ti ti-discount">
+          <div class="ts-two">
+            <ts-field name="DiscountMinPerPerson" [label]="'TOGETHER.minPerPerson' | translate" [readonly]="!canEdit" [(value)]="minPerPerson"></ts-field>
+          </div>
+          <p class="tg-note">{{ 'TOGETHER.commissionRule' | translate }}</p>
           <ng-container *ngIf="offers as o"><ng-container *ngFor="let k of offerKinds">
             <ts-switch-row
               [title]="'TOGETHER.offer_' + k | translate"
@@ -1148,6 +1153,7 @@ export class TogetherReportsComponent implements OnInit {
                 <i class="ti ti-plus" aria-hidden="true"></i> {{ 'TOGETHER.tierAdd' | translate }}
               </button>
               <p class="tg-note" *ngIf="ladder(o[k]) as l">{{ l }}</p>
+              <p class="tg-note tg-note--warn" *ngIf="overHalf(o[k])">{{ 'TOGETHER.overHalf' | translate }}</p>
             </ng-container>
           </ng-container></ng-container>
           <ng-container *ngIf="freeOuting as free">
@@ -1348,6 +1354,10 @@ export class TogetherSettingsComponent implements OnInit {
   }
   /** One adult free on cheap outings. */
   freeOuting: { on: boolean; people: string; max: string } | null = null;
+  /** A level worth less than this many pounds per person isn't offered (4 Dec 2026). */
+  minPerPerson = '20';
+  /** The commission per person the examples under the levels use. */
+  readonly exampleCommission = 200;
   readonly offerKinds = ['trip', 'outing', 'umrah'] as const;
   readonly models = TOGETHER_AI_MODELS;
   hasKey = true;
@@ -1399,10 +1409,11 @@ export class TogetherSettingsComponent implements OnInit {
     const rule = (on: boolean | undefined, people: number | undefined, percent: number | undefined, p: number, tiers: TogetherDiscountTier[] | undefined): OfferRule =>
       ({ on: !!on, people: String(people ?? 4), percent: String(percent ?? p), tiers: (tiers ?? []).map((t) => ({ people: String(t.people), percent: String(t.percent) })) });
     this.offers = {
-      trip: rule(s.tripDiscountOn, s.tripDiscountPeople, s.tripDiscountPercent, 5, s.tripDiscountTiers),
-      outing: rule(s.outingDiscountOn, s.outingDiscountPeople, s.outingDiscountPercent, 5, s.outingDiscountTiers),
-      umrah: rule(s.umrahDiscountOn, s.umrahDiscountPeople, s.umrahDiscountPercent, 3, s.umrahDiscountTiers)
+      trip: rule(s.tripDiscountOn, s.tripDiscountPeople, s.tripDiscountPercent, 25, s.tripDiscountTiers),
+      outing: rule(s.outingDiscountOn, s.outingDiscountPeople, s.outingDiscountPercent, 25, s.outingDiscountTiers),
+      umrah: rule(s.umrahDiscountOn, s.umrahDiscountPeople, s.umrahDiscountPercent, 25, s.umrahDiscountTiers)
     };
+    this.minPerPerson = String(s.discountMinPerPerson ?? 20);
     this.growth = {
       counterOn: s.counterOn !== false,
       nudgeQuietHours: String(s.nudgeQuietHours ?? 48),
@@ -1410,7 +1421,7 @@ export class TogetherSettingsComponent implements OnInit {
       giftPeople: String(s.giftPeople ?? 4),
       giftType: s.giftType === 'percent' ? 'percent' : 'amount',
       giftAmount: String(s.giftAmount ?? 100),
-      giftPercent: String(s.giftPercent ?? 2),
+      giftPercent: String(s.giftPercent ?? 10),
       giftMax: String(s.giftMax ?? 300),
       giftAfterDays: String(s.giftAfterDays ?? 1),
       giftMaxPerMonth: String(s.giftMaxPerMonth ?? 3),
@@ -1422,20 +1433,34 @@ export class TogetherSettingsComponent implements OnInit {
     this.freeOuting = { on: !!s.freeOutingOn, people: String(s.freeOutingPeople ?? 5), max: String(s.freeOutingMaxPrice ?? 300) };
   }
 
-  /** A new level: two more people and two more percent than the last one. */
+  /** A new level: two more people and ten more percent of the commission than the last one (at most half). */
   addTier(rule: OfferRule): void {
     const last = rule.tiers.length ? rule.tiers[rule.tiers.length - 1] : { people: rule.people, percent: rule.percent };
     const people = this.int(last.people);
     const percent = this.dec(last.percent);
-    rule.tiers.push({ people: String(isNaN(people) ? 6 : people + 2), percent: String(isNaN(percent) ? 5 : percent + 2) });
+    rule.tiers.push({ people: String(isNaN(people) ? 6 : people + 2), percent: String(isNaN(percent) ? 35 : Math.min(50, percent + 10)) });
   }
 
-  /** "4+ ← 5% · 6+ ← 8%": what the customer sees, from the numbers as typed. */
+  /** Pounds per person a percent of [commission] gives, rounded down to 5 like the server (TogetherOffers.PerPerson). */
+  perPerson(commission: number, percent: number): number {
+    if (!(commission > 0) || !(percent > 0)) return 0;
+    return Math.floor((commission * Math.min(percent, 50)) / 100 / 5) * 5;
+  }
+
+  /** "For an item where our commission is 200 EGP a person: 4+ ← 50 EGP a person · 6+ ← 70 EGP": what the customer sees. */
   ladder(rule: OfferRule): string {
-    if (!rule.tiers.length) return '';
-    return [{ people: rule.people, percent: rule.percent }, ...rule.tiers]
-      .map((t) => this.text.tr('TOGETHER.tierStep', { n: t.people, p: t.percent }))
-      .join(' · ');
+    const min = this.dec(this.minPerPerson);
+    const steps = [{ people: rule.people, percent: rule.percent }, ...rule.tiers]
+      .map((t) => ({ n: t.people, v: this.perPerson(this.exampleCommission, this.dec(t.percent)) }))
+      .filter((t) => t.v > 0 && !(t.v < min));
+    if (!steps.length) return this.text.tr('TOGETHER.exampleNone', { c: this.exampleCommission });
+    return this.text.tr('TOGETHER.example', { c: this.exampleCommission }) + ' ' +
+      steps.map((t) => this.text.tr('TOGETHER.tierStep', { n: t.n, v: t.v })).join(' · ');
+  }
+
+  /** A level above half the commission: the server refuses it. */
+  overHalf(rule: OfferRule): boolean {
+    return [rule.percent, ...rule.tiers.map((t) => t.percent)].some((p) => this.dec(p) > 50);
   }
 
   giftText(g: NonNullable<TogetherSettingsComponent['growth']>): string {
@@ -1495,6 +1520,7 @@ export class TogetherSettingsComponent implements OnInit {
       freeOutingOn: free.on,
       freeOutingPeople: this.int(free.people),
       freeOutingMaxPrice: this.dec(free.max),
+      discountMinPerPerson: this.dec(this.minPerPerson),
       tripDiscountTiers: tiers(o.trip),
       outingDiscountTiers: tiers(o.outing),
       umrahDiscountTiers: tiers(o.umrah),
@@ -1513,7 +1539,7 @@ export class TogetherSettingsComponent implements OnInit {
       holdMinPeople: this.int(g.holdMinPeople),
       holdReminderHours: this.int(g.holdReminderHours)
     };
-    const more = [body.nudgeQuietHours, body.giftPeople, body.giftAmount, body.giftPercent, body.giftMax, body.giftAfterDays, body.giftMaxPerMonth,
+    const more = [body.discountMinPerPerson, body.nudgeQuietHours, body.giftPeople, body.giftAmount, body.giftPercent, body.giftMax, body.giftAfterDays, body.giftMaxPerMonth,
       body.holdHours, body.holdMinPeople, body.holdReminderHours,
       ...[...body.tripDiscountTiers!, ...body.outingDiscountTiers!, ...body.umrahDiscountTiers!].flatMap((t) => [t.people, t.percent])];
     if ([body.maxMembers, body.inviteDays, body.messagesPerMinute, body.phoneInvitesPerHour, body.aiDailyCostUsd, body.aiRepliesPerGroupPerDay, body.filterStrikes, body.filterBlockHours, body.filterCloseAfter,

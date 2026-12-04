@@ -37,7 +37,7 @@ export interface TogetherSettings {
   /** The group closes once this many of its messages were hidden (default 3, 0 = never). */
   filterCloseAfter: number;
   /**
-   * The group discount (3 Dec 2026): a group of N members booking its item for N people or more gets the percent off,
+   * The group discount (3 Dec 2026): a group of N members booking its item for N people or more gets a discount,
    * from Trips' commission (the vendor still gets full price). Each kind of item has its own switch, N and percent.
    * With the customer's coupon only the bigger of the two applies.
    */
@@ -54,6 +54,8 @@ export interface TogetherSettings {
   freeOutingOn: boolean;
   freeOutingPeople: number;
   freeOutingMaxPrice: number;
+  /** 4 Dec 2026: every *Percent is a percent of Trips' commission (at most 50); a level worth less than this many pounds per person isn't offered. */
+  discountMinPerPerson?: number;
   /** More people, bigger discount (3 Dec 2026): up to 5 levels above the first, each with more people and no lower percent. */
   tripDiscountTiers?: TogetherDiscountTier[];
   outingDiscountTiers?: TogetherDiscountTier[];
