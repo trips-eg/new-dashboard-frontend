@@ -2954,6 +2954,8 @@
     "periodCommission": "عمولة Trips على الفرد",
     "periodCommissionHint": "مبلغ ثابت على كل فرد في الفترة دي. فاضي = عمولة الرحلة العادية",
     "periodCommissionTooHigh": "عمولة الفترة لازم تكون أقل من سعر الفرد فيها.",
+    "period": "فترة",
+    "commissionOnPeriods": "عمولة على الفترات",
     "vendorPapers": "اللوجو والأوراق",
     "vendorLogo": "اللوجو",
     "taxCardLicence": "البطاقة الضريبية والترخيص",

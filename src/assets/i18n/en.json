@@ -2918,6 +2918,8 @@
     "periodCommission": "Trips commission per person",
     "periodCommissionHint": "A fixed amount on every person in this period. Empty = the trip's usual commission",
     "periodCommissionTooHigh": "A period's commission must be less than its price per person.",
+    "period": "Period",
+    "commissionOnPeriods": "Commission on periods",
     "vendorPapers": "Logo and papers",
     "vendorLogo": "Logo",
     "taxCardLicence": "Tax card and licence",
