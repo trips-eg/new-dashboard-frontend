@@ -120,9 +120,13 @@ interface TripDateRow {
               <ts-date-field [label]="'APP.start' | translate" [required]="true" [(value)]="p.from"></ts-date-field>
               <ts-date-field [label]="'APP.end' | translate" [required]="true" [(value)]="p.to"></ts-date-field>
             </div>
-            <ts-field [label]="'APP.pricePerPerson' | translate" [number]="true" [suffix]="'APP.egp' | translate" [required]="true" [(value)]="p.price"></ts-field>
+            <div class="ts-two">
+              <ts-field [label]="'APP.pricePerPerson' | translate" [number]="true" [suffix]="'APP.egp' | translate" [required]="true" [(value)]="p.price"></ts-field>
+              <ts-field [label]="'APP.childPrice' | translate" [number]="true" [suffix]="'APP.egp' | translate" [hint]="'APP.periodChildPriceHint' | translate" [(value)]="p.childPrice"></ts-field>
+            </div>
+            <ts-field *ngIf="!vendor" [label]="'APP.periodCommission' | translate" [number]="true" [suffix]="'APP.egp' | translate" [hint]="'APP.periodCommissionHint' | translate" [(value)]="p.commission"></ts-field>
           </div>
-          <button type="button" class="btn btn-secondary" (click)="periods.push({ id: 0, from: null, to: null, price: '' })"><i class="ti ti-plus"></i>{{ 'APP.addPeriod' | translate }}</button>
+          <button type="button" class="btn btn-secondary" (click)="periods.push({ id: 0, from: null, to: null, price: '', childPrice: '', commission: '' })"><i class="ti ti-plus"></i>{{ 'APP.addPeriod' | translate }}</button>
         </ts-form-section>
         <ts-form-section [title]="'APP.tripTickets' | translate" [subtitle]="'APP.tripTicketsHint' | translate" icon="ti ti-ticket" kind="money">
           <ts-tickets-editor [(rows)]="tickets"></ts-tickets-editor>
@@ -234,7 +238,8 @@ export class TripFormComponent implements OnInit {
   featureIds = new Set<number>();
   accommodations: FilterOption[] | null = null;
   accId: string | null = null;
-  periods: { id: number; from: Date | null; to: Date | null; price: string }[] = [];
+  /** Pricing periods; each may have its own child price and (admins) a Trips commission per seat (5 Dec 2026). */
+  periods: { id: number; from: Date | null; to: Date | null; price: string; childPrice: string; commission: string }[] = [];
   /** Optional tickets (one per hotel, say): the customer picks one and pays its price instead of the trip's. */
   tickets: TicketRow[] = [];
   private originalTicketIds = new Set<number>();
@@ -369,7 +374,9 @@ export class TripFormComponent implements OnInit {
           id: x.id ?? 0,
           from: parseDate(x.fromDate),
           to: parseDate(x.toDate),
-          price: x.pricePerPerson == null ? '' : fmtNum(x.pricePerPerson)
+          price: x.pricePerPerson == null ? '' : fmtNum(x.pricePerPerson),
+          childPrice: x.childPricePerPerson == null ? '' : fmtNum(x.childPricePerPerson),
+          commission: x.commissionPerPerson == null ? '' : fmtNum(x.commissionPerPerson)
         }));
         this.tickets = (d.tickets ?? []).map(ticketFrom);
         this.originalTicketIds = new Set(this.tickets.filter((t) => t.id != null).map((t) => t.id!));
@@ -403,6 +410,8 @@ export class TripFormComponent implements OnInit {
         if (f.tripType !== 3 && this.dates.some((d) => !d.end || d.end < d.start!)) return 'APP.endDateRequired';
         if (f.tripType === 2 && (intOf(f.days) ?? 0) <= 0) return 'APP.daysRequired';
         if (this.periods.some((p) => !p.from || !p.to || p.to < p.from || amountOf(p.price) == null)) return 'APP.periodInvalid';
+        // the commission of a period is part of its price (5 Dec 2026)
+        if (this.periods.some((p) => (amountOf(p.commission) ?? 0) > (amountOf(p.price) ?? 0))) return 'APP.periodCommissionTooHigh';
         return ticketsError(this.tickets) ?? childPolicyError(this.children);
       case 2:
         if (this.descriptions.every((d) => !d.trim())) return 'APP.descriptionRequired';
@@ -448,7 +457,15 @@ export class TripFormComponent implements OnInit {
       // TripRequest reads this list under the singular name ([FromForm(Name = "AccommodationTypeId")])
       AccommodationTypeId: this.accId ? [+this.accId] : [],
       TripPricingPeriods: jsonEach(
-        this.periods.map((p) => ({ Id: p.id ?? 0, FromDate: p.from, ToDate: p.to, PricePerPerson: amountOf(p.price) }))
+        this.periods.map((p) => ({
+          Id: p.id ?? 0,
+          FromDate: p.from,
+          ToDate: p.to,
+          PricePerPerson: amountOf(p.price),
+          ChildPricePerPerson: amountOf(p.childPrice),
+          // a vendor never sends it; the backend keeps what the admin set
+          ...(!this.vendor ? { CommissionPerPerson: amountOf(p.commission) } : {})
+        }))
       ),
       Capacity: intOf(f.capacity),
       NumberOfDays: days,
