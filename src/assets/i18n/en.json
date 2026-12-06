@@ -2797,6 +2797,7 @@
     "allRequests": "All",
     "answered": "With offers",
     "unanswered": "No offers",
+    "expiredWithoutOffers": "Window ended, no offers",
     "editData": "Edit details",
     "searchProductOrVendor": "Search by product or vendor",
     "allModels": "All models",
