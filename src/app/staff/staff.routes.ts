@@ -119,6 +119,19 @@ export const STAFF_ROUTES: Routes = [
     data: { permission: 'Permissions.Together.View' },
     loadComponent: () => import('./together/together.component').then((c) => c.TogetherAuditComponent)
   },
+  // «تحليلات الجروبات» and «طلبات الشركات» (6 Dec 2026): same permission as the numbers page (saving a request needs Moderate)
+  {
+    path: 'a/more/together/analytics',
+    canActivate: [tripStarPermissionGuard],
+    data: { permission: 'Permissions.Together.View' },
+    loadComponent: () => import('./together/together-more.component').then((c) => c.TogetherAnalyticsComponent)
+  },
+  {
+    path: 'a/more/together/companies',
+    canActivate: [tripStarPermissionGuard],
+    data: { permission: 'Permissions.Together.View' },
+    loadComponent: () => import('./together/together-more.component').then((c) => c.TogetherCompaniesComponent)
+  },
   {
     path: 'a/more/together/settings',
     canActivate: [tripStarPermissionGuard],

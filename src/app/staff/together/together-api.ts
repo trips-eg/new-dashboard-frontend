@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { StaffHttp } from '../core/staff-http';
 import { ApiPage, asPage } from '../core/query';
@@ -77,6 +77,148 @@ export interface TogetherSettings {
   holdHours?: number;
   holdMinPeople?: number;
   holdReminderHours?: number;
+  /**
+   * More ideas (6 Dec 2026): each is the admin's own switch, off by default, and the app shows an idea only while it is
+   * on. Every *Percent is a percent of Trips' commission (except walletSplitPercent: a share of the group discount);
+   * on one booking the discount, the extras, the credits and the gift never pass half the commission (server enforced).
+   */
+  showGroupSavingOn?: boolean;
+  walletSplitOn?: boolean;
+  walletSplitPercent?: number;
+  earlyPayOn?: boolean;
+  earlyPayHours?: number;
+  earlyPayPercent?: number;
+  lastSeatsOn?: boolean;
+  lastSeatsDays?: number;
+  lastSeatsPercent?: number;
+  weekdayOn?: boolean;
+  /** 0 = Sunday … 6 = Saturday. */
+  weekdayDays?: number[];
+  weekdayPercent?: number;
+  firstGroupOn?: boolean;
+  repeatOn?: boolean;
+  repeatDays?: number;
+  repeatPercent?: number;
+  inviteNewOn?: boolean;
+  inviteNewPercent?: number;
+  inviteNewMax?: number;
+  challengeOn?: boolean;
+  challengePrize?: number;
+  challengeMinPeople?: number;
+  companyOn?: boolean;
+  companyMinPeople?: number;
+  assistantOffersOn?: boolean;
+  oneMoreOn?: boolean;
+}
+
+/** TogetherAnalyticsDto (6 Dec 2026): groups made and bookings in the range; money in pounds. */
+export interface TogetherAnalytics {
+  from: string;
+  to: string;
+  groups: number;
+  groupsWithFriends: number;
+  groupsThatBooked: number;
+  bookedPercent: number;
+  joined: number;
+  joinedFromLink: number;
+  joinedFromPhone: number;
+  phoneInvites: number;
+  phoneInvitesAccepted: number;
+  linkOpens: number;
+  linkOpensAndroid: number;
+  linkOpensIphone: number;
+  linkOpensOther: number;
+  /** Accounts made at most 7 days before joining by an invite (installed for it). */
+  newCustomers: number;
+  newCustomersBooked: number;
+  newCustomersRevenue: number;
+  bookings: number;
+  people: number;
+  averagePeople: number;
+  /** What customers paid. */
+  revenue: number;
+  commission: number;
+  discounts: number;
+  creditsPaid: number;
+  creditsPending: number;
+  gifts: number;
+  challengePrizes: number;
+  netCommission: number;
+  byType: TogetherAnalyticsType[];
+  ideas: TogetherAnalyticsIdea[];
+  topItems: TogetherAnalyticsItem[];
+  topGroups: TogetherAnalyticsGroup[];
+  days: TogetherAnalyticsDay[];
+  companyRequests: number;
+  companyRequestsNew: number;
+}
+
+export interface TogetherAnalyticsType {
+  /** "trip", "picnic" or "religion". */
+  itemType: string;
+  bookings: number;
+  people: number;
+  revenue: number;
+  commission: number;
+  discounts: number;
+}
+
+export interface TogetherAnalyticsIdea {
+  /** first, early, lastSeats, weekday, split, repeat, invite, held, free, gift or challenge. */
+  kind: string;
+  bookings: number;
+  revenue: number;
+  cost: number;
+}
+
+export interface TogetherAnalyticsItem {
+  itemType: string;
+  itemId: number;
+  name?: string | null;
+  bookings: number;
+  people: number;
+  revenue: number;
+}
+
+export interface TogetherAnalyticsGroup {
+  groupId: number;
+  title: string;
+  members: number;
+  bookings: number;
+  people: number;
+  revenue: number;
+}
+
+export interface TogetherAnalyticsDay {
+  date: string;
+  groups: number;
+  joined: number;
+  bookings: number;
+  revenue: number;
+}
+
+/** The statuses of a «جروب شركة أو جامعة؟» request, in order. */
+export const COMPANY_REQUEST_STATUSES = ['new', 'contacted', 'booked', 'closed'] as const;
+
+/** TogetherCompanyRequestDto. */
+export interface TogetherCompanyRequest {
+  id: number;
+  userId: number;
+  customerName: string;
+  company: string;
+  contactName: string;
+  phone: string;
+  people: number;
+  when?: string | null;
+  itemType?: string | null;
+  itemId?: number | null;
+  itemName?: string | null;
+  notes?: string | null;
+  /** new, contacted, booked or closed. */
+  status: string;
+  staffNote?: string | null;
+  createdAt: string;
+  handledAt?: string | null;
 }
 
 export interface TogetherDiscountTier {
@@ -298,6 +440,16 @@ export type TogetherResolveAction = 'hide_message' | 'remove_member' | 'block_ac
 export class TogetherApi {
   private readonly http = inject(StaffHttp);
   private readonly base = '/api/staff/together';
+  /** «جديد» company requests, for the tab's badge (null until known). */
+  readonly newCompanies = signal<number | null>(null);
+  private newCompaniesAsked = false;
+
+  /** Asks once per session for the «جديد» count; the pages that list them keep it fresh afterwards. */
+  loadNewCompanies(): void {
+    if (this.newCompaniesAsked) return;
+    this.newCompaniesAsked = true;
+    this.companyRequests('new').subscribe({ next: (r) => this.newCompanies.set(r.length), error: () => this.newCompanies.set(null) });
+  }
 
   settings(): Observable<TogetherSettings> {
     return this.http.get<TogetherSettings>(`${this.base}/settings`);
@@ -314,6 +466,21 @@ export class TogetherApi {
   /** from / to as yyyy-MM-dd; none = the last 30 days. */
   stats(from?: string | null, to?: string | null): Observable<TogetherStats> {
     return this.http.get<TogetherStats>(`${this.base}/stats`, { from, to });
+  }
+
+  /** Group analytics (6 Dec 2026). from / to as yyyy-MM-dd; none = the last 30 days. */
+  analytics(from?: string | null, to?: string | null): Observable<TogetherAnalytics> {
+    return this.http.get<TogetherAnalytics>(`${this.base}/analytics`, { from, to });
+  }
+
+  /** «جروب شركة أو جامعة؟» requests; no status = all. */
+  companyRequests(status?: string | null): Observable<TogetherCompanyRequest[]> {
+    return this.http.get<TogetherCompanyRequest[]>(`${this.base}/company-requests`, { status: status || null });
+  }
+
+  /** Moderate. */
+  updateCompanyRequest(id: number, body: { status: string; staffNote: string | null }): Observable<TogetherCompanyRequest> {
+    return this.http.put<TogetherCompanyRequest>(`${this.base}/company-requests/${id}`, body);
   }
 
   /** Reported groups first, then by last activity. */

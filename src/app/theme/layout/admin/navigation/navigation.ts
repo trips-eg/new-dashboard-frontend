@@ -424,6 +424,30 @@ const STAFF_SUPPORT_USERS = {
       adminOnly: true
     },
     {
+      // «تحليلات الجروبات» (6 Dec 2026)
+      id: 'a-together-analytics',
+      title: 'TOGETHER.navAnalytics',
+      type: 'item',
+      classes: 'nav-item',
+      url: '/a/more/together/analytics',
+      icon: 'fas fa-chart-bar',
+      breadcrumbs: false,
+      permissions: [Permissions.TogetherView],
+      adminOnly: true
+    },
+    {
+      // «طلبات الشركات» (6 Dec 2026)
+      id: 'a-together-companies',
+      title: 'TOGETHER.navCompanies',
+      type: 'item',
+      classes: 'nav-item',
+      url: '/a/more/together/companies',
+      icon: 'fas fa-building',
+      breadcrumbs: false,
+      permissions: [Permissions.TogetherView],
+      adminOnly: true
+    },
+    {
       id: 'a-subscriptions',
       title: 'SUB.title',
       type: 'item',

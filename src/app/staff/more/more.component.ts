@@ -158,7 +158,10 @@ export class AdminMoreComponent implements OnInit {
             { icon: 'ti ti-brand-whatsapp', label: 'WEB.vendorComms', color: '#1E8E5A', bg: 'var(--ts-ok-bg)', route: '/a/more/vendor-comms', perm: P.companyView },
             // Trips Together: the customers' group chats (1 Dec 2026)
             { icon: 'ti ti-users-group', label: 'TOGETHER.navTitle', ...teal, route: '/a/more/together', perm: P.togetherView },
-            { icon: 'ti ti-flag', label: 'TOGETHER.navReports', ...mkt, route: '/a/more/together/reports', perm: P.togetherView }
+            { icon: 'ti ti-flag', label: 'TOGETHER.navReports', ...mkt, route: '/a/more/together/reports', perm: P.togetherView },
+            // Group analytics and the companies' requests (6 Dec 2026)
+            { icon: 'ti ti-chart-bar', label: 'TOGETHER.navAnalytics', ...teal, route: '/a/more/together/analytics', perm: P.togetherView },
+            { icon: 'ti ti-building', label: 'TOGETHER.navCompanies', ...trip, route: '/a/more/together/companies', perm: P.togetherView }
           ]
         },
         {

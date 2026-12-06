@@ -28,6 +28,7 @@ import {
   TOGETHER_AI_MODELS,
   TogetherStats
 } from './together-api';
+import { IdeasForm, TogetherIdeasComponent, ideasBody, ideasForm } from './together-ideas';
 
 /** One kind's group discount as typed: the first level and the levels above it. */
 type OfferRule = { on: boolean; people: string; percent: string; tiers: { people: string; percent: string }[] };
@@ -38,14 +39,15 @@ type OfferRule = { on: boolean; people: string; percent: string; tiers: { people
  * switch) and the audit log. Opening a group and every action on it is logged by the backend.
  */
 
-const BASE = '/a/more/together';
+export const BASE = '/a/more/together';
 
-const SHARED_STYLES = `
+export const SHARED_STYLES = `
   .tg-tabs { display: flex; gap: 4px; overflow-x: auto; margin: 0 0 14px; padding: 4px; border-radius: 14px; background: var(--ts-surface); border: 1px solid var(--ts-line); scrollbar-width: none; }
   .tg-tabs a { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 10px; color: var(--ts-ink-muted); font-weight: 600; font-size: 13.5px; white-space: nowrap; text-decoration: none; }
   .tg-tabs a:hover { background: var(--ts-hover); color: var(--ts-ink); }
   .tg-tabs a.is-active { background: var(--ts-selected); color: var(--ts-ink); }
   .tg-badge { min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--ts-danger); color: #fff; font-size: 11.5px; line-height: 20px; text-align: center; }
+  .tg-badge--new { background: var(--ts-blue, #1f6feb); }
   .tg-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin-bottom: 12px; }
   .tg-bar .ts-field { margin: 0; min-width: 150px; }
   .tg-bar .tg-grow { flex: 1 1 240px; }
@@ -90,16 +92,25 @@ function statusTone(s: string | null | undefined): Tone {
       <a [routerLink]="base + '/reports'" routerLinkActive="is-active">
         {{ 'TOGETHER.tabReports' | translate }}<span *ngIf="openReports" class="tg-badge">{{ openReports }}</span>
       </a>
+      <a [routerLink]="base + '/analytics'" routerLinkActive="is-active">{{ 'TOGETHER.tabAnalytics' | translate }}</a>
+      <a [routerLink]="base + '/companies'" routerLinkActive="is-active">
+        {{ 'TOGETHER.tabCompanies' | translate }}<span *ngIf="api.newCompanies() as n" class="tg-badge tg-badge--new" [title]="'TOGETHER.cr_new' | translate">{{ n }}</span>
+      </a>
       <a [routerLink]="base + '/audit'" routerLinkActive="is-active">{{ 'TOGETHER.tabAudit' | translate }}</a>
       <a *ngIf="canSettings" [routerLink]="base + '/settings'" routerLinkActive="is-active">{{ 'TOGETHER.tabSettings' | translate }}</a>
     </nav>
   `,
   styles: [SHARED_STYLES]
 })
-export class TogetherTabsComponent {
+export class TogetherTabsComponent implements OnInit {
   private readonly session = inject(StaffSession);
   readonly base = BASE;
   @Input() openReports: number | null = null;
+  /** The «جديد» company requests count (fetched once, then kept fresh by the analytics and company-requests pages). */
+  readonly api = inject(TogetherApi);
+  ngOnInit(): void {
+    this.api.loadNewCompanies();
+  }
   get canSettings(): boolean {
     return this.session.can(P.togetherSettings);
   }
@@ -1078,7 +1089,7 @@ export class TogetherReportsComponent implements OnInit {
 @Component({
   selector: 'ts-together-settings',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, ...KIT, SwitchRowComponent, PillSwitchComponent, FieldComponent, TogetherTabsComponent],
+  imports: [CommonModule, FormsModule, TranslateModule, ...KIT, SwitchRowComponent, PillSwitchComponent, FieldComponent, TogetherTabsComponent, TogetherIdeasComponent],
   template: `
     <div class="ts-screen ts-screen--narrow">
       <ts-appbar [title]="'TOGETHER.settingsTitle' | translate"></ts-appbar>
@@ -1228,6 +1239,9 @@ export class TogetherReportsComponent implements OnInit {
         </ts-card>
         </ng-container>
 
+        <!-- More ideas (6 Dec 2026): twelve switches, each off until the admin turns it on -->
+        <ts-together-ideas *ngIf="ideas" [f]="ideas" [canEdit]="canEdit"></ts-together-ideas>
+
         <ts-card [title]="'TOGETHER.assistant' | translate" [subtitle]="'TOGETHER.assistantPhase' | translate" icon="ti ti-robot">
           <ts-field name="AssistantName" [label]="'TOGETHER.assistantName' | translate" [readonly]="!canEdit" [(value)]="f.assistantName"></ts-field>
           <ts-field name="WelcomeText" [label]="'TOGETHER.welcomeText' | translate" [lines]="4" [readonly]="!canEdit" [(value)]="f.welcomeText"></ts-field>
@@ -1352,6 +1366,8 @@ export class TogetherSettingsComponent implements OnInit {
       { key: 'percent', label: this.text.tr('TOGETHER.giftTypePercent') }
     ];
   }
+  /** «أفكار زيادة للجروبات» (6 Dec 2026): the twelve ideas' switches and numbers as typed. */
+  ideas: IdeasForm | null = null;
   /** One adult free on cheap outings. */
   freeOuting: { on: boolean; people: string; max: string } | null = null;
   /** A level worth less than this many pounds per person isn't offered (4 Dec 2026). */
@@ -1431,6 +1447,7 @@ export class TogetherSettingsComponent implements OnInit {
       holdReminderHours: String(s.holdReminderHours ?? 6)
     };
     this.freeOuting = { on: !!s.freeOutingOn, people: String(s.freeOutingPeople ?? 5), max: String(s.freeOutingMaxPrice ?? 300) };
+    this.ideas = ideasForm(s);
   }
 
   /** A new level: two more people and ten more percent of the commission than the last one (at most half). */
@@ -1488,7 +1505,8 @@ export class TogetherSettingsComponent implements OnInit {
     const o = this.offers;
     const free = this.freeOuting;
     const g = this.growth;
-    if (!f || !o || !free || !g) return;
+    const ideas = this.ideas;
+    if (!f || !o || !free || !g || !ideas) return;
     const tiers = (r: OfferRule): TogetherDiscountTier[] => r.tiers.map((t) => ({ people: this.int(t.people), percent: this.dec(t.percent) }));
     const body: TogetherSettings = {
       enabled: f.enabled,
@@ -1539,12 +1557,22 @@ export class TogetherSettingsComponent implements OnInit {
       holdMinPeople: this.int(g.holdMinPeople),
       holdReminderHours: this.int(g.holdReminderHours)
     };
+    const ideaFields = ideasBody(ideas);
+    Object.assign(body, ideaFields.body);
     const more = [body.discountMinPerPerson, body.nudgeQuietHours, body.giftPeople, body.giftAmount, body.giftPercent, body.giftMax, body.giftAfterDays, body.giftMaxPerMonth,
       body.holdHours, body.holdMinPeople, body.holdReminderHours,
       ...[...body.tripDiscountTiers!, ...body.outingDiscountTiers!, ...body.umrahDiscountTiers!].flatMap((t) => [t.people, t.percent])];
     if ([body.maxMembers, body.inviteDays, body.messagesPerMinute, body.phoneInvitesPerHour, body.aiDailyCostUsd, body.aiRepliesPerGroupPerDay, body.filterStrikes, body.filterBlockHours, body.filterCloseAfter,
       body.tripDiscountPeople, body.tripDiscountPercent, body.outingDiscountPeople, body.outingDiscountPercent, body.umrahDiscountPeople, body.umrahDiscountPercent, body.freeOutingPeople, body.freeOutingMaxPrice, ...more].some((n) => isNaN(n as number))) {
       this.text.showError(this.text.tr('TOGETHER.invalidNumbers'));
+      return;
+    }
+    const p = ideaFields.problem;
+    if (p) {
+      const idea = this.text.tr('TOGETHER.idea_' + p.idea);
+      this.text.showError('noDays' in p
+        ? this.text.tr('TOGETHER.ideaNoDays')
+        : this.text.tr('TOGETHER.ideaRange', { idea, field: this.text.tr('TOGETHER.' + p.field), min: p.min, max: p.max }));
       return;
     }
     if (body.enabled !== this.wasEnabled) {
