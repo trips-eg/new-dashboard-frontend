@@ -3212,6 +3212,8 @@
     "notifRead": "Opened {{n}} ({{p}}%)",
     "savedPendingApproval": "Saved ✓ It goes live once the admins approve it",
     "peopleN": "{{n}} people",
+    "phoneUnverified": "Phone not verified",
+    "phoneUnverifiedNote": "Saved without a code (numbers outside Egypt), so it may not be the customer's",
     "contactHiddenShort": "Contact hidden",
     "contactHiddenNote": "The customer's phone and email are hidden from partners a week after the booking",
     "openTicketUntil": "Open until {{date}}",

@@ -3248,6 +3248,8 @@
     "notifRead": "اتفتح {{n}} ({{p}}%)",
     "savedPendingApproval": "اتحفظ ✓ وهيتنشر أول ما الإدارة توافق عليه",
     "peopleN": "{{n}} أفراد",
+    "phoneUnverified": "الرقم مش متأكد منه",
+    "phoneUnverifiedNote": "الرقم اتحفظ من غير كود (أرقام برّه مصر)، فممكن ميكونش رقم العميل",
     "contactHiddenShort": "رقم العميل اتخفى",
     "contactHiddenNote": "رقم العميل وإيميله بيختفوا عند الشريك بعد أسبوع من الحجز",
     "openTicketUntil": "مفتوحة لحد {{date}}",
