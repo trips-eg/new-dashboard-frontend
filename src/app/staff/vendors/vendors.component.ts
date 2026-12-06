@@ -104,6 +104,7 @@ export function statusOf(v: any): { label: string; tone: 'danger' | 'cancelled' 
       </ts-appbar>
       <div class="ts-listbar">
         <ts-search [hint]="'APP.search' | translate" (changed)="list.setSearch($event)"></ts-search>
+        <ts-segmented [items]="sources()" [selected]="source" (changed)="list.setPreset($event)"></ts-segmented>
       </div>
       <ts-paged-list [list]="list" emptyIcon="ti ti-building-store" [grid]="true">
         <ng-template let-v>
@@ -112,6 +113,7 @@ export function statusOf(v: any): { label: string; tone: 'danger' | 'cancelled' 
             <span class="ts-card-row__main">
               <span class="ts-card-title">{{ v.name }}</span>
               <span class="ts-muted">{{ 'APP.productsAndUsers' | translate: { a: num(v.productsCount ?? 0), b: num(v.usersCount ?? 0) } }}</span>
+              <span *ngIf="v.selfSignup && source === 'all'" class="ts-muted"><i class="ti ti-device-mobile"></i> {{ 'APP.vendorSelfSignup' | translate }}</span>
             </span>
             <ts-pill [tone]="status(v).tone">{{ status(v).label | translate }}</ts-pill>
           </a>
@@ -126,8 +128,24 @@ export class VendorsComponent implements OnDestroy {
   private readonly session = inject(StaffSession);
   @ViewChild('drawer') drawer!: FilterDrawerComponent;
   list = new PagedList<any>((q) => this.api.list(q), {}, 'vendors');
+  private readonly text = inject(StaffText);
   num = fmtNum;
   status = statusOf;
+
+  /** The switch at the top: every vendor, the ones that signed up in Trips Partners, the ones an admin added (presets of the vendors list). */
+  get source(): string {
+    const p = this.list.query.preset;
+    return p === 'selfSignup' || p === 'byAdmin' ? p : 'all';
+  }
+
+  sources() {
+    const count = (key: string) => (key === this.source ? this.list.total : null);
+    return [
+      { key: 'all', label: this.text.tr('APP.allVendors'), count: count('all') },
+      { key: 'selfSignup', label: this.text.tr('APP.vendorsSelfSignup'), count: count('selfSignup') },
+      { key: 'byAdmin', label: this.text.tr('APP.vendorsByAdmin'), count: count('byAdmin') }
+    ];
+  }
 
   get canCreate(): boolean {
     return this.session.can(P.companyCreate) && this.session.can(P.usersCreate);
