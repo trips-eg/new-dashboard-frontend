@@ -89,6 +89,58 @@ export const STAFF_ROUTES: Routes = [
     loadComponent: () => import('./support-chat/support-chat.component').then((c) => c.SupportChatComponent)
   },
 
+  // ---- admin: Trips Together, the customers' group chats (1 Dec 2026). View: numbers, groups, reports, audit;
+  //      Moderate: one group's page (opening it is logged); Settings: the on/off switch and limits ----
+  {
+    path: 'a/more/together',
+    canActivate: [tripStarPermissionGuard],
+    data: { permission: 'Permissions.Together.View' },
+    loadComponent: () => import('./together/together.component').then((c) => c.TogetherOverviewComponent)
+  },
+  {
+    path: 'a/more/together/groups',
+    canActivate: [tripStarPermissionGuard],
+    data: { permission: 'Permissions.Together.View' },
+    loadComponent: () => import('./together/together.component').then((c) => c.TogetherGroupsComponent)
+  },
+  {
+    path: 'a/more/together/groups/:id',
+    canActivate: [tripStarPermissionGuard],
+    data: { permission: 'Permissions.Together.Moderate' },
+    loadComponent: () => import('./together/together.component').then((c) => c.TogetherGroupComponent)
+  },
+  {
+    path: 'a/more/together/reports',
+    canActivate: [tripStarPermissionGuard],
+    data: { permission: 'Permissions.Together.View' },
+    loadComponent: () => import('./together/together.component').then((c) => c.TogetherReportsComponent)
+  },
+  {
+    path: 'a/more/together/audit',
+    canActivate: [tripStarPermissionGuard],
+    data: { permission: 'Permissions.Together.View' },
+    loadComponent: () => import('./together/together.component').then((c) => c.TogetherAuditComponent)
+  },
+  // «تحليلات الجروبات» and «طلبات الشركات» (6 Dec 2026): same permission as the numbers page (saving a request needs Moderate)
+  {
+    path: 'a/more/together/analytics',
+    canActivate: [tripStarPermissionGuard],
+    data: { permission: 'Permissions.Together.View' },
+    loadComponent: () => import('./together/together-more.component').then((c) => c.TogetherAnalyticsComponent)
+  },
+  {
+    path: 'a/more/together/companies',
+    canActivate: [tripStarPermissionGuard],
+    data: { permission: 'Permissions.Together.View' },
+    loadComponent: () => import('./together/together-more.component').then((c) => c.TogetherCompaniesComponent)
+  },
+  {
+    path: 'a/more/together/settings',
+    canActivate: [tripStarPermissionGuard],
+    data: { permission: 'Permissions.Together.Settings' },
+    loadComponent: () => import('./together/together.component').then((c) => c.TogetherSettingsComponent)
+  },
+
   // ---- admin: the services Trips pays for and their payments (19 Nov 2026) ----
   {
     path: 'a/more/subscriptions',
