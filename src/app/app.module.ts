@@ -8,6 +8,7 @@ import { firstValueFrom } from 'rxjs';
 import { AppComponent } from './app.component';
 import { AdminComponent } from './theme/layout/admin/admin.component';
 import { MarketStripComponent, MarketSwitchComponent } from './staff/core/market';
+import { ChristmasDecorComponent } from './staff/core/christmas-decor';
 import { NavigationItem } from './theme/layout/admin/navigation/navigation';
 import { NavBarComponent } from './theme/layout/admin/nav-bar/nav-bar.component';
 import { NavLeftComponent } from './theme/layout/admin/nav-bar/nav-left/nav-left.component';
@@ -57,7 +58,7 @@ export function HttpLoaderFactory(http: HttpClient) {
     ConfigurationComponent,
     UpdateBannerComponent
   ],
-  imports: [BrowserModule,  NgxSpinnerModule,AppRoutingModule, DialogHostComponent, MarketSwitchComponent, MarketStripComponent, ToastrModule.forRoot({
+  imports: [BrowserModule,  NgxSpinnerModule,AppRoutingModule, DialogHostComponent, MarketSwitchComponent, MarketStripComponent, ChristmasDecorComponent, ToastrModule.forRoot({
     timeOut: 4000,
     positionClass: 'toast-top-right',
 

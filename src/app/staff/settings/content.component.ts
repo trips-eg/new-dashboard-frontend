@@ -1,6 +1,6 @@
 import { Component, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
-import { ActivatedRoute, RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { Subject, Subscription, debounceTime, firstValueFrom } from 'rxjs';
 import { KIT, StaffText } from '../ui/kit';
@@ -10,7 +10,7 @@ import { SheetComponent, StaffDialogs } from '../ui/dialogs';
 import { StaffHttp, mediaUrl } from '../core/staff-http';
 import { PagedList } from '../core/query';
 import { P, StaffSession } from '../core/session';
-import { apiDate, fmtNum, latinDigits, parseAmount } from '../core/format';
+import { apiDate, fmtNum, fmtShortDate, latinDigits, parseAmount } from '../core/format';
 import { FORM_KIT, formDate } from '../forms/form-kit';
 import { CatalogItem, CatalogItemsComponent } from '../forms/home-content-forms.component';
 import { CommissionSheetComponent } from '../products/commission-sheet.component';
@@ -438,6 +438,10 @@ interface CommissionRow {
   price: number;
   /** ItemPricingPolicyDto: pricingModel 1 percent, 2 fixed, 3 committed net price; null = not configured. */
   policy?: any;
+  /** A pricing period of this trip (5 Dec 2026): edited in the trip form, not in the policy sheet. */
+  periodOf?: number;
+  /** A trip without its own policy whose pricing periods carry a commission. */
+  onPeriods?: boolean;
 }
 
 const MODEL_COLOR: Record<string, string> = { '1': 'var(--ts-ok-fg)', '2': 'var(--ts-blue)', '3': 'var(--ts-hajj)', none: 'var(--ts-ink-faint)' };
@@ -481,20 +485,22 @@ const COMMISSION_PATHS: Record<string, string> = { trips: '/api/Travels/GetAllTr
       <ts-chipbar [items]="sortChips" [selected]="[sort]" (tap)="sort = $event"></ts-chipbar>
       <ts-error *ngIf="error" [error]="error" (retry)="fetch(true)"></ts-error>
       <ts-empty *ngIf="!error && !loading && !visible().length" icon="ti ti-percentage" [message]="'APP.nothingHereYet' | translate"></ts-empty>
-      <button type="button" class="ts-commission-row" *ngFor="let r of visible()" [style.--c]="color(r)" (click)="sheet.show(r.itemType, r.itemId)">
+      <button type="button" class="ts-commission-row" *ngFor="let r of visible()" [style.--c]="color(r)" (click)="open(r)">
         <div class="ts-wrap ts-wrap--between" style="align-items: flex-start">
-          <i [class]="r.itemType === 5 || r.itemType === 6 ? 'ti ti-ticket' : 'ti ti-package'" style="color: var(--c); font-size: 20px"></i>
+          <i [class]="r.periodOf ? 'ti ti-calendar' : r.itemType === 5 || r.itemType === 6 ? 'ti ti-ticket' : 'ti ti-package'" style="color: var(--c); font-size: 20px"></i>
           <div class="ts-grow" style="min-width: 0">
             <p class="ts-card-title">{{ r.name }}</p>
             <p *ngIf="(r.itemType === 5 || r.itemType === 6) && r.sub" class="ts-muted" style="color: var(--c); font-weight: 700">{{ 'APP.ticket' | translate }}: {{ r.sub }}</p>
+            <p *ngIf="r.periodOf" class="ts-muted" style="color: var(--c); font-weight: 700">{{ 'APP.period' | translate }}: <span dir="ltr">{{ r.sub }}</span></p>
             <p class="ts-muted">#{{ r.itemId }}{{ r.vendor ? ' · ' + r.vendor : '' }}</p>
           </div>
-          <ng-container [ngSwitch]="modelOf(r)">
+          <ng-container [ngSwitch]="tagOf(r)">
             <ts-tag *ngSwitchCase="1" tone="ok" icon="ti ti-percentage">{{ num(r.policy.tripsCommissionValue) }}% {{ 'APP.rate' | translate }}</ts-tag>
             <ts-tag *ngSwitchCase="2" tone="done" icon="ti ti-cash">{{ num(r.policy.tripsCommissionValue) }} {{ 'APP.egp' | translate }} {{ 'APP.fixed' | translate }}</ts-tag>
             <ts-tag *ngSwitchCase="3" tone="gold" icon="ti ti-heart-handshake">{{ 'APP.committedPrice' | translate }}</ts-tag>
-            <ts-tag *ngSwitchDefault [tone]="r.itemType === 6 ? 'neutral' : 'cancelled'" [icon]="r.itemType === 6 ? 'ti ti-arrow-back-up' : 'ti ti-help'">{{
-              (r.itemType === 6 ? 'APP.tripCommissionApplies' : 'APP.notConfigured') | translate
+            <ts-tag *ngSwitchCase="'periods'" tone="done" icon="ti ti-calendar">{{ 'APP.commissionOnPeriods' | translate }}</ts-tag>
+            <ts-tag *ngSwitchDefault [tone]="r.itemType === 6 || r.periodOf ? 'neutral' : 'cancelled'" [icon]="r.itemType === 6 || r.periodOf ? 'ti ti-arrow-back-up' : 'ti ti-help'">{{
+              (r.itemType === 6 || r.periodOf ? 'APP.tripCommissionApplies' : 'APP.notConfigured') | translate
             }}</ts-tag>
           </ng-container>
         </div>
@@ -518,6 +524,7 @@ const COMMISSION_PATHS: Record<string, string> = { trips: '/api/Travels/GetAllTr
 export class CommissionComponent implements OnInit, OnDestroy {
   private readonly api = inject(SettingsApi);
   private readonly text = inject(StaffText);
+  private readonly router = inject(Router);
   @ViewChild('sheet') sheet!: CommissionSheetComponent;
   num = fmtNum;
   stats: any = null;
@@ -600,7 +607,23 @@ export class CommissionComponent implements OnInit, OnDestroy {
               rows.push({ itemType: 5, itemId: tk.id, name: d.name, sub: tk.ticketType, vendor, price: tk.price ?? 0, policy: tk.itemPricingPolicy });
             }
           } else {
-            rows.push({ itemType: tab === 'trips' ? 1 : 4, itemId: d.id, name: d.name, vendor, price: d.price ?? 0, policy: d.itemPricingPolicy });
+            const periods: any[] = tab === 'trips' ? d.tripPricingPeriods ?? [] : [];
+            const onPeriods = !d.itemPricingPolicy?.pricingModel && periods.some((p) => (p.commissionPerPerson ?? 0) > 0);
+            rows.push({ itemType: tab === 'trips' ? 1 : 4, itemId: d.id, name: d.name, vendor, price: d.price ?? 0, policy: d.itemPricingPolicy, onPeriods });
+            // Its pricing periods, each with its price and its fixed commission per person, or the trip's (5 Dec 2026)
+            for (const p of [...periods].sort((a, b) => String(a.fromDate).localeCompare(String(b.fromDate)))) {
+              const c = p.commissionPerPerson ?? 0;
+              rows.push({
+                itemType: 1,
+                itemId: d.id,
+                periodOf: d.id,
+                name: d.name,
+                sub: `${fmtShortDate(p.fromDate)} – ${fmtShortDate(p.toDate)}`,
+                vendor,
+                price: p.pricePerPerson ?? 0,
+                policy: c > 0 ? { pricingModel: 2, tripsCommissionValue: c, profitLoss: c } : null
+              });
+            }
             // A trip's tickets under it, each with its own commission or the trip's (30 Nov 2026)
             if (tab === 'trips') {
               for (const tk of d.tickets ?? []) {
@@ -621,7 +644,19 @@ export class CommissionComponent implements OnInit, OnDestroy {
   }
 
   modelOf(r: CommissionRow): number | null {
-    return r.policy?.pricingModel ?? null;
+    // a trip whose commission is on its periods counts as a fixed amount
+    return r.policy?.pricingModel ?? (r.onPeriods ? 2 : null);
+  }
+
+  /** The tag of a row: its policy's model, or 'periods' for a trip whose commission is on its periods. */
+  tagOf(r: CommissionRow): number | string | null {
+    return !r.policy?.pricingModel && r.onPeriods ? 'periods' : this.modelOf(r);
+  }
+
+  /** A period is edited in its trip's form; everything else in the policy sheet. */
+  open(r: CommissionRow): void {
+    if (r.periodOf) this.router.navigate(['/form/trip'], { queryParams: { id: r.periodOf } });
+    else this.sheet.show(r.itemType, r.itemId);
   }
 
   profit(r: CommissionRow): number | null {
