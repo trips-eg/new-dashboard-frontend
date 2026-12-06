@@ -7,7 +7,9 @@ import { KIT, StaffText } from '../ui/kit';
 import { ChipBarComponent } from '../ui/lists';
 import { PillSwitchComponent, SwitchRowComponent } from '../ui/controls';
 import { SheetComponent, StaffDialogs } from '../ui/dialogs';
-import { StaffSession } from '../core/session';
+import { P, StaffSession } from '../core/session';
+import { OutingKind } from '../core/enums';
+import { HOW_CINEMA_FORM, HowItWorksComponent } from '../ui/how-it-works';
 import { FilterOption } from '../core/query';
 import { fmtNum, parseAmount, parseDate } from '../core/format';
 import { ProductsApi } from '../products/products-api';
@@ -90,13 +92,13 @@ export function to24(t: string | null | undefined): string {
 @Component({
   selector: 'ts-outing-form',
   standalone: true,
-  imports: [RichTextComponent, CommonModule, TranslateModule, ...KIT, ...FORM_KIT, ChipBarComponent, PillSwitchComponent, SwitchRowComponent, SheetComponent],
+  imports: [RichTextComponent, CommonModule, TranslateModule, ...KIT, ...FORM_KIT, ChipBarComponent, PillSwitchComponent, SwitchRowComponent, SheetComponent, HowItWorksComponent],
   template: `
     <ts-loading *ngIf="loading"></ts-loading>
     <ts-error *ngIf="loadError" [error]="loadError" (retry)="load()"></ts-error>
     <ts-step-scaffold
       *ngIf="!loading && !loadError"
-      [title]="(editing ? 'APP.editOuting' : 'APP.newOuting') | translate"
+      [title]="(editing ? (cinema ? 'APP.editCinema' : 'APP.editOuting') : cinema ? 'APP.newCinema' : 'APP.newOuting') | translate"
       [steps]="steps"
       [current]="step"
       [busy]="busy"
@@ -105,10 +107,11 @@ export function to24(t: string | null | undefined): string {
       (next)="next()"
       (jump)="jump($event)"
     >
+      <ts-how-it-works *ngIf="cinema" key="cinema-form" [steps]="howCinemaForm"></ts-how-it-works>
       <!-- 1: data -->
       <ng-container *ngIf="step === 0">
         <ts-form-section [title]="'APP.stepData' | translate" icon="ti ti-info-circle">
-          <ts-field name="Name" [label]="'APP.outingName' | translate" [required]="true" [(value)]="f.name"></ts-field>
+          <ts-field name="Name" [label]="(cinema ? 'APP.cinemaName' : 'APP.outingName') | translate" [required]="true" [(value)]="f.name"></ts-field>
           <ts-option-field name="OutingCategoryId" [label]="'APP.category' | translate" source="outingcategories" [(value)]="f.category"></ts-option-field>
           <ts-option-field name="VendorId" *ngIf="!vendor" [label]="'APP.vendor' | translate" source="vendors" [required]="true" [(value)]="f.vendor"></ts-option-field>
           <ts-rich-text [label]="'APP.description' | translate" [required]="true" [(value)]="f.description"></ts-rich-text>
@@ -183,7 +186,7 @@ export function to24(t: string | null | undefined): string {
       <ts-form-section
         *ngIf="step === 3"
         [title]="'APP.stepTickets' | translate"
-        [subtitle]="'APP.ticketsHint' | translate"
+        [subtitle]="(cinema ? 'APP.cinemaTicketsHint' : 'APP.ticketsHint') | translate"
         icon="ti ti-ticket"
         kind="money"
         [action]="'APP.ticketPreview' | translate"
@@ -199,6 +202,8 @@ export function to24(t: string | null | undefined): string {
             <ts-info *ngIf="t.serial" [label]="'APP.availableQuantity' | translate" [value]="num(t.id == null ? t.codes.length : (t.quantity ?? 0))"></ts-info>
             <ts-field *ngIf="!t.serial" [label]="'APP.availableQuantity' | translate" [number]="true" [required]="true" [value]="t.quantity ?? ''" (valueChange)="t.quantity = int($event)"></ts-field>
           </div>
+          <!-- A cinema: the price here is only the app's booking fee; the ticket itself is paid at the box office -->
+          <p *ngIf="cinema" class="ts-muted ts-small" style="margin: -4px 0 10px"><i class="ti ti-info-circle"></i> {{ 'APP.cinemaTicketPriceHint' | translate }}</p>
           <div class="ts-two">
             <ts-field [label]="'APP.discountPercent' | translate" [number]="true" suffix="%" [value]="t.discount == null ? '' : num(t.discount)" (valueChange)="t.discount = amount($event)"></ts-field>
             <ts-field [label]="'APP.foreignPrice' | translate" [number]="true" [hint]="'APP.optional' | translate" [value]="t.foreign == null ? '' : num(t.foreign)" (valueChange)="t.foreign = amount($event)"></ts-field>
@@ -305,7 +310,7 @@ export function to24(t: string | null | undefined): string {
     <ts-sheet [open]="preview" (openChange)="preview = false" [title]="'APP.ticketPreview' | translate" [footer]="false">
       <p class="ts-muted">{{ 'APP.ticketPreviewHint' | translate }}</p>
       <div class="ts-ticket-preview">
-        <h3>{{ f.name || ('APP.outingName' | translate) }}</h3>
+        <h3>{{ f.name || ((cinema ? 'APP.cinemaName' : 'APP.outingName') | translate) }}</h3>
         <p style="color: var(--ts-teal)">{{ tickets[0]?.type || ('APP.ticketName' | translate) }}</p>
         <i class="ti ti-qrcode"></i>
         <small class="ts-num">#0001</small>
@@ -325,12 +330,18 @@ export class OutingFormComponent implements OnInit {
   private readonly dialogs = inject(StaffDialogs);
   readonly String = String;
   readonly newTicket = newTicket;
+  readonly howCinemaForm = HOW_CINEMA_FORM;
   num = fmtNum;
   amount = parseAmount;
   int = (v: string) => intOf(v);
 
   editing = false;
   outingId: number | null = null;
+  /**
+   * OutingKind: 1 when opened from «السينمات» (?kind=1) or the loaded record is a cinema, 0 for a loaded outing, null
+   * for a new one from the outings section. Sent as Kind when known (create omits it = outing; update omits it = kept).
+   */
+  kind: number | null = null;
   step = 0;
   busy = false;
   loading = false;
@@ -388,6 +399,10 @@ export class OutingFormComponent implements OnInit {
     return this.session.isVendor;
   }
 
+  get cinema(): boolean {
+    return this.kind === OutingKind.cinema;
+  }
+
   get steps(): string[] {
     return ['APP.stepData', 'APP.stepPricesPolicies', 'APP.stepAddOns', 'APP.stepTickets', 'APP.stepSchedules', 'APP.stepReview'].map((k) => this.text.tr(k));
   }
@@ -400,6 +415,8 @@ export class OutingFormComponent implements OnInit {
 
   ngOnInit(): void {
     const id = this.route.snapshot.queryParams['id'];
+    const kind = this.route.snapshot.queryParams['kind'];
+    this.kind = kind == null || kind === '' || isNaN(+kind) ? null : +kind;
     this.outingId = id ? +id : null;
     this.editing = !!this.outingId;
     this.api.lookup('/api/OutingFeature/GetAllOutingFeatures').subscribe({ next: (r) => (this.features = r), error: () => (this.features = []) });
@@ -412,6 +429,8 @@ export class OutingFormComponent implements OnInit {
     this.api.get('/api/Outings/GetOutingById/', this.outingId!).subscribe({
       next: (d) => {
         const f = this.f;
+        // The saved kind wins over ?kind= (the link only helps while the record doesn't carry it)
+        if (d.kind != null) this.kind = +d.kind;
         f.name = d.name ?? '';
         f.description = d.description ?? '';
         f.audience = d.targetAudience ?? '';
@@ -655,6 +674,8 @@ export class OutingFormComponent implements OnInit {
     const body: Record<string, unknown> = {
       ...this.kept,
       ...(this.outingId != null ? { Id: this.outingId } : {}),
+      // 0 outing, 1 cinema; left out when unknown (a new outing is created as 0, an update keeps the saved kind)
+      ...(this.kind != null ? { Kind: this.kind } : {}),
       Name: f.name.trim(),
       Description: f.description.trim(),
       TargetAudience: f.audience.trim(),
@@ -732,8 +753,10 @@ export class OutingFormComponent implements OnInit {
       await firstValueFrom(this.api.postJson('/api/OutingTickets/UpdateListOutingTicket/', { outingId: id, tickets: existing.map(ticketJson) }, true));
     }
     const added = this.tickets.filter((t) => t.id == null);
+    let addedIds: number[] = [];
     if (added.length) {
       const ids = ((await firstValueFrom(this.api.postJson('/api/OutingTickets/AddOutingTickets', { outingId: id, tickets: added.map(ticketJson) }))) ?? []) as number[];
+      addedIds = ids.map((x) => +x);
       let i = 0;
       // A new ticket takes the id AddOutingTickets returned (same order)
       this.tickets = this.tickets.map((t) => (t.id == null && i < ids.length ? { ...t, id: +ids[i++], quantity: t.serial ? t.codes.length : t.quantity } : t));
@@ -748,8 +771,23 @@ export class OutingFormComponent implements OnInit {
           ...(t.foreign != null ? [[tr('APP.foreignPrice'), () => this.api.foreignPrice(5, t.id!, t.foreign!, null)] as [string, any]] : []),
           ...(t.min != null || t.max != null ? [[tr('APP.bookingRule'), () => this.api.bookingRule(5, t.id!, t.min ?? 1, t.max)] as [string, any]] : [])
         ])
+        .concat(this.cinemaCommissions(addedIds))
     );
     if (failed.length) this.text.showError(this.text.tr('APP.savedExcept', { n: [...new Set(failed)].join('، ') }));
+  }
+
+  /**
+   * A cinema's ticket price is only the app's booking fee, all of it Trips': each new ticket starts with a 100%
+   * commission (ItemType.OutingTicket = 5, percentage). Admins with Financial.Edit only; it can be changed later from
+   * the cinema's page. Tickets saved before keep whatever commission they have.
+   */
+  private cinemaCommissions(ticketIds: number[]): [string, () => any][] {
+    if (!this.cinema || this.vendor || !this.session.can(P.financialEdit)) return [];
+    const label = this.text.tr('APP.commission');
+    return ticketIds.map(
+      (itemId) =>
+        [label, () => this.products.saveCommission({ itemId, itemType: 5, pricingModel: 1, tripsCommissionValue: 100, companyNetPrice: null })] as [string, () => any]
+    );
   }
 
   private async saveSchedules(): Promise<void> {

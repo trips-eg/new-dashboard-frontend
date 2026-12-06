@@ -9,6 +9,7 @@ import { StaffDialogs } from '../ui/dialogs';
 import { StaffHttp, mediaUrl } from '../core/staff-http';
 import { P, StaffSession } from '../core/session';
 import { fmtNum } from '../core/format';
+import { HOW_RESTAURANT, HOW_RESTAURANTS, HowItWorksComponent } from '../ui/how-it-works';
 
 /** StaffRestaurantDto (GET api/staff/restaurants, …/{id}): the fields the dashboard shows. */
 export interface StaffRestaurant {
@@ -92,10 +93,11 @@ export function isFeatured(r: StaffRestaurant, now = new Date()): boolean {
 @Component({
   selector: 'ts-restaurants',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule, ...KIT, ...LISTS],
+  imports: [CommonModule, RouterModule, TranslateModule, ...KIT, ...LISTS, HowItWorksComponent],
   template: `
     <div class="ts-screen">
       <ts-appbar [title]="'APP.restaurantsTitle' | translate" [subtitle]="'APP.restaurantsCount' | translate: { n: num(rows.length) }"></ts-appbar>
+      <ts-how-it-works key="restaurants" [steps]="how"></ts-how-it-works>
       <div class="ts-listbar">
         <ts-search [hint]="'APP.restaurantsSearch' | translate" (changed)="term = $event"></ts-search>
         <ts-segmented [items]="tabs()" [selected]="tab" (changed)="tab = $event"></ts-segmented>
@@ -143,6 +145,7 @@ export class RestaurantsComponent implements OnInit {
   num = fmtNum;
   state = restaurantState;
   featured = (r: StaffRestaurant) => isFeatured(r);
+  readonly how = HOW_RESTAURANTS;
 
   ngOnInit(): void {
     this.load();
@@ -194,10 +197,11 @@ export class RestaurantsComponent implements OnInit {
 @Component({
   selector: 'ts-restaurant',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule, ...KIT],
+  imports: [CommonModule, RouterModule, TranslateModule, ...KIT, HowItWorksComponent],
   template: `
     <div class="ts-screen ts-screen--narrow">
       <ts-appbar [title]="r?.name || ('APP.restaurantsTitle' | translate)"></ts-appbar>
+      <ts-how-it-works key="restaurant" [steps]="how"></ts-how-it-works>
       <ts-loading *ngIf="loading"></ts-loading>
       <ts-error *ngIf="error" [error]="error" (retry)="load()"></ts-error>
       <ng-container *ngIf="r && !loading">
@@ -294,6 +298,7 @@ export class RestaurantComponent implements OnInit {
   private readonly dialogs = inject(StaffDialogs);
   num = fmtNum;
   present = (x: unknown) => !!x;
+  readonly how = HOW_RESTAURANT;
 
   id = 0;
   r: StaffRestaurant | null = null;

@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { StaffHttp } from '../core/staff-http';
-import { ApiPage, ListResult, StaffQuery, asPage, queryJson } from '../core/query';
+import { ApiPage, FilterCondition, ListResult, StaffQuery, asPage, queryJson, withFilters } from '../core/query';
 
 /** Product rows of POST /api/staff/lists/{trips|outings|hajj} (StaffTripRowDto / StaffOutingRowDto / StaffHajjRowDto). */
 export interface ProductRow {
@@ -22,6 +22,16 @@ export interface ProductRow {
   soldToday?: number | null;
   capacity?: number | null;
   categoryName?: string | null;
+  /** Outings only: 0 outing, 1 cinema (OutingKind). */
+  kind?: number | null;
+}
+
+/**
+ * The hidden "kind" condition of the outings list (0 outing, 1 cinema). The backend accepts it but leaves it out of
+ * the filter schema, so the screen adds it to every query it sends (list, count, facets) and never shows it as a filter.
+ */
+export function kindFilters(kind: number | null | undefined): FilterCondition[] {
+  return kind == null ? [] : [{ field: 'kind', op: 'eq', values: [String(kind)] }];
 }
 
 export function rowPrice(p: ProductRow): number | null {
@@ -37,8 +47,9 @@ export function rowSold(p: ProductRow): number | null {
 export class ProductsApi {
   private readonly http = inject(StaffHttp);
 
-  list(listKey: string, q: StaffQuery): Observable<ListResult<ProductRow>> {
-    return this.http.post<any>(`/api/staff/lists/${listKey}`, queryJson(q)).pipe(map((d) => ({ page: asPage<ProductRow>(d) })));
+  /** fixed: conditions the screen always sends (the outings' hidden "kind"), see kindFilters. */
+  list(listKey: string, q: StaffQuery, fixed: FilterCondition[] = []): Observable<ListResult<ProductRow>> {
+    return this.http.post<any>(`/api/staff/lists/${listKey}`, queryJson(withFilters(q, fixed))).pipe(map((d) => ({ page: asPage<ProductRow>(d) })));
   }
 
   /** ExpirySummaryDto per type the caller may view. */
