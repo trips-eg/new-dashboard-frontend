@@ -3581,6 +3581,7 @@
   "app rating": "App rating",
   "invite friends": "Invite friends",
   "SUB": {
+    "egpSymbol": "EGP",
     "title": "Subscriptions & accounts",
     "new": "New subscription",
     "monthlyTotal": "Cost per month",
