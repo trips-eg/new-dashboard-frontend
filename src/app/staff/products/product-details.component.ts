@@ -7,11 +7,12 @@ import { catchError, of } from 'rxjs';
 import { KIT, StaffText } from '../ui/kit';
 import { SheetComponent, StaffDialogs } from '../ui/dialogs';
 import { ApiError, mediaUrl } from '../core/staff-http';
-import { ITEM_TYPES, ItemTypeInfo, itemTypeByKey } from '../core/enums';
+import { CINEMA_TYPE, ITEM_TYPES, ItemTypeInfo, OutingKind, itemTypeByKey } from '../core/enums';
 import { P, StaffSession } from '../core/session';
 import { fmtCompact, fmtNum, fmtPct, fmtShortDate, latinDigits, parseAmount } from '../core/format';
 import { ProductsApi } from './products-api';
 import { CommissionSheetComponent } from './commission-sheet.component';
+import { HOW_CINEMA, HowItWorksComponent } from '../ui/how-it-works';
 import { KpiTileComponent } from 'src/app/demo/pages/staff-analytics/staff-ui';
 
 interface Action {
@@ -25,7 +26,7 @@ interface Action {
 @Component({
   selector: 'ts-product-details',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, TranslateModule, ...KIT, SheetComponent, CommissionSheetComponent, KpiTileComponent],
+  imports: [CommonModule, FormsModule, RouterModule, TranslateModule, ...KIT, SheetComponent, CommissionSheetComponent, KpiTileComponent, HowItWorksComponent],
   template: `
     <div class="ts-screen">
       <ts-appbar [title]="d?.name || (type.label | translate)" [subtitle]="d ? (type.label | translate) : null">
@@ -33,6 +34,7 @@ interface Action {
           <i class="ti ti-edit"></i>{{ (type.value === 4 ? 'APP.editRooms' : 'APP.editData') | translate }}
         </button>
       </ts-appbar>
+      <ts-how-it-works *ngIf="cinema && !vendor" key="cinema" [steps]="howCinema"></ts-how-it-works>
       <ts-loading *ngIf="!d && !error"></ts-loading>
       <ts-error *ngIf="error" [error]="error" (retry)="load()"></ts-error>
       <div class="ts-two-cols" *ngIf="d">
@@ -96,7 +98,8 @@ interface Action {
 
           <ts-card *ngIf="d.tickets?.length" [title]="(type.value === 4 ? 'APP.rooms' : 'APP.tickets') | translate">
             <p class="ts-muted" *ngIf="ticketCommission && type.value === 1">{{ 'APP.tripTicketCommissionHint' | translate }}</p>
-            <div class="ts-row" *ngFor="let t of d.tickets" [class.is-link]="ticketCommission" (click)="ticketCommission && commission.show(ticketItemType, t.id)">
+            <p class="ts-muted" *ngIf="cinema">{{ 'APP.cinemaTicketPriceHint' | translate }}</p>
+            <div class="ts-row" *ngFor="let t of d.tickets" [class.is-link]="ticketCommission" (click)="ticketCommission && commission.show(ticketItemType, t.id, cinemaDefault)">
               <span class="ts-row__label">{{ t.ticketType }}</span>
               <span class="ts-wrap">
                 <ts-pill *ngIf="t.isActive === false" tone="cancelled">{{ 'APP.hidden' | translate }}</ts-pill>
@@ -160,7 +163,8 @@ interface Action {
     <!-- outing: pick the ticket whose commission to edit -->
     <ts-sheet [open]="sheet === 'tickets'" (openChange)="sheet = null" [title]="'APP.commissionPerTicket' | translate" [footer]="false">
       <p class="ts-muted">{{ 'APP.commissionPerTicketHint' | translate }}</p>
-      <button type="button" class="ts-picker-row" *ngFor="let t of d?.tickets ?? []" (click)="sheet = null; commission.show(5, t.id)">
+      <p class="ts-muted" *ngIf="cinema">{{ 'APP.cinemaCommissionHint' | translate }}</p>
+      <button type="button" class="ts-picker-row" *ngFor="let t of d?.tickets ?? []" (click)="sheet = null; commission.show(5, t.id, cinemaDefault)">
         <strong>{{ t.ticketType }}</strong><small class="ts-num">{{ t.price | ts }} {{ 'APP.egp' | translate }}</small>
       </button>
     </ts-sheet>
@@ -191,13 +195,24 @@ export class ProductDetailsComponent implements OnInit {
   form: any = {};
   points: any[] = [];
   seats: any[] = [];
+  readonly howCinema = HOW_CINEMA;
   num = fmtNum;
   compact = fmtCompact;
   pct = fmtPct;
   short = (v: unknown) => fmtShortDate(v as string);
 
+  /** An outing whose kind is 1 is a cinema (opened from «السينمات», or its record says so). */
+  get cinema(): boolean {
+    return this.listKey === 'outings' && (this.d?.kind ?? this.route.snapshot.data['kind']) === OutingKind.cinema;
+  }
+
   get type(): ItemTypeInfo {
-    return itemTypeByKey(this.listKey) ?? ITEM_TYPES[0];
+    return this.cinema ? CINEMA_TYPE : (itemTypeByKey(this.listKey) ?? ITEM_TYPES[0]);
+  }
+
+  /** A cinema ticket's price is only the app's booking fee, so a ticket without a commission yet starts at 100%. */
+  get cinemaDefault(): number | null {
+    return this.cinema ? 100 : null;
   }
 
   private get editPerm(): string {
@@ -260,7 +275,7 @@ export class ProductDetailsComponent implements OnInit {
 
   ngOnInit(): void {
     const p = this.route.snapshot.params;
-    this.listKey = p['type'];
+    this.listKey = this.route.snapshot.data['listKey'] ?? p['type'];
     this.id = +p['id'];
     this.review = this.route.snapshot.queryParams['review'] === '1';
     this.vendor = !!this.route.snapshot.data['vendor'] || this.session.isVendor;
@@ -335,7 +350,7 @@ export class ProductDetailsComponent implements OnInit {
         return;
       case 'edit': {
         const path = this.type.value === 1 ? '/form/trip' : this.type.value === 2 ? '/form/outing' : '/form/hajj';
-        this.router.navigate([path], { queryParams: { id: this.id } });
+        this.router.navigate([path], { queryParams: { id: this.id, ...(this.cinema ? { kind: OutingKind.cinema } : {}) } });
         return;
       }
     }

@@ -53,19 +53,30 @@ export class CommissionSheetComponent {
     { key: '3', label: this.text.tr('APP.committedPrice') }
   ];
 
-  show(itemType: number, itemId: number): void {
+  /** defaultPercent: what an item without a policy yet starts at (a cinema ticket: 100%, the whole fee is Trips'). */
+  show(itemType: number, itemId: number, defaultPercent: number | null = null): void {
     this.itemType = itemType;
     this.itemId = itemId;
     this.model = 1;
     this.value = this.net = '';
+    const fallback = () => {
+      this.model = 1;
+      this.value = defaultPercent == null ? '' : fmtNum(defaultPercent);
+    };
     this.api.commission(itemType, itemId).subscribe({
       next: (c) => {
-        this.model = c?.pricingModel ?? 1;
-        this.value = c?.tripsCommissionValue == null ? '' : fmtNum(c.tripsCommissionValue);
-        this.net = c?.companyNetPrice == null ? '' : fmtNum(c.companyNetPrice);
+        if (!c?.pricingModel && defaultPercent != null) fallback();
+        else {
+          this.model = c?.pricingModel ?? 1;
+          this.value = c?.tripsCommissionValue == null ? '' : fmtNum(c.tripsCommissionValue);
+          this.net = c?.companyNetPrice == null ? '' : fmtNum(c.companyNetPrice);
+        }
         this.open = true;
       },
-      error: () => (this.open = true)
+      error: () => {
+        fallback();
+        this.open = true;
+      }
     });
   }
 

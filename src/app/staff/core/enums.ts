@@ -28,6 +28,32 @@ export function itemTypeByKey(key: string): ItemTypeInfo | undefined {
   return ITEM_TYPES.find((t) => t.listKey === key);
 }
 
+/**
+ * OutingKind in C# (6 Dec 2026): a cinema is an outing record with Kind = 1, so it uses the whole outing engine
+ * (tickets, schedules, scan, booking). The customer pays only a booking fee per ticket in the app; the ticket itself
+ * is paid at the box office.
+ */
+export const OutingKind = {
+  outing: 0,
+  cinema: 1
+};
+
+/** The «السينمات» section: outings (StaffItemType 2, list "outings") filtered to Kind = 1. */
+export const CINEMA_TYPE: ItemTypeInfo = {
+  value: 2,
+  listKey: 'outings',
+  color: 'var(--ts-marketing)',
+  bg: 'var(--ts-marketing-bg)',
+  icon: 'ti ti-movie',
+  label: 'APP.moduleCinema',
+  plural: 'APP.cinemasTitle'
+};
+
+/** The look of an outing list or record of the given kind (a cinema, or the outings module). */
+export function outingTypeOf(kind: number | null | undefined): ItemTypeInfo {
+  return kind === OutingKind.cinema ? CINEMA_TYPE : itemType(2);
+}
+
 /** BookingStatus in C# (Pending 1 … InstaRefunded 10). */
 export const BookingStatus = {
   pending: 1,
