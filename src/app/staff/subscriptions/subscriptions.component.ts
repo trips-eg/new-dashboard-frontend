@@ -284,7 +284,7 @@ export class SubscriptionsComponent implements OnInit {
   }
 
   egp(v: number | null | undefined): string {
-    return v == null ? '—' : `${fmtNum(v)} ${this.text.tr('APP.egp')}`;
+    return v == null ? '—' : `${fmtNum(v)} ${this.text.tr('SUB.egpSymbol')}`;
   }
 
   money(v: number | null | undefined, currency: string): string {

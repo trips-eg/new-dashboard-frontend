@@ -26,11 +26,21 @@
       <!-- Preview grid with plus card -->
       <div *ngIf="previews.length > 0" class="preview-grid" [class.single-mode]="!multiple">
         <div *ngFor="let preview of previews; let i = index" class="preview-item">
-          <img
-            [src]="preview.file"
-            alt="Upload preview"
-            class="preview-image"
-          >
+          <!-- 6 Dec 2026: a commercial register sent from the apps may be a PDF; it opens in a new tab -->
+          <a
+            *ngIf="isPdf(preview.file); else picture"
+            [href]="preview.file"
+            target="_blank"
+            rel="noopener"
+            class="pdf-tile"
+          ><span class="pdf-icon">📄</span><span>PDF</span></a>
+          <ng-template #picture>
+            <img
+              [src]="preview.file"
+              alt="Upload preview"
+              class="preview-image"
+            >
+          </ng-template>
           <button
             class="delete-btn"
             (click)="removeFile(i)"

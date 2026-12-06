@@ -156,6 +156,11 @@ export class ImgUploaderComponent implements AfterViewInit {
     return this.maxFileSizeMB - this.totalSizeMB;
   }
 
+  /** A saved file that is a PDF (a commercial register sent from the apps, 6 Dec 2026), shown as a tile, not an image. */
+  isPdf(url: string | null | undefined): boolean {
+    return !!url && /\.pdf(\?|#|$)/i.test(url);
+  }
+
   private handleFiles(files: File[]) {
     this.errorMessage = null;
     const validFiles: File[] = [];
