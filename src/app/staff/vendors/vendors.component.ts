@@ -8,7 +8,7 @@ import { KIT, StaffText } from '../ui/kit';
 import { FilterDrawerComponent, LISTS } from '../ui/lists';
 import { SwitchRowComponent } from '../ui/controls';
 import { StaffDialogs } from '../ui/dialogs';
-import { StaffHttp } from '../core/staff-http';
+import { StaffHttp, mediaUrl } from '../core/staff-http';
 import { ListResult, PagedList, StaffQuery, asPage, queryJson } from '../core/query';
 import { P, StaffSession } from '../core/session';
 import { fmtCompact, fmtNum, parseAmount } from '../core/format';
@@ -16,6 +16,9 @@ import { FORM_KIT, toForm } from '../forms/form-kit';
 import { AccountRef, AccountSheetComponent, PasswordSheetComponent, splitName } from '../settings/account-sheets';
 import { KpiTileComponent } from 'src/app/demo/pages/staff-analytics/staff-ui';
 import { StaffAnalyticsService, presetRange } from 'src/app/demo/pages/staff-analytics/staff-analytics.service';
+import { ItemTypeInfo, itemType } from '../core/enums';
+import { ProductRow, ProductsApi } from '../products/products-api';
+import { ProductCardComponent } from '../products/product-lists.component';
 
 @Injectable({ providedIn: 'root' })
 export class VendorsApi {
@@ -36,6 +39,11 @@ export class VendorsApi {
   /** GET /api/Companies/BlockUnBlockCompany/?id= toggles the block. */
   toggleBlock(id: number): Observable<unknown> {
     return this.http.get('/api/Companies/BlockUnBlockCompany/', { id });
+  }
+
+  /** PUT /api/staff/vendors/{id}/active (Company.Edit, admin): Company.Status, the «شغال / موقوف» of the vendors list. Switched on, a partner that signed up by phone gets a temporary password by SMS and email. */
+  setCompanyActive(id: number, isActive: boolean): Observable<any> {
+    return this.http.put(`/api/staff/vendors/${id}/active`, { isActive });
   }
 
   users(companyId: number): Observable<any[]> {
@@ -72,7 +80,7 @@ export function savedPapers(docs: unknown): string[] {
   return Array.isArray(docs) ? docs.map((d) => (d && typeof d === 'object' ? (d as { url?: unknown }).url : null)).filter((u): u is string => typeof u === 'string' && !!u.trim()) : [];
 }
 
-function statusOf(v: any): { label: string; tone: 'danger' | 'cancelled' | 'ok' } {
+export function statusOf(v: any): { label: string; tone: 'danger' | 'cancelled' | 'ok' } {
   return v.status === 'blocked'
     ? { label: 'APP.blocked', tone: 'danger' }
     : v.status === 'inactive'
@@ -130,11 +138,19 @@ export class VendorsComponent implements OnDestroy {
   }
 }
 
+interface VendorProducts {
+  rows: ProductRow[];
+  total: number | null;
+  page: number;
+  loading: boolean;
+  failed: boolean;
+}
+
 /** a-vendor: the company, its numbers against the average, and its accounts. */
 @Component({
   selector: 'ts-vendor',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule, ...KIT, KpiTileComponent],
+  imports: [CommonModule, RouterModule, TranslateModule, ...KIT, KpiTileComponent, ProductCardComponent],
   template: `
     <div class="ts-screen ts-screen--narrow">
       <ts-appbar [title]="c?.name || ('APP.vendor' | translate)">
@@ -145,9 +161,10 @@ export class VendorsComponent implements OnDestroy {
       <ng-container *ngIf="c && !loading">
         <ts-card>
           <div class="ts-person">
-            <ts-avatar [name]="c.name" [size]="56" bg="var(--ts-selected)" fg="var(--ts-main-ink, var(--ts-navy))"></ts-avatar>
+            <a *ngIf="logo; else noLogo" [href]="logo" target="_blank" rel="noopener" class="ts-vendor-logo"><img [src]="logo" [alt]="'APP.vendorLogo' | translate" /></a>
+            <ng-template #noLogo><ts-avatar [name]="c.name" [size]="56" bg="var(--ts-selected)" fg="var(--ts-main-ink, var(--ts-navy))"></ts-avatar></ng-template>
             <h2 class="ts-person__name ts-grow">{{ c.name }}</h2>
-            <ts-pill [tone]="c.isBlocked ? 'danger' : 'ok'">{{ (c.isBlocked ? 'APP.blocked' : 'APP.active') | translate }}</ts-pill>
+            <ts-pill [tone]="state.tone">{{ state.label | translate }}</ts-pill>
           </div>
           <div style="margin-top: 8px">
             <ts-info *ngIf="c.email" [label]="'APP.email' | translate" [value]="c.email" [numeric]="false"></ts-info>
@@ -155,6 +172,49 @@ export class VendorsComponent implements OnDestroy {
             <ts-info [label]="'APP.commission' | translate" [value]="modules()" [numeric]="false"></ts-info>
             <ts-info [label]="'APP.customTrips' | translate" [value]="(c.isAcceptingCustomTrip ? 'APP.yes' : 'APP.no') | translate" [numeric]="false"></ts-info>
           </div>
+        </ts-card>
+        <ts-card [title]="'APP.vendorPapers' | translate" icon="ti ti-file-certificate">
+          <div class="ts-paper-group">
+            <div class="ts-paper-group__label">{{ 'APP.vendorLogo' | translate }}</div>
+            <div class="ts-paper-row" *ngIf="logo; else none">
+              <a [href]="logo" target="_blank" rel="noopener" class="ts-paper"><img [src]="logo" [alt]="'APP.vendorLogo' | translate" /></a>
+            </div>
+          </div>
+          <div class="ts-paper-group">
+            <div class="ts-paper-group__label">{{ 'APP.commercialRegister' | translate }}</div>
+            <div class="ts-paper-row" *ngIf="commercial.length; else none">
+              <a *ngFor="let u of commercial; let i = index" [href]="u" target="_blank" rel="noopener" class="ts-paper">
+                <img *ngIf="!isPdf(u); else pdf" [src]="u" [alt]="('APP.commercialRegister' | translate) + ' ' + (i + 1)" />
+              </a>
+            </div>
+          </div>
+          <div class="ts-paper-group" *ngIf="licence.length">
+            <div class="ts-paper-group__label">{{ 'APP.taxCardLicence' | translate }}</div>
+            <div class="ts-paper-row">
+              <a *ngFor="let u of licence; let i = index" [href]="u" target="_blank" rel="noopener" class="ts-paper">
+                <img *ngIf="!isPdf(u); else pdf" [src]="u" [alt]="('APP.taxCardLicence' | translate) + ' ' + (i + 1)" />
+              </a>
+            </div>
+          </div>
+          <ng-template #none><div class="ts-muted">{{ 'APP.notUploaded' | translate }}</div></ng-template>
+          <ng-template #pdf><span class="ts-paper__file"><i class="ti ti-file-type-pdf"></i>PDF</span></ng-template>
+        </ts-card>
+        <ts-card [title]="'APP.vendorProducts' | translate" icon="ti ti-package">
+          <div class="ts-segmented" role="tablist" *ngIf="shownTypes.length > 1">
+            <button type="button" role="tab" *ngFor="let t of shownTypes" [class.is-selected]="t.listKey === productTab" (click)="productTab = t.listKey">
+              {{ t.plural | translate }}<span class="ts-num" *ngIf="products[t.listKey]?.total != null"> ({{ num(products[t.listKey].total!) }})</span>
+            </button>
+          </div>
+          <ng-container *ngIf="products[productTab] as s">
+            <div class="ts-vendor-products">
+              <ts-product-card *ngFor="let p of s.rows" [p]="p" [listKey]="productTab"></ts-product-card>
+            </div>
+            <ts-loading *ngIf="s.loading"></ts-loading>
+            <div *ngIf="!s.loading && !s.rows.length" class="ts-muted">{{ 'APP.noProducts' | translate }}</div>
+            <button *ngIf="!s.loading && s.total != null && s.rows.length < s.total" type="button" class="btn btn-secondary ts-wide-btn" style="margin-top: 10px" (click)="loadProducts(productTab, s.page + 1)">
+              {{ 'APP.loadMore' | translate }}
+            </button>
+          </ng-container>
         </ts-card>
         <ng-container *ngIf="perf?.kpis as k">
           <div class="ts-kpi-grid ts-kpi-grid--3">
@@ -183,6 +243,9 @@ export class VendorsComponent implements OnDestroy {
           </ts-card>
         </ng-container>
         <a class="btn btn-secondary ts-wide-btn" [routerLink]="['/a/more/vendors', id, 'users']"><i class="ti ti-users"></i>{{ 'APP.vendorTeam' | translate }}</a>
+        <button *ngIf="canEdit && !c.isBlocked && c.isActive != null" type="button" class="btn ts-wide-btn" [class.btn-primary]="!c.isActive" [class.btn-outline-secondary]="c.isActive" [disabled]="switching" (click)="toggleActive()" style="margin-top: 10px">
+          <i class="ti" [class.ti-player-play]="!c.isActive" [class.ti-player-pause]="c.isActive"></i>{{ (c.isActive ? 'APP.deactivateVendor' : 'APP.activateVendor') | translate }}
+        </button>
         <button *ngIf="canEdit" type="button" class="btn ts-wide-btn" [class.btn-outline-danger]="!c.isBlocked" [class.btn-secondary]="c.isBlocked" (click)="toggleBlock()" style="margin-top: 10px">
           <i class="ti ti-ban"></i>{{ (c.isBlocked ? 'APP.unblock' : 'APP.block') | translate }}
         </button>
@@ -191,7 +254,21 @@ export class VendorsComponent implements OnDestroy {
         </button>
       </ng-container>
     </div>
-  `
+  `,
+  styles: [
+    `
+      .ts-vendor-logo { flex: none; width: 56px; height: 56px; border-radius: 14px; overflow: hidden; border: 1px solid var(--ts-line, #e5e7eb); background: #fff; display: block; }
+      .ts-vendor-logo img { width: 100%; height: 100%; object-fit: contain; display: block; }
+      .ts-paper-group + .ts-paper-group { margin-top: 12px; }
+      .ts-vendor-products { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px; margin-top: 10px; }
+      .ts-paper-group__label { font-weight: 600; margin-bottom: 6px; }
+      .ts-paper-row { display: flex; flex-wrap: wrap; gap: 8px; }
+      .ts-paper { width: 96px; height: 96px; border-radius: 10px; overflow: hidden; border: 1px solid var(--ts-line, #e5e7eb); background: #fff; display: flex; align-items: center; justify-content: center; }
+      .ts-paper img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .ts-paper__file { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; }
+      .ts-paper__file i { font-size: 28px; }
+    `
+  ]
 })
 export class VendorComponent implements OnInit {
   private readonly api = inject(VendorsApi);
@@ -201,17 +278,44 @@ export class VendorComponent implements OnInit {
   private readonly session = inject(StaffSession);
   private readonly text = inject(StaffText);
   private readonly dialogs = inject(StaffDialogs);
+  private readonly productsApi = inject(ProductsApi);
   num = fmtNum;
   compact = fmtCompact;
+
+  /** The vendor's trips, outings and Umrah packages: the products lists filtered by vendorId (admins only). */
+  readonly productTypes: ItemTypeInfo[] = [itemType(1), itemType(2), itemType(4)];
+  products: Record<string, VendorProducts> = {};
+  productTab = 'trips';
+  private static readonly productsPage = 20;
+
+  /** The modules the caller can list; once counted, the ones that have products (or the first one when none has). */
+  get shownTypes(): ItemTypeInfo[] {
+    const open = this.productTypes.filter((t) => !this.products[t.listKey]?.failed);
+    const some = open.filter((t) => (this.products[t.listKey]?.total ?? 1) > 0);
+    return some.length ? some : open.slice(0, 1);
+  }
 
   id = 0;
   c: any = null;
   perf: any = null;
   loading = false;
   error: unknown = null;
+  switching = false;
+  logo: string | null = null;
+  commercial: string[] = [];
+  licence: string[] = [];
 
   get canEdit(): boolean {
     return this.session.can(P.companyEdit);
+  }
+
+  /** The same «محظور / موقوف / شغال» as the vendors list: IsBlocked first, then Company.Status (IsActive). */
+  get state(): { label: string; tone: 'danger' | 'cancelled' | 'ok' } {
+    return statusOf({ status: this.c?.isBlocked ? 'blocked' : this.c?.isActive === false ? 'inactive' : 'active' });
+  }
+
+  isPdf(u: string): boolean {
+    return /\.pdf($|\?)/i.test(u);
   }
 
   get canDelete(): boolean {
@@ -221,6 +325,39 @@ export class VendorComponent implements OnInit {
   ngOnInit(): void {
     this.id = +this.route.snapshot.paramMap.get('id')!;
     this.load();
+    this.productTypes.forEach((t) => this.loadProducts(t.listKey, 1));
+  }
+
+  loadProducts(listKey: string, page: number): void {
+    const prev = this.products[listKey];
+    const state: VendorProducts = (this.products[listKey] = { rows: page > 1 && prev ? prev.rows : [], total: prev?.total ?? null, page, loading: true, failed: false });
+    this.productsApi
+      .list(listKey, {
+        preset: 'all',
+        filters: [{ field: 'vendorId', op: 'eq', values: [String(this.id)] }],
+        sort: [],
+        pageIndex: page,
+        pageSize: VendorComponent.productsPage
+      })
+      .subscribe({
+        next: (r) => {
+          state.rows = [...state.rows, ...r.page.data];
+          state.total = r.page.itemsCount;
+          state.loading = false;
+          this.pickTab();
+        },
+        error: () => {
+          state.loading = false;
+          state.failed = page === 1;
+          this.pickTab();
+        }
+      });
+  }
+
+  /** Stays on the tab in view while it has products; else the first module that has some. */
+  private pickTab(): void {
+    const shown = this.shownTypes;
+    if (!shown.some((t) => t.listKey === this.productTab) && shown.length) this.productTab = shown[0].listKey;
   }
 
   /** DELETE /api/Company/DeleteCompany/?id= marks the company deleted; its products and users are left as they are. */
@@ -251,6 +388,9 @@ export class VendorComponent implements OnInit {
       next: (r) => {
         this.c = r.c;
         this.perf = r.perf;
+        this.logo = mediaUrl(r.c?.logoUrl);
+        this.commercial = savedPapers(r.c?.commercialDocuments).map((u) => mediaUrl(u)!);
+        this.licence = savedPapers(r.c?.licenceDocuments).map((u) => mediaUrl(u)!);
         this.loading = false;
       },
       error: (e) => {
@@ -281,6 +421,30 @@ export class VendorComponent implements OnInit {
     });
     if (!ok) return;
     this.api.toggleBlock(this.id).subscribe({ next: () => this.load(), error: (e) => this.text.showError(e) });
+  }
+
+  /** Switches Company.Status. Switched on, a partner that signed up by phone gets a temporary password (SMS + email). */
+  async toggleActive(): Promise<void> {
+    const on = !this.c.isActive;
+    const ok = await this.dialogs.confirm({
+      title: this.text.tr(on ? 'APP.activateVendor' : 'APP.deactivateVendor'),
+      message: this.text.tr(on ? 'APP.activateVendorQ' : 'APP.deactivateVendorQ'),
+      confirm: this.text.tr('APP.yes'),
+      danger: !on
+    });
+    if (!ok) return;
+    this.switching = true;
+    this.api.setCompanyActive(this.id, on).subscribe({
+      next: (r) => {
+        this.switching = false;
+        this.text.showDone(this.text.tr(r?.credentialsSent ? 'APP.vendorCredentialsSent' : on ? 'APP.vendorActivated' : 'APP.vendorDeactivated'));
+        this.load();
+      },
+      error: (e) => {
+        this.switching = false;
+        this.text.showError(e);
+      }
+    });
   }
 }
 
