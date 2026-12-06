@@ -4,6 +4,7 @@ import { ActivatedRoute, RouterModule } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { Observable, map } from 'rxjs';
 import { KIT, StaffText } from '../ui/kit';
+import { LISTS } from '../ui/lists';
 import { StaffDialogs } from '../ui/dialogs';
 import { StaffHttp, mediaUrl } from '../core/staff-http';
 import { P, StaffSession } from '../core/session';
@@ -91,7 +92,7 @@ export function isFeatured(r: StaffRestaurant, now = new Date()): boolean {
 @Component({
   selector: 'ts-restaurants',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule, ...KIT],
+  imports: [CommonModule, RouterModule, TranslateModule, ...KIT, ...LISTS],
   template: `
     <div class="ts-screen">
       <ts-appbar [title]="'APP.restaurantsTitle' | translate" [subtitle]="'APP.restaurantsCount' | translate: { n: num(rows.length) }"></ts-appbar>
