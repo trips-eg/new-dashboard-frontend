@@ -27,6 +27,7 @@ export interface Market {
 export class MarketService {
   private readonly http = inject(HttpClient);
   private readonly config = inject(ConfigureService);
+  private readonly translate = inject(TranslateService);
 
   readonly current = signal<MarketCode>(storedMarket());
   /** The markets this user can switch between: both for an admin, its own for a vendor. */
@@ -53,6 +54,9 @@ export class MarketService {
           if (data.current && data.current !== this.current()) {
             storeMarket(data.current);
             this.current.set(data.current);
+            // the texts were loaded for the stored market: load them again in this market's currency
+            const lang = this.translate.currentLang;
+            if (lang) this.translate.reloadLang(lang).subscribe((translations) => this.translate.onTranslationChange.emit({ lang, translations }));
           }
         },
         error: () => (this.loaded = false)

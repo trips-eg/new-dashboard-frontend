@@ -20,6 +20,8 @@ export const STAFF_ROUTES: Routes = [
   { path: 'a/products/expiring', loadComponent: () => import('./products/product-lists.component').then((c) => c.ExpiringComponent) },
   { path: 'a/products/hotels', loadComponent: () => import('./products/product-lists.component').then((c) => c.HotelsComponent) },
   { path: 'a/products/hotels/:id', loadComponent: () => import('./products/product-lists.component').then((c) => c.HotelDetailsComponent) },
+  { path: 'a/products/restaurants', loadComponent: () => import('./restaurants/restaurants.component').then((c) => c.RestaurantsComponent) },
+  { path: 'a/products/restaurants/:id', loadComponent: () => import('./restaurants/restaurants.component').then((c) => c.RestaurantComponent) },
   { path: 'a/products/:type', loadComponent: () => import('./products/product-lists.component').then((c) => c.ProductListComponent) },
   { path: 'a/products/:type/:id', loadComponent: () => import('./products/product-details.component').then((c) => c.ProductDetailsComponent) },
   { path: 'hotel/:id', loadComponent: () => import('./products/product-lists.component').then((c) => c.HotelDetailsComponent) },
