@@ -335,8 +335,13 @@ $x-peach: #ffefe2;
   margin-bottom: 12px;
 }
 
+.ts-lux .ts-rq-tiles--5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
 @media (max-width: 767px) {
-  .ts-lux .ts-rq-tiles {
+  .ts-lux .ts-rq-tiles,
+  .ts-lux .ts-rq-tiles--5 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
   }
@@ -351,6 +356,17 @@ $x-peach: #ffefe2;
   border-radius: 22px;
   background: #fff;
   box-shadow: 0 6px 18px rgb(34 34 42 / 6%);
+}
+
+button.ts-rq-tile {
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.ts-lux .ts-rq-tile--expired .ts-rq-tile__icon {
+  background: var(--ts-danger-soft);
+  color: var(--ts-danger-ink);
 }
 
 .ts-lux .ts-rq-tile > span:last-child {

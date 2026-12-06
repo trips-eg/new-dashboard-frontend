@@ -167,10 +167,12 @@ export class OfferSheetComponent {
         </button>
       </ts-appbar>
       <!-- The four numbers as tiles with an icon in a soft circle (28 Nov 2026, as in TRIPS Staff) -->
-      <div class="ts-rq-tiles" *ngIf="summary">
+      <!-- 6 Dec 2026, the owner: requests whose offer window ended without an offer are their own tile (and tab), not «من غير عروض» -->
+      <div class="ts-rq-tiles" [class.ts-rq-tiles--5]="summary.expiredWithoutOffers != null" *ngIf="summary">
         <div class="ts-rq-tile"><span class="ts-rq-tile__icon"><i class="ti ti-inbox"></i></span><span><strong class="ts-num">{{ summary.totalRequests | ts }}</strong><small>{{ 'APP.allRequests' | translate }}</small></span></div>
         <div class="ts-rq-tile ts-rq-tile--ok"><span class="ts-rq-tile__icon"><i class="ti ti-mail-check"></i></span><span><strong class="ts-num">{{ summary.answeredRequests | ts }}</strong><small>{{ 'APP.answered' | translate }}</small></span></div>
-        <div class="ts-rq-tile ts-rq-tile--wait"><span class="ts-rq-tile__icon"><i class="ti ti-hourglass-empty"></i></span><span><strong class="ts-num">{{ summary.unansweredRequests | ts }}</strong><small>{{ 'APP.unanswered' | translate }}</small></span></div>
+        <button type="button" class="ts-rq-tile ts-rq-tile--wait" (click)="list.setPreset('needsOffers')"><span class="ts-rq-tile__icon"><i class="ti ti-hourglass-empty"></i></span><span><strong class="ts-num">{{ summary.unansweredRequests | ts }}</strong><small>{{ 'APP.unanswered' | translate }}</small></span></button>
+        <button *ngIf="summary.expiredWithoutOffers != null" type="button" class="ts-rq-tile ts-rq-tile--expired" (click)="list.setPreset('expired')"><span class="ts-rq-tile__icon"><i class="ti ti-clock-off"></i></span><span><strong class="ts-num">{{ summary.expiredWithoutOffers | ts }}</strong><small>{{ 'APP.expiredWithoutOffers' | translate }}</small></span></button>
         <div class="ts-rq-tile ts-rq-tile--off"><span class="ts-rq-tile__icon"><i class="ti ti-ban"></i></span><span><strong class="ts-num">{{ summary.unavailableRequests | ts }}</strong><small>{{ 'APP.requestUnavailable' | translate }}</small></span></div>
       </div>
       <div class="ts-listbar">

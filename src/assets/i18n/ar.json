@@ -2833,6 +2833,7 @@
     "allRequests": "كل الطلبات",
     "answered": "عليها عروض",
     "unanswered": "من غير عروض",
+    "expiredWithoutOffers": "وقتها خلص من غير عروض",
     "editData": "تعديل البيانات",
     "searchProductOrVendor": "دوّر باسم المنتج أو المورد",
     "allModels": "كل الأنواع",
