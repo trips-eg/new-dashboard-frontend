@@ -68,7 +68,12 @@ export const P = {
   // the services Trips pays for (19 Nov 2026)
   subscriptionsView: 'Permissions.Subscriptions.View',
   subscriptionsEdit: 'Permissions.Subscriptions.Edit',
-  supportChatReply: 'Permissions.SupportChat.Reply'
+  supportChatReply: 'Permissions.SupportChat.Reply',
+  // Trips Together (1 Dec 2026): View the numbers, groups, reports and audit; Moderate opens a group and acts on it;
+  // Settings is the on/off switch and the limits
+  togetherView: 'Permissions.Together.View',
+  togetherModerate: 'Permissions.Together.Moderate',
+  togetherSettings: 'Permissions.Together.Settings'
 } as const;
 
 /**

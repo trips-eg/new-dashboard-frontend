@@ -107,10 +107,16 @@ export class CustomersApi {
             <ts-avatar [name]="c.name"></ts-avatar>
             <span class="ts-card-row__main">
               <span class="ts-card-title">{{ c.name }}</span>
-              <span class="ts-muted ts-num">{{ c.phone || c.email || '—' }}</span>
-              <ts-pill *ngIf="c.isActive != null" [tone]="c.isActive ? 'ok' : 'neutral'" style="margin-top: 4px">
-                {{ (c.isActive ? 'APP.active' : 'APP.inactive') | translate }}
-              </ts-pill>
+              <span class="ts-muted ts-num" [attr.dir]="c.phone ? 'ltr' : null" style="text-align: start">{{ c.phone || c.email || '—' }}</span>
+              <span style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px">
+                <ts-pill *ngIf="c.isActive != null" [tone]="c.isActive ? 'ok' : 'neutral'">
+                  {{ (c.isActive ? 'APP.active' : 'APP.inactive') | translate }}
+                </ts-pill>
+                <!-- a number saved without a code (outside Egypt, 6 Dec 2026) -->
+                <ts-pill *ngIf="c.phone && c.phoneConfirmed === false" tone="pending" [attr.title]="'APP.phoneUnverifiedNote' | translate">
+                  {{ 'APP.phoneUnverified' | translate }}
+                </ts-pill>
+              </span>
             </span>
             <span class="ts-end-col">
               <small class="ts-muted">{{ 'APP.bookingsN' | translate: { n: num(c.bookingsCount ?? 0) } }}</small>

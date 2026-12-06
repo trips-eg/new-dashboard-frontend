@@ -32,6 +32,18 @@ export interface MarketLaunch {
   launchCredit: number;
   inviteCredit: number;
   egpPerUnit: number;
+  /** The rate follows the market by itself (6 Dec 2026): the market's rate plus the margin, a few times a day. */
+  autoRate?: boolean;
+  rateMarginPercent?: number;
+  /** The market's rate as last read, and when. */
+  marketRate?: number | null;
+  marketRateAt?: string | null;
+  /** A move of more than 10% the job read: waits for an admin. */
+  pendingEgpPerUnit?: number | null;
+  egpPerUnitUpdatedAt?: string | null;
+  egpPerUnitByAuto?: boolean;
+  /** This save couldn't read the market's rate (the rate in use stays). */
+  rateReadFailed?: boolean;
   currency: string;
   interested: number;
   notified: number;
@@ -42,7 +54,40 @@ export interface MarketLaunch {
   byDistrict: LaunchBar[];
 }
 
-export type LaunchSettings = Partial<Pick<MarketLaunch, 'isOpen' | 'minLivePlaces' | 'launchCredit' | 'inviteCredit' | 'egpPerUnit'>>;
+/** A customer who asked «بلّغني» (GET api/staff/markets/{code}/interested, 6 Dec 2026). */
+export interface LaunchInterested {
+  userId: number;
+  name: string;
+  phone: string | null;
+  /** False: saved without an SMS code (numbers outside Egypt), so maybe not theirs. */
+  phoneConfirmed: boolean;
+  email: string | null;
+  interests: string[];
+  district: string | null;
+  promisedCredit: number;
+  createdAt: string;
+  notifiedAt: string | null;
+  creditGrantedAt: string | null;
+  deleted: boolean;
+}
+
+/** The rows as a CSV that Excel opens in Arabic (a BOM, quoted cells). */
+export function interestedCsv(rows: LaunchInterested[], head: string[]): string {
+  const cell = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const lines = rows.map((r) =>
+    [r.name, r.phone ? `\u200E${r.phone}` : '', r.email ?? '', r.interests.join('، '), r.district ?? '', r.createdAt.slice(0, 10), r.notifiedAt ? r.notifiedAt.slice(0, 10) : '']
+      .map(cell)
+      .join(',')
+  );
+  return '\uFEFF' + [head.map(cell).join(','), ...lines].join('\r\n');
+}
+
+export type LaunchSettings = Partial<
+  Pick<MarketLaunch, 'isOpen' | 'minLivePlaces' | 'launchCredit' | 'inviteCredit' | 'egpPerUnit' | 'autoRate' | 'rateMarginPercent'>
+> & { acceptPendingRate?: boolean };
+
+/** The margin on top of the market's rate: 0–20% (the server keeps it there too). */
+export const MAX_RATE_MARGIN = 20;
 
 export type PartnerStep = 'waiting_activation' | 'no_products' | 'waiting_approval' | 'live';
 export type PartnersTab = 'joining' | 'joined';
@@ -73,6 +118,9 @@ export class MarketLaunchApi {
   partners(code: MarketCode, state: PartnersTab): Observable<LaunchPartner[]> {
     return this.http.get<LaunchPartner[]>(`/api/staff/markets/${code}/partners`, { state });
   }
+  interested(code: MarketCode): Observable<LaunchInterested[]> {
+    return this.http.get<LaunchInterested[]>(`/api/staff/markets/${code}/interested`);
+  }
 }
 
 /** The editable numbers, as the inputs hold them. */
@@ -81,9 +129,10 @@ interface LaunchForm {
   inviteCredit: number | null;
   egpPerUnit: number | null;
   minLivePlaces: number | null;
+  rateMarginPercent: number | null;
 }
 
-const FORM_KEYS: (keyof LaunchForm)[] = ['launchCredit', 'inviteCredit', 'egpPerUnit', 'minLivePlaces'];
+const FORM_KEYS: (keyof LaunchForm)[] = ['launchCredit', 'inviteCredit', 'egpPerUnit', 'minLivePlaces', 'rateMarginPercent'];
 
 /** wa.me digits of a phone: +966 55 123 4567, 00966..., or a Saudi local 05xxxxxxxx; null when there are none. */
 export function waDigits(phone: string | null | undefined): string | null {
@@ -176,11 +225,73 @@ export function waDigits(phone: string | null | undefined): string | null {
               <input type="number" class="form-control" name="inviteCredit" min="0" step="any" inputmode="decimal" [(ngModel)]="f.inviteCredit" [disabled]="!canEdit" />
               <span class="ts-launch-stat__hint">{{ 'LAUNCH.inviteCreditHint' | translate }}</span>
             </label>
-            <label class="ts-launch-stat ts-launch-input">
-              <span class="ts-launch-stat__label is-blue">{{ 'LAUNCH.egpPerUnit' | translate }}</span>
-              <input type="number" class="form-control" name="egpPerUnit" min="0" step="any" inputmode="decimal" [(ngModel)]="f.egpPerUnit" [disabled]="!canEdit" />
+            <!-- the riyal's rate: typed, or following the market by itself (6 Dec 2026) -->
+            <div class="ts-launch-stat ts-launch-input ts-launch-rate">
+              <label class="ts-launch-stat__label is-blue" for="ts-launch-egp">{{ 'LAUNCH.egpPerUnit' | translate }}</label>
+              <input
+                id="ts-launch-egp"
+                type="number"
+                class="form-control"
+                name="egpPerUnit"
+                min="0"
+                step="any"
+                inputmode="decimal"
+                [(ngModel)]="f.egpPerUnit"
+                [disabled]="!canEdit || !!x.autoRate"
+              />
               <span class="ts-launch-stat__hint">{{ 'LAUNCH.egpPerUnitHint' | translate }}</span>
-            </label>
+              <label class="ts-launch-rate__switch">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  class="form-check-input"
+                  [checked]="!!x.autoRate"
+                  [disabled]="!canEdit || busy"
+                  (change)="setAutoRate($any($event.target))"
+                />
+                <span>
+                  <b>{{ 'LAUNCH.autoRate' | translate }}</b>
+                  <small>{{ 'LAUNCH.autoRateHint' | translate }}</small>
+                </span>
+              </label>
+              <ng-container *ngIf="x.autoRate">
+                <label class="ts-launch-rate__margin">
+                  <span>{{ 'LAUNCH.rateMargin' | translate }}</span>
+                  <span class="ts-launch-rate__pct">
+                    <input
+                      type="number"
+                      class="form-control"
+                      name="rateMarginPercent"
+                      min="0"
+                      [attr.max]="maxMargin"
+                      step="any"
+                      inputmode="decimal"
+                      [(ngModel)]="f.rateMarginPercent"
+                      [disabled]="!canEdit"
+                    />
+                    <span aria-hidden="true">%</span>
+                  </span>
+                </label>
+                <span class="ts-launch-stat__hint">{{ 'LAUNCH.rateMarginHint' | translate }}</span>
+                <span class="ts-launch-rate__line" *ngIf="x.marketRate && x.marketRateAt">
+                  <i class="ti ti-world" aria-hidden="true"></i>
+                  {{ 'LAUNCH.rateMarket' | translate: { rate: rate(x.marketRate), date: dateTime(x.marketRateAt) } }}
+                </span>
+                <span class="ts-launch-rate__line is-warn" *ngIf="!x.marketRateAt">
+                  <i class="ti ti-alert-triangle" aria-hidden="true"></i>{{ 'LAUNCH.rateNotRead' | translate }}
+                </span>
+              </ng-container>
+              <span class="ts-launch-rate__line" *ngIf="x.egpPerUnitUpdatedAt">
+                <i class="ti ti-clock" aria-hidden="true"></i>
+                {{ (x.egpPerUnitByAuto ? 'LAUNCH.rateUpdatedAuto' : 'LAUNCH.rateUpdatedByAdmin') | translate: { date: dateTime(x.egpPerUnitUpdatedAt) } }}
+              </span>
+              <div class="ts-launch-rate__pending" *ngIf="x.pendingEgpPerUnit" role="status">
+                <span>{{ 'LAUNCH.ratePending' | translate: { rate: rate(x.pendingEgpPerUnit), now: rate(x.egpPerUnit) } }}</span>
+                <button type="button" class="btn btn-sm btn-primary" *ngIf="canEdit" [disabled]="busy" (click)="acceptPendingRate()">
+                  <i class="ti ti-check" aria-hidden="true"></i>{{ 'LAUNCH.rateAccept' | translate: { rate: rate(x.pendingEgpPerUnit) } }}
+                </button>
+              </div>
+            </div>
             <label class="ts-launch-stat ts-launch-input">
               <span class="ts-launch-stat__label is-purple">{{ 'LAUNCH.minLivePlaces' | translate }}</span>
               <input type="number" class="form-control" name="minLivePlaces" min="0" step="1" inputmode="numeric" [(ngModel)]="f.minLivePlaces" [disabled]="!canEdit" />
@@ -214,6 +325,75 @@ export function waDigits(phone: string | null | undefined): string | null {
               <span class="ts-launch-tip">{{ 'LAUNCH.tip' | translate }}</span>
             </section>
           </div>
+
+          <!-- who asked «بلّغني»: the customers themselves (6 Dec 2026) -->
+          <section class="ts-launch-card" *ngIf="canSeeCustomers">
+            <div class="ts-launch-partners__head">
+              <span class="ts-launch-partners__title">
+                <h2>{{ 'LAUNCH.askedTitle' | translate }} <span class="ts-launch-tabs__count">{{ num(x.interested) }}</span></h2>
+                <span class="ts-muted">{{ 'LAUNCH.askedNote' | translate }}</span>
+              </span>
+              <span class="ts-launch-asked__tools">
+                <input
+                  type="search"
+                  class="form-control"
+                  name="askedSearch"
+                  [placeholder]="'LAUNCH.askedSearch' | translate"
+                  [attr.aria-label]="'LAUNCH.askedSearch' | translate"
+                  [(ngModel)]="askedQ"
+                />
+                <button type="button" class="ts-launch-action" [disabled]="!askedRows().length" (click)="exportAsked()">
+                  <i class="ti ti-file-spreadsheet" aria-hidden="true"></i>{{ 'LAUNCH.askedExport' | translate }}
+                </button>
+              </span>
+            </div>
+            <ts-loading *ngIf="!asked && !askedError"></ts-loading>
+            <ts-error *ngIf="askedError" [error]="askedError" (retry)="loadAsked()"></ts-error>
+            <ts-empty *ngIf="asked && !askedRows().length" icon="ti ti-bell" [message]="'LAUNCH.noSignups' | translate"></ts-empty>
+            <div class="ts-launch-table" *ngIf="askedRows().length">
+              <div class="ts-launch-row is-head" aria-hidden="true">
+                <span>{{ 'LAUNCH.colCustomer' | translate }}</span>
+                <span>{{ 'LAUNCH.colInterests' | translate }}</span>
+                <span>{{ 'LAUNCH.colDistrict' | translate }}</span>
+                <span>{{ 'LAUNCH.colAsked' | translate }}</span>
+                <span></span>
+              </div>
+              <div class="ts-launch-row" *ngFor="let c of askedRows()">
+                <span class="ts-launch-place">
+                  <span class="ts-launch-logo is-letter" aria-hidden="true">{{ letterOf(c.name) }}</span>
+                  <span class="ts-launch-place__text">
+                    <b>{{ c.name || '—' }}</b>
+                    <span dir="ltr" class="ts-launch-phone" *ngIf="c.phone">{{ c.phone }}</span>
+                    <span class="ts-launch-tags" *ngIf="(c.phone && !c.phoneConfirmed) || c.deleted">
+                      <ts-pill *ngIf="c.phone && !c.phoneConfirmed" tone="pending" [title]="'APP.phoneUnverifiedNote' | translate">{{ 'APP.phoneUnverified' | translate }}</ts-pill>
+                      <ts-pill *ngIf="c.deleted" tone="cancelled">{{ 'LAUNCH.askedDeleted' | translate }}</ts-pill>
+                    </span>
+                  </span>
+                </span>
+                <span class="ts-launch-cell" [attr.data-label]="'LAUNCH.colInterests' | translate">{{ c.interests.join('، ') || '—' }}</span>
+                <span class="ts-launch-cell" [attr.data-label]="'LAUNCH.colDistrict' | translate">{{ c.district || ('LAUNCH.noDistrict' | translate) }}</span>
+                <span class="ts-launch-cell ts-launch-step" [attr.data-label]="'LAUNCH.colAsked' | translate">
+                  <span class="ts-muted">{{ date(c.createdAt) }}</span>
+                  <span class="ts-launch-pill is-ok" *ngIf="c.notifiedAt">{{ 'LAUNCH.askedNotified' | translate }}</span>
+                </span>
+                <span class="ts-launch-actions">
+                  <a
+                    *ngIf="wa(c.phone) as n"
+                    class="ts-launch-action is-wa"
+                    [href]="'https://wa.me/' + n"
+                    target="_blank"
+                    rel="noopener"
+                    [attr.aria-label]="('LAUNCH.whatsapp' | translate) + ' — ' + c.name"
+                  >
+                    <i class="ti ti-brand-whatsapp" aria-hidden="true"></i>{{ 'LAUNCH.whatsapp' | translate }}
+                  </a>
+                  <a class="ts-launch-action" [routerLink]="['/a/more/customers', c.userId]" [attr.aria-label]="('LAUNCH.openCustomer' | translate) + ' — ' + c.name">
+                    <i class="ti ti-eye" aria-hidden="true"></i>{{ 'LAUNCH.openCustomer' | translate }}
+                  </a>
+                </span>
+              </div>
+            </div>
+          </section>
 
           <!-- the places joining as partners -->
           <section class="ts-launch-card">
@@ -443,6 +623,76 @@ export function waDigits(phone: string | null | undefined): string | null {
         font-size: 18px;
         font-weight: 800;
       }
+      .ts-launch-input input[type='checkbox'] {
+        height: auto;
+      }
+      .ts-launch-rate__switch {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        margin: 4px 0 0;
+        padding-top: 10px;
+        border-top: 1px solid var(--ts-line);
+        cursor: pointer;
+      }
+      .ts-launch-rate__switch .form-check-input {
+        flex: none;
+        width: 2.6em;
+        height: 1.4em;
+        margin: 0;
+      }
+      .ts-launch-rate__switch b {
+        display: block;
+        font-size: 14px;
+      }
+      .ts-launch-rate__switch small {
+        color: var(--ts-ink-muted);
+        font-size: 12px;
+        line-height: 1.5;
+      }
+      .ts-launch-rate__margin {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin: 0;
+        font-size: 13px;
+        font-weight: 700;
+      }
+      .ts-launch-rate__pct {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .ts-launch-input .ts-launch-rate__pct input {
+        width: 90px;
+        height: 38px;
+        font-size: 16px;
+      }
+      .ts-launch-rate__line {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--ts-ink-muted);
+        font-size: 12px;
+      }
+      .ts-launch-rate__line.is-warn {
+        color: var(--ts-pend-ink);
+      }
+      .ts-launch-rate__pending {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 10px 12px;
+        border-radius: 14px;
+        background: var(--ts-pend-bg, #fff4dc);
+        color: var(--ts-pend-ink);
+        font-size: 13px;
+        font-weight: 700;
+      }
+      .ts-launch-rate__pending .btn {
+        align-self: flex-start;
+      }
       .ts-launch-progress {
         display: block;
         height: 8px;
@@ -587,6 +837,25 @@ export function waDigits(phone: string | null | undefined): string | null {
         padding: 12px;
         border-bottom: 1px solid var(--ts-line-table, var(--ts-line));
         font-size: 14px;
+      }
+      .ts-launch-asked__tools {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+      .ts-launch-asked__tools input {
+        width: 220px;
+        max-width: 100%;
+      }
+      .ts-launch-asked__tools .ts-launch-action {
+        border: 0;
+      }
+      .ts-launch-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin-top: 2px;
       }
       .ts-launch-row.is-head {
         padding-top: 0;
@@ -761,11 +1030,16 @@ export class MarketLaunchComponent implements OnInit {
   readonly code: MarketCode = this.market.current();
   d: MarketLaunch | null = null;
   error: unknown = null;
-  f: LaunchForm = { launchCredit: null, inviteCredit: null, egpPerUnit: null, minLivePlaces: null };
+  f: LaunchForm = { launchCredit: null, inviteCredit: null, egpPerUnit: null, minLivePlaces: null, rateMarginPercent: null };
+  readonly maxMargin = MAX_RATE_MARGIN;
   busy = false;
   tab: PartnersTab = 'joining';
   partners: Partial<Record<PartnersTab, LaunchPartner[]>> = {};
   partnersError: unknown = null;
+  /** Who asked «بلّغني», and the search over them. */
+  asked: LaunchInterested[] | null = null;
+  askedError: unknown = null;
+  askedQ = '';
   num = fmtNum;
 
   get isSA(): boolean {
@@ -777,6 +1051,11 @@ export class MarketLaunchComponent implements OnInit {
     return this.session.can(P.financialEdit);
   }
 
+  /** The «بلّغني» customers carry phones and emails: Permissions.Customers.View (the server checks it too). */
+  get canSeeCustomers(): boolean {
+    return this.session.can(P.customersView);
+  }
+
   /** The "go" arrow points the way the text reads. */
   get dirArrow(): string {
     return this.text.arabic ? 'ti ti-arrow-left' : 'ti ti-arrow-right';
@@ -786,6 +1065,42 @@ export class MarketLaunchComponent implements OnInit {
     if (!this.isSA) return;
     this.load();
     this.loadPartners(this.tab);
+    if (this.canSeeCustomers) this.loadAsked();
+  }
+
+  loadAsked(): void {
+    this.askedError = null;
+    this.api.interested(this.code).subscribe({ next: (rows) => (this.asked = rows ?? []), error: (e) => (this.askedError = e) });
+  }
+
+  /** The rows the search keeps: name, phone, email, interest or district. */
+  askedRows(): LaunchInterested[] {
+    const q = this.askedQ.trim().toLowerCase();
+    const rows = this.asked ?? [];
+    if (!q) return rows;
+    const digits = q.replace(/\D/g, '');
+    return rows.filter(
+      (r) =>
+        r.name.toLowerCase().includes(q) ||
+        (r.email ?? '').toLowerCase().includes(q) ||
+        (digits.length >= 3 && (r.phone ?? '').replace(/\D/g, '').includes(digits)) ||
+        r.interests.some((i) => i.toLowerCase().includes(q)) ||
+        (r.district ?? '').toLowerCase().includes(q)
+    );
+  }
+
+  /** The rows on screen as a CSV file for Excel. */
+  exportAsked(): void {
+    const rows = this.askedRows();
+    if (!rows.length) return;
+    const t = (k: string) => this.text.tr(k);
+    const head = [t('LAUNCH.colCustomer'), t('LAUNCH.csvPhone'), t('LAUNCH.csvEmail'), t('LAUNCH.colInterests'), t('LAUNCH.colDistrict'), t('LAUNCH.colAsked'), t('LAUNCH.askedNotified')];
+    const blob = new Blob([interestedCsv(rows, head)], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `blaghni-${this.code.toLowerCase()}-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
   load(): void {
@@ -795,7 +1110,13 @@ export class MarketLaunchComponent implements OnInit {
 
   private apply(d: MarketLaunch): void {
     this.d = d;
-    this.f = { launchCredit: d.launchCredit, inviteCredit: d.inviteCredit, egpPerUnit: d.egpPerUnit, minLivePlaces: d.minLivePlaces };
+    this.f = {
+      launchCredit: d.launchCredit,
+      inviteCredit: d.inviteCredit,
+      egpPerUnit: d.egpPerUnit,
+      minLivePlaces: d.minLivePlaces,
+      rateMarginPercent: d.rateMarginPercent ?? 0
+    };
   }
 
   loadPartners(tab: PartnersTab, force = false): void {
@@ -830,6 +1151,15 @@ export class MarketLaunchComponent implements OnInit {
 
   date(v: string | null | undefined): string {
     return v ? fmtDate(v, this.text.arabic) : '—';
+  }
+
+  dateTime(v: string | null | undefined): string {
+    return v ? fmtDateTime(v, this.text.arabic) : '—';
+  }
+
+  /** A rate as pounds, two decimals at most (14.38). */
+  rate(v: number | null | undefined): string {
+    return v === null || v === undefined ? '—' : fmtNum(Math.round(v * 100) / 100);
   }
 
   statusNote(x: MarketLaunch): string {
@@ -899,7 +1229,10 @@ export class MarketLaunchComponent implements OnInit {
     const out: LaunchSettings = {};
     for (const k of FORM_KEYS) {
       const v = this.f[k];
-      if (v !== null && v !== undefined && (v as unknown) !== '' && Number(v) !== d[k]) out[k] = Number(v);
+      // the rate and the margin: the typed rate only while it is not automatic, the margin only while it is
+      if (k === 'egpPerUnit' && d.autoRate) continue;
+      if (k === 'rateMarginPercent' && !d.autoRate) continue;
+      if (v !== null && v !== undefined && (v as unknown) !== '' && Number(v) !== (d[k] ?? 0)) out[k] = Number(v);
     }
     return out;
   }
@@ -914,13 +1247,36 @@ export class MarketLaunchComponent implements OnInit {
       const v = this.f[k];
       if (v === null || v === undefined || (v as unknown) === '') return false;
       const n = Number(v);
-      return Number.isFinite(n) && n >= 0 && (k !== 'minLivePlaces' || Number.isInteger(n));
+      return (
+        Number.isFinite(n) && n >= 0 && (k !== 'minLivePlaces' || Number.isInteger(n)) && (k !== 'rateMarginPercent' || n <= MAX_RATE_MARGIN)
+      );
     });
   }
 
   async save(): Promise<void> {
     if (!this.canEdit || this.busy || !this.dirty() || !this.valid()) return;
     await this.put(this.changes());
+  }
+
+  /** On: the market's rate plus the margin applies at once, then a few times a day. Off: the rate stays as typed. */
+  async setAutoRate(box: HTMLInputElement): Promise<void> {
+    const x = this.d;
+    if (!x || !this.canEdit || this.busy) {
+      box.checked = !!x?.autoRate;
+      return;
+    }
+    const on = box.checked;
+    const margin = Number(this.f.rateMarginPercent);
+    const body: LaunchSettings = { autoRate: on };
+    if (on && Number.isFinite(margin) && margin >= 0 && margin <= MAX_RATE_MARGIN) body.rateMarginPercent = margin;
+    await this.put(body);
+    box.checked = !!this.d?.autoRate;
+  }
+
+  /** A move of more than 10% waits for an admin: use it. */
+  async acceptPendingRate(): Promise<void> {
+    if (!this.d?.pendingEgpPerUnit || !this.canEdit || this.busy) return;
+    await this.put({ acceptPendingRate: true });
   }
 
   /**
@@ -955,8 +1311,10 @@ export class MarketLaunchComponent implements OnInit {
   private async put(body: LaunchSettings): Promise<void> {
     this.busy = true;
     try {
-      this.apply(await firstValueFrom(this.api.save(this.code, body)));
-      this.text.showDone();
+      const d = await firstValueFrom(this.api.save(this.code, body));
+      this.apply(d);
+      if (d.rateReadFailed) this.text.showError(this.text.tr('LAUNCH.rateReadFailed'));
+      else this.text.showDone();
     } catch (e) {
       this.text.showError(e);
     } finally {

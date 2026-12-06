@@ -12,6 +12,7 @@ import { P, StaffSession } from '../core/session';
 import { mediaUrl } from '../core/staff-http';
 import { fmtNum } from '../core/format';
 import { ProductRow, ProductsApi, rowPrice, rowSold } from './products-api';
+import { RestaurantsApi } from '../restaurants/restaurants.component';
 
 /** a-services: the entry to the four modules with their counts, the approvals and the expiring products. */
 @Component({
@@ -55,6 +56,14 @@ import { ProductRow, ProductsApi, rowPrice, rowSold } from './products-api';
           </div>
           <i class="ti ti-chevron-left ts-chev"></i>
         </a>
+        <a *ngIf="canRestaurants" class="ts-list-card" routerLink="/a/products/restaurants">
+          <ts-icon-tile icon="ti ti-tools-kitchen-2" color="var(--ts-danger-ink)" bg="var(--ts-danger-soft)" [size]="52"></ts-icon-tile>
+          <div class="ts-card-row__main">
+            <p class="ts-card-title">{{ 'APP.restaurantsTitle' | translate }}</p>
+            <p class="ts-muted">{{ restaurantsLine | translate: { n: num(restaurants?.visible ?? 0), all: num(restaurants?.all ?? 0) } }}</p>
+          </div>
+          <i class="ti ti-chevron-left ts-chev"></i>
+        </a>
         <a *ngIf="expired > 0" class="ts-list-card" routerLink="/a/products/expiring" [queryParams]="{ type: 1, window: 'expired' }">
           <ts-icon-tile icon="ti ti-clock-off" color="var(--ts-danger-ink)" bg="var(--ts-danger-soft)" [size]="52"></ts-icon-tile>
           <div class="ts-card-row__main">
@@ -70,6 +79,7 @@ import { ProductRow, ProductsApi, rowPrice, rowSold } from './products-api';
 })
 export class ServicesComponent implements OnInit {
   private readonly api = inject(ProductsApi);
+  private readonly restaurantsApi = inject(RestaurantsApi);
   private readonly session = inject(StaffSession);
   rows: any[] = [];
   pending = 0;
@@ -80,6 +90,17 @@ export class ServicesComponent implements OnInit {
 
   get canHotels(): boolean {
     return this.session.can(P.hotelView);
+  }
+
+  /** GET api/staff/restaurants answers an admin with Company.View. */
+  get canRestaurants(): boolean {
+    return this.session.can(P.companyView);
+  }
+
+  restaurants: { all: number; visible: number } | null = null;
+
+  get restaurantsLine(): string {
+    return this.restaurants ? 'APP.restaurantsVisibleOf' : 'APP.restaurantsHint';
   }
 
   get expired(): number {
@@ -108,6 +129,11 @@ export class ServicesComponent implements OnInit {
       }
     });
     this.api.approvals().subscribe({ next: (p) => (this.pending = p.itemsCount), error: () => (this.pending = 0) });
+    if (this.canRestaurants)
+      this.restaurantsApi.list().subscribe({
+        next: (r) => (this.restaurants = { all: r.length, visible: r.filter((x) => x.isVisible).length }),
+        error: () => (this.restaurants = null)
+      });
   }
 }
 
