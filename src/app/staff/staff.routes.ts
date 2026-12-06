@@ -21,7 +21,10 @@ export const STAFF_ROUTES: Routes = [
   { path: 'a/products/hotels', loadComponent: () => import('./products/product-lists.component').then((c) => c.HotelsComponent) },
   { path: 'a/products/hotels/:id', loadComponent: () => import('./products/product-lists.component').then((c) => c.HotelDetailsComponent) },
   { path: 'a/products/restaurants', loadComponent: () => import('./restaurants/restaurants.component').then((c) => c.RestaurantsComponent) },
+  // a new restaurant and its form (6 Dec 2026, the owner: restaurants managed like outings); before ":id"
+  { path: 'a/products/restaurants/new', loadComponent: () => import('./restaurants/restaurant-form.component').then((c) => c.RestaurantFormComponent) },
   { path: 'a/products/restaurants/:id', loadComponent: () => import('./restaurants/restaurants.component').then((c) => c.RestaurantComponent) },
+  { path: 'a/products/restaurants/:id/edit', loadComponent: () => import('./restaurants/restaurant-form.component').then((c) => c.RestaurantFormComponent) },
   { path: 'a/products/:type', loadComponent: () => import('./products/product-lists.component').then((c) => c.ProductListComponent) },
   { path: 'a/products/:type/:id', loadComponent: () => import('./products/product-details.component').then((c) => c.ProductDetailsComponent) },
   { path: 'hotel/:id', loadComponent: () => import('./products/product-lists.component').then((c) => c.HotelDetailsComponent) },
@@ -33,6 +36,10 @@ export const STAFF_ROUTES: Routes = [
 
   // ---- vendor: products ----
   { path: 'v/products', loadComponent: () => import('./products/product-lists.component').then((c) => c.VendorProductsComponent) },
+  // the vendor's restaurants (the «مطاعم» tab of v/products), before ":type/:id"
+  { path: 'v/products/restaurants/new', loadComponent: () => import('./restaurants/restaurant-form.component').then((c) => c.RestaurantFormComponent), data: { vendor: true } },
+  { path: 'v/products/restaurants/:id', loadComponent: () => import('./restaurants/restaurants.component').then((c) => c.RestaurantComponent), data: { vendor: true } },
+  { path: 'v/products/restaurants/:id/edit', loadComponent: () => import('./restaurants/restaurant-form.component').then((c) => c.RestaurantFormComponent), data: { vendor: true } },
   { path: 'v/products/:type/:id', loadComponent: () => import('./products/product-details.component').then((c) => c.ProductDetailsComponent), data: { vendor: true } },
 
   // ---- product and home-content forms (the id of an edit comes as ?id=) ----

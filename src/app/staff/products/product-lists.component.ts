@@ -12,7 +12,7 @@ import { P, StaffSession } from '../core/session';
 import { mediaUrl } from '../core/staff-http';
 import { fmtNum } from '../core/format';
 import { ProductRow, ProductsApi, rowPrice, rowSold } from './products-api';
-import { RestaurantsApi } from '../restaurants/restaurants.component';
+import { RestaurantsApi, RestaurantsComponent, mayStartRestaurant } from '../restaurants/restaurants.component';
 
 /** a-services: the entry to the four modules with their counts, the approvals and the expiring products. */
 @Component({
@@ -502,11 +502,18 @@ export class HotelDetailsComponent implements OnInit {
   }
 }
 
-/** v-products: tabs for the modules the vendor sells (from the sign-in answer), each one the schema list. */
+/** The «مطاعم» tab of v-products (not an item type). */
+export const RESTAURANTS_TAB = -1;
+
+/**
+ * v-products: tabs for the modules the vendor sells (from the sign-in answer), each one the schema list. «مطاعم»
+ * (6 Dec 2026, the owner: restaurants with the products, like outings): for a vendor with a restaurant, or one that sells
+ * none of the other modules (a restaurant sign-up turns them all off; it opens on this tab), as in Trips Partners.
+ */
 @Component({
   selector: 'ts-vendor-products',
   standalone: true,
-  imports: [CommonModule, TranslateModule, ...KIT, ProductListComponent, HotelsComponent],
+  imports: [CommonModule, TranslateModule, ...KIT, ProductListComponent, HotelsComponent, RestaurantsComponent],
   template: `
     <div class="ts-screen">
       <ts-appbar [title]="'APP.tabMyProducts' | translate" [back]="false"></ts-appbar>
@@ -514,16 +521,24 @@ export class HotelDetailsComponent implements OnInit {
         <button type="button" role="tab" *ngFor="let t of types" [class.is-selected]="t.value === tab" (click)="tab = t.value">
           {{ (t.value === 3 ? 'APP.hotels' : t.plural) | translate }}
         </button>
+        <button *ngIf="restaurants" type="button" role="tab" [class.is-selected]="tab === RESTAURANTS_TAB" (click)="tab = RESTAURANTS_TAB">
+          {{ 'APP.restaurantsTitle' | translate }}
+        </button>
       </div>
       <ng-container *ngFor="let t of types">
         <ts-hotels *ngIf="tab === t.value && t.value === 3" [embedded]="true"></ts-hotels>
         <ts-product-list *ngIf="tab === t.value && t.value !== 3" [listKey]="t.listKey" [embedded]="true" [vendor]="true"></ts-product-list>
       </ng-container>
+      <ts-restaurants *ngIf="restaurants && tab === RESTAURANTS_TAB" [embedded]="true"></ts-restaurants>
     </div>
   `
 })
-export class VendorProductsComponent {
+export class VendorProductsComponent implements OnInit {
   private readonly session = inject(StaffSession);
+  private readonly restaurantsApi = inject(RestaurantsApi);
+  readonly RESTAURANTS_TAB = RESTAURANTS_TAB;
+  /** Shown at once for a restaurant-only vendor; for others once the server lists a restaurant of theirs. */
+  restaurants = mayStartRestaurant(this.session);
   readonly types: ItemTypeInfo[] = (() => {
     const s = this.session;
     const list = [
@@ -535,5 +550,11 @@ export class VendorProductsComponent {
     ];
     return list.length ? list : [itemType(1), itemType(2), itemType(4)];
   })();
-  tab = this.types[0].value;
+  tab = this.restaurants ? RESTAURANTS_TAB : this.types[0].value;
+
+  ngOnInit(): void {
+    if (this.restaurants) return;
+    // a refusal (an older server, a missing right) leaves the tab out, as before
+    this.restaurantsApi.list().subscribe({ next: (r) => (this.restaurants = r.length > 0), error: () => undefined });
+  }
 }
