@@ -57,6 +57,14 @@ export function queryJson(q: StaffQuery): Record<string, unknown> {
   };
 }
 
+/**
+ * The query with fixed conditions a screen always sends (e.g. the outings' hidden "kind"), after the user's own.
+ * They are added per request only, so they never show as active filters nor get saved with the list's filters.
+ */
+export function withFilters(q: StaffQuery, fixed: FilterCondition[] | null | undefined): StaffQuery {
+  return fixed?.length ? { ...q, filters: [...q.filters.filter((f) => !fixed.some((x) => x.field === f.field)), ...fixed] } : q;
+}
+
 /** Pagination<T> from the backend: itemsCount is the total after the filters (the number the screens show). */
 export interface ApiPage<T> {
   pageIndex: number;

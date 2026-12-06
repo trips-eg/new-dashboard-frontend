@@ -18,7 +18,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
 import { Subscription, debounceTime, Subject, switchMap, catchError, of } from 'rxjs';
-import { FilterCondition, FilterField, FilterOption, FilterSchema, FiltersApi, PagedList, StaffQuery, optionLabel } from '../core/query';
+import { FilterCondition, FilterField, FilterOption, FilterSchema, FiltersApi, PagedList, StaffQuery, optionLabel, withFilters } from '../core/query';
 import { apiDate, dayGroup, fmtDay, latinDigits, parseDate } from '../core/format';
 import { EmptyComponent, ErrorComponent, LoadingComponent, StaffText, TsFormatPipe } from './kit';
 
@@ -313,6 +313,8 @@ export class FilterDrawerComponent implements OnInit, OnDestroy {
   @Input({ required: true }) listKey!: string;
   @Input() title = '';
   @Input({ required: true }) list!: PagedList<unknown>;
+  /** Conditions the screen always sends and the user doesn't see (the outings' hidden "kind"): kept in the live count and facets. */
+  @Input() fixed: FilterCondition[] = [];
   open = false;
   schema: FilterSchema | null = null;
   draft: Record<string, FilterCondition> = {};
@@ -363,7 +365,7 @@ export class FilterDrawerComponent implements OnInit, OnDestroy {
   }
 
   private query(): StaffQuery {
-    return { ...this.list.query, filters: Object.values(this.draft), pageIndex: 1 };
+    return withFilters({ ...this.list.query, filters: Object.values(this.draft), pageIndex: 1 }, this.fixed);
   }
 
   private recount(): void {

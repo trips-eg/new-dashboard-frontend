@@ -12,6 +12,7 @@ import { fmtNum, parseAmount } from '../core/format';
 import { RestaurantDish, RestaurantsApi, StaffRestaurant, cuisineLabel, dishRequest, isFeatured, restaurantState, restaurantsBase } from './restaurants-api';
 import { RESTAURANT_MANAGE } from './restaurant-manage';
 import { mapLinkOf } from './map-link';
+import { HOW_RESTAURANT, HOW_RESTAURANTS, HowItWorksComponent } from '../ui/how-it-works';
 
 // The model and the API moved to restaurants-api.ts (6 Dec 2026); the screens and specs still import them from here
 export * from './restaurants-api';
@@ -24,12 +25,13 @@ export * from './restaurants-api';
 @Component({
   selector: 'ts-restaurants',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule, ...KIT, ...LISTS],
+  imports: [CommonModule, RouterModule, TranslateModule, ...KIT, ...LISTS, HowItWorksComponent],
   template: `
     <div class="ts-screen" [class.ts-embedded]="embedded">
       <ts-appbar *ngIf="!embedded" [title]="'APP.restaurantsTitle' | translate" [subtitle]="'APP.restaurantsCount' | translate: { n: num(rows.length) }">
         <a *ngIf="canCreate" class="ts-fab ts-fab--float" [routerLink]="[base, 'new']"><i class="ti ti-plus"></i>{{ 'APP.rsNew' | translate }}</a>
       </ts-appbar>
+      <ts-how-it-works *ngIf="!embedded" key="restaurants" [steps]="how"></ts-how-it-works>
       <div class="ts-listbar">
         <div class="ts-spread">
           <ts-search class="ts-grow" [hint]="'APP.restaurantsSearch' | translate" (changed)="term = $event"></ts-search>
@@ -90,6 +92,7 @@ export class RestaurantsComponent implements OnInit {
   num = fmtNum;
   state = restaurantState;
   featured = (r: StaffRestaurant) => isFeatured(r);
+  readonly how = HOW_RESTAURANTS;
 
   ngOnInit(): void {
     this.load();
@@ -186,12 +189,13 @@ export class RestaurantsComponent implements OnInit {
 @Component({
   selector: 'ts-restaurant',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule, ...KIT, ...RESTAURANT_MANAGE],
+  imports: [CommonModule, RouterModule, TranslateModule, ...KIT, ...RESTAURANT_MANAGE, HowItWorksComponent],
   template: `
     <div class="ts-screen ts-screen--narrow">
       <ts-appbar [title]="r?.name || ('APP.restaurantsTitle' | translate)">
         <a *ngIf="r && canWrite" class="btn btn-primary" [routerLink]="[base, id, 'edit']"><i class="ti ti-edit"></i>{{ 'APP.editData' | translate }}</a>
       </ts-appbar>
+      <ts-how-it-works key="restaurant" [steps]="how"></ts-how-it-works>
       <ts-loading *ngIf="loading"></ts-loading>
       <ts-error *ngIf="error" [error]="error" (retry)="load()"></ts-error>
       <ng-container *ngIf="r && !loading">
@@ -376,6 +380,7 @@ export class RestaurantComponent implements OnInit {
   private readonly dialogs = inject(StaffDialogs);
   num = fmtNum;
   present = (x: unknown) => !!x;
+  readonly how = HOW_RESTAURANT;
 
   id = 0;
   r: StaffRestaurant | null = null;

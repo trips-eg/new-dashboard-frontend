@@ -6,13 +6,14 @@ import { forkJoin, map } from 'rxjs';
 import { KIT, StaffText } from '../ui/kit';
 import { FilterDrawerComponent, LISTS } from '../ui/lists';
 import { StaffDialogs } from '../ui/dialogs';
-import { FilterSchema, FiltersApi, PagedList } from '../core/query';
-import { ITEM_TYPES, ItemTypeInfo, Lifecycle, itemType, itemTypeByKey } from '../core/enums';
+import { FilterCondition, FilterSchema, FiltersApi, PagedList, emptyQuery } from '../core/query';
+import { CINEMA_TYPE, ITEM_TYPES, ItemTypeInfo, Lifecycle, OutingKind, itemType, itemTypeByKey } from '../core/enums';
 import { P, StaffSession } from '../core/session';
 import { mediaUrl } from '../core/staff-http';
 import { fmtNum } from '../core/format';
-import { ProductRow, ProductsApi, rowPrice, rowSold } from './products-api';
+import { ProductRow, ProductsApi, kindFilters, rowPrice, rowSold } from './products-api';
 import { RestaurantsApi, RestaurantsComponent, mayStartRestaurant } from '../restaurants/restaurants.component';
+import { HOW_CINEMAS, HowItWorksComponent } from '../ui/how-it-works';
 
 /** a-services: the entry to the four modules with their counts, the approvals and the expiring products. */
 @Component({
@@ -48,6 +49,15 @@ import { RestaurantsApi, RestaurantsComponent, mayStartRestaurant } from '../res
             <i class="ti ti-chevron-left ts-chev"></i>
           </a>
         </ng-container>
+        <!-- «السينمات» (6 Dec 2026): outings with Kind = 1, shown to whoever sees the outings -->
+        <a *ngIf="of(2)" class="ts-list-card" routerLink="/a/products/cinemas">
+          <ts-icon-tile [icon]="cinema.icon" [color]="cinema.color" [bg]="cinema.bg" [size]="52"></ts-icon-tile>
+          <div class="ts-card-row__main">
+            <p class="ts-card-title">{{ cinema.plural | translate }}</p>
+            <p class="ts-muted">{{ (cinemas == null ? 'APP.cinemasHint' : 'APP.cinemasCount') | translate: { n: num(cinemas ?? 0) } }}</p>
+          </div>
+          <i class="ti ti-chevron-left ts-chev"></i>
+        </a>
         <a *ngIf="canHotels" class="ts-list-card" routerLink="/a/products/hotels">
           <ts-icon-tile icon="ti ti-bed" color="var(--ts-hotel)" bg="var(--ts-hotel-bg)" [size]="52"></ts-icon-tile>
           <div class="ts-card-row__main">
@@ -87,6 +97,9 @@ export class ServicesComponent implements OnInit {
   error: unknown = null;
   num = fmtNum;
   readonly modules = [1, 2, 4].map((v) => itemType(v));
+  readonly cinema = CINEMA_TYPE;
+  /** How many cinemas there are (the outings list filtered to Kind = 1), null until known. */
+  cinemas: number | null = null;
 
   get canHotels(): boolean {
     return this.session.can(P.hotelView);
@@ -129,6 +142,9 @@ export class ServicesComponent implements OnInit {
       }
     });
     this.api.approvals().subscribe({ next: (p) => (this.pending = p.itemsCount), error: () => (this.pending = 0) });
+    this.api
+      .list('outings', emptyQuery({ pageSize: 1 }), kindFilters(OutingKind.cinema))
+      .subscribe({ next: (r) => (this.cinemas = r.page.itemsCount), error: () => (this.cinemas = null) });
     if (this.canRestaurants)
       this.restaurantsApi.list().subscribe({
         next: (r) => (this.restaurants = { all: r.length, visible: r.filter((x) => x.isVisible).length }),
@@ -176,11 +192,18 @@ export class ProductCardComponent {
   @Input({ required: true }) p!: ProductRow;
   @Input({ required: true }) listKey!: string;
   @Input() vendor = false;
+  /** The list's kind (OutingKind), when the list is of one kind; else the row's own kind decides. */
+  @Input() kind: number | null | undefined = null;
   broken = false;
   num = fmtNum;
 
+  /** An outing row whose kind is 1 (OutingKind.cinema) is a cinema: its own icon, and it opens under «السينمات». */
+  get cinema(): boolean {
+    return this.listKey === 'outings' && (this.kind ?? this.p.kind) === OutingKind.cinema;
+  }
+
   get type(): ItemTypeInfo {
-    return itemTypeByKey(this.listKey) ?? ITEM_TYPES[0];
+    return this.cinema ? CINEMA_TYPE : (itemTypeByKey(this.listKey) ?? ITEM_TYPES[0]);
   }
 
   get img(): string | null {
@@ -208,7 +231,8 @@ export class ProductCardComponent {
   }
 
   open(): void {
-    this.router.navigate([this.vendor ? '/v/products' : '/a/products', this.listKey, this.p.id]);
+    if (this.cinema && !this.vendor) this.router.navigate(['/a/products/cinemas', this.p.id]);
+    else this.router.navigate([this.vendor ? '/v/products' : '/a/products', this.listKey, this.p.id]);
   }
 }
 
@@ -216,15 +240,16 @@ export class ProductCardComponent {
 @Component({
   selector: 'ts-product-list',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule, ...KIT, ...LISTS, ProductCardComponent],
+  imports: [CommonModule, RouterModule, TranslateModule, ...KIT, ...LISTS, ProductCardComponent, HowItWorksComponent],
   template: `
     <div class="ts-screen" [class.ts-embedded]="embedded">
       <ts-appbar *ngIf="!embedded" [title]="type.plural | translate" [subtitle]="'APP.productsCount' | translate: { n: num(list.total) }">
         <a class="ts-icon-btn" routerLink="/a/products/expiring" [queryParams]="{ type: type.value, window: 'in7Days' }" [title]="'APP.expiring' | translate">
           <i class="ti ti-clock"></i>
         </a>
-        <a *ngIf="canCreate" class="ts-fab ts-fab--float" [routerLink]="formPath"><i class="ti ti-plus"></i>{{ newLabel | translate }}</a>
+        <a *ngIf="canCreate" class="ts-fab ts-fab--float" [routerLink]="formPath" [queryParams]="formQuery"><i class="ti ti-plus"></i>{{ newLabel | translate }}</a>
       </ts-appbar>
+      <ts-how-it-works *ngIf="isCinema && !embedded" key="cinemas" [steps]="howCinemas"></ts-how-it-works>
       <div class="ts-listbar">
         <div class="ts-spread">
           <ts-search class="ts-grow" [hint]="schema?.searchPlaceholderAr || ('APP.search' | translate)" (changed)="list.setSearch($event)"></ts-search>
@@ -232,15 +257,15 @@ export class ProductCardComponent {
             <i class="ti ti-adjustments-horizontal"></i>
             <span class="ts-icon-btn__badge" *ngIf="list.activeFilters">{{ list.activeFilters }}</span>
           </button>
-          <a *ngIf="embedded && canCreate" class="ts-fab" [routerLink]="formPath"><i class="ti ti-plus"></i>{{ newLabel | translate }}</a>
+          <a *ngIf="embedded && canCreate" class="ts-fab" [routerLink]="formPath" [queryParams]="formQuery"><i class="ti ti-plus"></i>{{ newLabel | translate }}</a>
         </div>
         <ts-segmented *ngIf="schema?.presets?.length" [items]="presets()" [selected]="list.query.preset ?? 'all'" (changed)="list.setPreset($event)"></ts-segmented>
       </div>
       <ts-paged-list [list]="list" [emptyMessage]="'APP.noProducts' | translate" [grid]="true">
-        <ng-template let-p><ts-product-card [p]="p" [listKey]="listKey" [vendor]="vendor"></ts-product-card></ng-template>
+        <ng-template let-p><ts-product-card [p]="p" [listKey]="listKey" [vendor]="vendor" [kind]="kind"></ts-product-card></ng-template>
       </ts-paged-list>
     </div>
-    <ts-filter-drawer #drawer [listKey]="listKey" [title]="'APP.productFilters' | translate" [list]="$any(list)"></ts-filter-drawer>
+    <ts-filter-drawer #drawer [listKey]="listKey" [title]="'APP.productFilters' | translate" [list]="$any(list)" [fixed]="fixed"></ts-filter-drawer>
   `
 })
 export class ProductListComponent implements OnInit, OnDestroy {
@@ -251,13 +276,25 @@ export class ProductListComponent implements OnInit, OnDestroy {
   @Input() listKey = '';
   @Input() embedded = false;
   @Input() vendor = false;
+  /**
+   * Outings only (OutingKind): 1 = the «السينمات» section, 0 = the outings section without the cinemas, null = every
+   * kind. Undefined takes the route's data.kind, else 0 for the admins' outings list and null for a vendor's tab.
+   */
+  @Input() kind: number | null | undefined = undefined;
   @ViewChild('drawer') drawer!: FilterDrawerComponent;
   list!: PagedList<ProductRow>;
   schema: FilterSchema | null = null;
+  /** The hidden "kind" condition sent with every request of this list (and its filter drawer's count and facets). */
+  fixed: FilterCondition[] = [];
+  readonly howCinemas = HOW_CINEMAS;
   num = fmtNum;
 
+  get isCinema(): boolean {
+    return this.listKey === 'outings' && this.kind === OutingKind.cinema;
+  }
+
   get type(): ItemTypeInfo {
-    return itemTypeByKey(this.listKey) ?? ITEM_TYPES[0];
+    return this.isCinema ? CINEMA_TYPE : (itemTypeByKey(this.listKey) ?? ITEM_TYPES[0]);
   }
 
   get canCreate(): boolean {
@@ -269,13 +306,25 @@ export class ProductListComponent implements OnInit, OnDestroy {
     return this.type.value === 4 ? '/form/hajj' : this.type.value === 2 ? '/form/outing' : '/form/trip';
   }
 
+  /** A new cinema opens the outing form with ?kind=1, so it is created as a cinema. */
+  get formQuery(): Record<string, number> | null {
+    return this.isCinema ? { kind: OutingKind.cinema } : null;
+  }
+
   get newLabel(): string {
+    if (this.isCinema) return 'APP.newCinema';
     return this.type.value === 1 ? 'APP.newTrip' : this.type.value === 2 ? 'APP.newOuting' : 'APP.newPackage';
   }
 
   ngOnInit(): void {
-    this.listKey = this.listKey || this.route.snapshot.params['type'];
-    this.list = new PagedList<ProductRow>((q) => this.api.list(this.listKey, q), { preset: 'all' }, this.listKey);
+    const data = this.route.snapshot.data;
+    this.listKey = this.listKey || data['listKey'] || this.route.snapshot.params['type'];
+    if (this.kind === undefined) this.kind = data['kind'] ?? (this.listKey === 'outings' && !this.vendor ? OutingKind.outing : null);
+    if (this.listKey !== 'outings') this.kind = null;
+    this.fixed = kindFilters(this.kind);
+    // The cinemas keep their own last filters, apart from the outings'
+    const storageKey = this.isCinema ? 'cinemas' : this.listKey;
+    this.list = new PagedList<ProductRow>((q) => this.api.list(this.listKey, q, this.fixed), { preset: 'all' }, storageKey);
     this.filtersApi.schema(this.listKey).subscribe({ next: (s) => (this.schema = s), error: () => {} });
   }
 

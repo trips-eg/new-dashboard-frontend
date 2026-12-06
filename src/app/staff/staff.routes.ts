@@ -25,6 +25,9 @@ export const STAFF_ROUTES: Routes = [
   { path: 'a/products/restaurants/new', loadComponent: () => import('./restaurants/restaurant-form.component').then((c) => c.RestaurantFormComponent) },
   { path: 'a/products/restaurants/:id', loadComponent: () => import('./restaurants/restaurants.component').then((c) => c.RestaurantComponent) },
   { path: 'a/products/restaurants/:id/edit', loadComponent: () => import('./restaurants/restaurant-form.component').then((c) => c.RestaurantFormComponent) },
+  // «السينمات» (6 Dec 2026): outings with Kind = 1, the same screens and permissions as the outings
+  { path: 'a/products/cinemas', loadComponent: () => import('./products/product-lists.component').then((c) => c.ProductListComponent), data: { listKey: 'outings', kind: 1 } },
+  { path: 'a/products/cinemas/:id', loadComponent: () => import('./products/product-details.component').then((c) => c.ProductDetailsComponent), data: { listKey: 'outings', kind: 1 } },
   { path: 'a/products/:type', loadComponent: () => import('./products/product-lists.component').then((c) => c.ProductListComponent) },
   { path: 'a/products/:type/:id', loadComponent: () => import('./products/product-details.component').then((c) => c.ProductDetailsComponent) },
   { path: 'hotel/:id', loadComponent: () => import('./products/product-lists.component').then((c) => c.HotelDetailsComponent) },
