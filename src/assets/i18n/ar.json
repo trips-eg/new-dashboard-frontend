@@ -1688,7 +1688,21 @@
     "stepNote_waiting_approval": "ضاف منتجات ومستنية موافقتنا",
     "stepNote_live": "منتجاته ظاهرة للعملاء",
     "whatsapp": "كلّمه واتساب",
-    "openPlace": "افتح المكان"
+    "openPlace": "افتح المكان",
+    "askedTitle": "اللي طلبوا «بلّغني»",
+    "askedNote": "العملا اللي سجّلوا عشان يوصلهم إشعار أول ما السوق يفتح، بالاهتمامات والحي اللي اختاروه.",
+    "askedSearch": "دوّر بالاسم أو الموبايل أو الإيميل",
+    "askedExport": "نزّل Excel",
+    "askedNotified": "وصله الإشعار",
+    "askedDeleted": "مسح حسابه",
+    "noDistrict": "ما اختارش حي",
+    "colCustomer": "العميل",
+    "colInterests": "مهتم بـ",
+    "colDistrict": "الحي",
+    "colAsked": "سجّل في",
+    "csvPhone": "الموبايل",
+    "csvEmail": "الإيميل",
+    "openCustomer": "افتح العميل"
   },
   "WHEEL": {
     "title": "عجلة الحظ",

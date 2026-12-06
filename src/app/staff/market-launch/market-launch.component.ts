@@ -42,6 +42,34 @@ export interface MarketLaunch {
   byDistrict: LaunchBar[];
 }
 
+/** A customer who asked «بلّغني» (GET api/staff/markets/{code}/interested, 6 Dec 2026). */
+export interface LaunchInterested {
+  userId: number;
+  name: string;
+  phone: string | null;
+  /** False: saved without an SMS code (numbers outside Egypt), so maybe not theirs. */
+  phoneConfirmed: boolean;
+  email: string | null;
+  interests: string[];
+  district: string | null;
+  promisedCredit: number;
+  createdAt: string;
+  notifiedAt: string | null;
+  creditGrantedAt: string | null;
+  deleted: boolean;
+}
+
+/** The rows as a CSV that Excel opens in Arabic (a BOM, quoted cells). */
+export function interestedCsv(rows: LaunchInterested[], head: string[]): string {
+  const cell = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const lines = rows.map((r) =>
+    [r.name, r.phone ? `\u200E${r.phone}` : '', r.email ?? '', r.interests.join('، '), r.district ?? '', r.createdAt.slice(0, 10), r.notifiedAt ? r.notifiedAt.slice(0, 10) : '']
+      .map(cell)
+      .join(',')
+  );
+  return '\uFEFF' + [head.map(cell).join(','), ...lines].join('\r\n');
+}
+
 export type LaunchSettings = Partial<Pick<MarketLaunch, 'isOpen' | 'minLivePlaces' | 'launchCredit' | 'inviteCredit' | 'egpPerUnit'>>;
 
 export type PartnerStep = 'waiting_activation' | 'no_products' | 'waiting_approval' | 'live';
@@ -72,6 +100,9 @@ export class MarketLaunchApi {
   }
   partners(code: MarketCode, state: PartnersTab): Observable<LaunchPartner[]> {
     return this.http.get<LaunchPartner[]>(`/api/staff/markets/${code}/partners`, { state });
+  }
+  interested(code: MarketCode): Observable<LaunchInterested[]> {
+    return this.http.get<LaunchInterested[]>(`/api/staff/markets/${code}/interested`);
   }
 }
 
@@ -214,6 +245,75 @@ export function waDigits(phone: string | null | undefined): string | null {
               <span class="ts-launch-tip">{{ 'LAUNCH.tip' | translate }}</span>
             </section>
           </div>
+
+          <!-- who asked «بلّغني»: the customers themselves (6 Dec 2026) -->
+          <section class="ts-launch-card" *ngIf="canSeeCustomers">
+            <div class="ts-launch-partners__head">
+              <span class="ts-launch-partners__title">
+                <h2>{{ 'LAUNCH.askedTitle' | translate }} <span class="ts-launch-tabs__count">{{ num(x.interested) }}</span></h2>
+                <span class="ts-muted">{{ 'LAUNCH.askedNote' | translate }}</span>
+              </span>
+              <span class="ts-launch-asked__tools">
+                <input
+                  type="search"
+                  class="form-control"
+                  name="askedSearch"
+                  [placeholder]="'LAUNCH.askedSearch' | translate"
+                  [attr.aria-label]="'LAUNCH.askedSearch' | translate"
+                  [(ngModel)]="askedQ"
+                />
+                <button type="button" class="ts-launch-action" [disabled]="!askedRows().length" (click)="exportAsked()">
+                  <i class="ti ti-file-spreadsheet" aria-hidden="true"></i>{{ 'LAUNCH.askedExport' | translate }}
+                </button>
+              </span>
+            </div>
+            <ts-loading *ngIf="!asked && !askedError"></ts-loading>
+            <ts-error *ngIf="askedError" [error]="askedError" (retry)="loadAsked()"></ts-error>
+            <ts-empty *ngIf="asked && !askedRows().length" icon="ti ti-bell" [message]="'LAUNCH.noSignups' | translate"></ts-empty>
+            <div class="ts-launch-table" *ngIf="askedRows().length">
+              <div class="ts-launch-row is-head" aria-hidden="true">
+                <span>{{ 'LAUNCH.colCustomer' | translate }}</span>
+                <span>{{ 'LAUNCH.colInterests' | translate }}</span>
+                <span>{{ 'LAUNCH.colDistrict' | translate }}</span>
+                <span>{{ 'LAUNCH.colAsked' | translate }}</span>
+                <span></span>
+              </div>
+              <div class="ts-launch-row" *ngFor="let c of askedRows()">
+                <span class="ts-launch-place">
+                  <span class="ts-launch-logo is-letter" aria-hidden="true">{{ letterOf(c.name) }}</span>
+                  <span class="ts-launch-place__text">
+                    <b>{{ c.name || '—' }}</b>
+                    <span dir="ltr" class="ts-launch-phone" *ngIf="c.phone">{{ c.phone }}</span>
+                    <span class="ts-launch-tags" *ngIf="(c.phone && !c.phoneConfirmed) || c.deleted">
+                      <ts-pill *ngIf="c.phone && !c.phoneConfirmed" tone="pending" [title]="'APP.phoneUnverifiedNote' | translate">{{ 'APP.phoneUnverified' | translate }}</ts-pill>
+                      <ts-pill *ngIf="c.deleted" tone="cancelled">{{ 'LAUNCH.askedDeleted' | translate }}</ts-pill>
+                    </span>
+                  </span>
+                </span>
+                <span class="ts-launch-cell" [attr.data-label]="'LAUNCH.colInterests' | translate">{{ c.interests.join('، ') || '—' }}</span>
+                <span class="ts-launch-cell" [attr.data-label]="'LAUNCH.colDistrict' | translate">{{ c.district || ('LAUNCH.noDistrict' | translate) }}</span>
+                <span class="ts-launch-cell ts-launch-step" [attr.data-label]="'LAUNCH.colAsked' | translate">
+                  <span class="ts-muted">{{ date(c.createdAt) }}</span>
+                  <span class="ts-launch-pill is-ok" *ngIf="c.notifiedAt">{{ 'LAUNCH.askedNotified' | translate }}</span>
+                </span>
+                <span class="ts-launch-actions">
+                  <a
+                    *ngIf="wa(c.phone) as n"
+                    class="ts-launch-action is-wa"
+                    [href]="'https://wa.me/' + n"
+                    target="_blank"
+                    rel="noopener"
+                    [attr.aria-label]="('LAUNCH.whatsapp' | translate) + ' — ' + c.name"
+                  >
+                    <i class="ti ti-brand-whatsapp" aria-hidden="true"></i>{{ 'LAUNCH.whatsapp' | translate }}
+                  </a>
+                  <a class="ts-launch-action" [routerLink]="['/a/more/customers', c.userId]" [attr.aria-label]="('LAUNCH.openCustomer' | translate) + ' — ' + c.name">
+                    <i class="ti ti-eye" aria-hidden="true"></i>{{ 'LAUNCH.openCustomer' | translate }}
+                  </a>
+                </span>
+              </div>
+            </div>
+          </section>
 
           <!-- the places joining as partners -->
           <section class="ts-launch-card">
@@ -588,6 +688,25 @@ export function waDigits(phone: string | null | undefined): string | null {
         border-bottom: 1px solid var(--ts-line-table, var(--ts-line));
         font-size: 14px;
       }
+      .ts-launch-asked__tools {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+      .ts-launch-asked__tools input {
+        width: 220px;
+        max-width: 100%;
+      }
+      .ts-launch-asked__tools .ts-launch-action {
+        border: 0;
+      }
+      .ts-launch-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin-top: 2px;
+      }
       .ts-launch-row.is-head {
         padding-top: 0;
         padding-bottom: 8px;
@@ -766,6 +885,10 @@ export class MarketLaunchComponent implements OnInit {
   tab: PartnersTab = 'joining';
   partners: Partial<Record<PartnersTab, LaunchPartner[]>> = {};
   partnersError: unknown = null;
+  /** Who asked «بلّغني», and the search over them. */
+  asked: LaunchInterested[] | null = null;
+  askedError: unknown = null;
+  askedQ = '';
   num = fmtNum;
 
   get isSA(): boolean {
@@ -777,6 +900,11 @@ export class MarketLaunchComponent implements OnInit {
     return this.session.can(P.financialEdit);
   }
 
+  /** The «بلّغني» customers carry phones and emails: Permissions.Customers.View (the server checks it too). */
+  get canSeeCustomers(): boolean {
+    return this.session.can(P.customersView);
+  }
+
   /** The "go" arrow points the way the text reads. */
   get dirArrow(): string {
     return this.text.arabic ? 'ti ti-arrow-left' : 'ti ti-arrow-right';
@@ -786,6 +914,42 @@ export class MarketLaunchComponent implements OnInit {
     if (!this.isSA) return;
     this.load();
     this.loadPartners(this.tab);
+    if (this.canSeeCustomers) this.loadAsked();
+  }
+
+  loadAsked(): void {
+    this.askedError = null;
+    this.api.interested(this.code).subscribe({ next: (rows) => (this.asked = rows ?? []), error: (e) => (this.askedError = e) });
+  }
+
+  /** The rows the search keeps: name, phone, email, interest or district. */
+  askedRows(): LaunchInterested[] {
+    const q = this.askedQ.trim().toLowerCase();
+    const rows = this.asked ?? [];
+    if (!q) return rows;
+    const digits = q.replace(/\D/g, '');
+    return rows.filter(
+      (r) =>
+        r.name.toLowerCase().includes(q) ||
+        (r.email ?? '').toLowerCase().includes(q) ||
+        (digits.length >= 3 && (r.phone ?? '').replace(/\D/g, '').includes(digits)) ||
+        r.interests.some((i) => i.toLowerCase().includes(q)) ||
+        (r.district ?? '').toLowerCase().includes(q)
+    );
+  }
+
+  /** The rows on screen as a CSV file for Excel. */
+  exportAsked(): void {
+    const rows = this.askedRows();
+    if (!rows.length) return;
+    const t = (k: string) => this.text.tr(k);
+    const head = [t('LAUNCH.colCustomer'), t('LAUNCH.csvPhone'), t('LAUNCH.csvEmail'), t('LAUNCH.colInterests'), t('LAUNCH.colDistrict'), t('LAUNCH.colAsked'), t('LAUNCH.askedNotified')];
+    const blob = new Blob([interestedCsv(rows, head)], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `blaghni-${this.code.toLowerCase()}-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
   load(): void {

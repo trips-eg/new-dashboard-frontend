@@ -5,7 +5,7 @@ import { of } from 'rxjs';
 import { StaffDialogs } from '../ui/dialogs';
 import { StaffSession } from '../core/session';
 import { MarketService } from '../core/market';
-import { LaunchSettings, MarketLaunch, MarketLaunchApi, MarketLaunchComponent, waDigits } from './market-launch.component';
+import { LaunchInterested, LaunchSettings, MarketLaunch, MarketLaunchApi, MarketLaunchComponent, interestedCsv, waDigits } from './market-launch.component';
 
 /** 2 Dec 2026: the market launch page: the settings it sends, the confirmation before opening, the WhatsApp number. */
 describe('market launch page', () => {
@@ -18,12 +18,18 @@ describe('market launch page', () => {
   let asked: any;
   let answer: boolean;
   let permissions: string[];
+  let askedLoads: number;
+  const person = (x: Partial<LaunchInterested> = {}): LaunchInterested => ({
+    userId: 7, name: 'Fahd Otaibi', phone: '+966551234567', phoneConfirmed: false, email: 'fahd@x.test', interests: ['كافيهات', 'عائلي'],
+    district: 'العليا', promisedCredit: 25, createdAt: '2026-12-05T10:00:00', notifiedAt: null, creditGrantedAt: null, deleted: false, ...x
+  });
 
   beforeEach(() => {
     sent = [];
     asked = null;
     answer = true;
     permissions = ['Permissions.Financial.Edit'];
+    askedLoads = 0;
     TestBed.configureTestingModule({
       imports: [TranslateModule.forRoot()],
       providers: [
@@ -34,6 +40,7 @@ describe('market launch page', () => {
         { provide: MarketLaunchApi, useValue: {
           get: () => of(launch()),
           partners: () => of([]),
+          interested: () => { askedLoads++; return of([person(), person({ userId: 8, name: 'Sara Ali', phone: '+201001234567', phoneConfirmed: true, email: null, interests: ['مطاعم'], district: null })]); },
           save: (_: string, body: LaunchSettings) => { sent.push(body); return of(launch({ ...body, isOpenForCustomers: !!body.isOpen })); } } }
       ]
     });
@@ -94,6 +101,35 @@ describe('market launch page', () => {
     expect(waDigits('0551234567')).toBe('966551234567');
     expect(waDigits('00966551234567')).toBe('966551234567');
     expect(waDigits('')).toBeNull();
+  });
+
+  it('lists who asked «بلّغني», searches them, and only for Customers.View', () => {
+    // 6 Dec 2026: the owner wanted the customers themselves, not only the counts
+    permissions = ['Permissions.Customers.View'];
+    const c = make();
+    expect(askedLoads).toBe(1);
+    expect(c.askedRows().length).toBe(2);
+    c.askedQ = 'sara';
+    expect(c.askedRows().map((r) => r.userId)).toEqual([8]);
+    c.askedQ = '55 123';
+    expect(c.askedRows().map((r) => r.userId)).toEqual([7]);
+    c.askedQ = 'العليا';
+    expect(c.askedRows().map((r) => r.userId)).toEqual([7]);
+
+    permissions = ['Permissions.Financial.Edit'];
+    askedLoads = 0;
+    const noCustomers = make();
+    expect(noCustomers.canSeeCustomers).toBeFalse();
+    expect(askedLoads).toBe(0);
+  });
+
+  it('writes the «بلّغني» list as a CSV Excel opens in Arabic', () => {
+    const csv = interestedCsv([person({ name: 'A "B"' })], ['العميل', 'الموبايل']);
+    expect(csv.startsWith('﻿"العميل","الموبايل"\r\n')).toBeTrue();
+    expect(csv).toContain('"A ""B"""');
+    expect(csv).toContain('"‎+966551234567"');
+    expect(csv).toContain('"كافيهات، عائلي"');
+    expect(csv).toContain('"2026-12-05"');
   });
 
   it('fills the live places bar against the minimum', () => {

@@ -1652,7 +1652,21 @@
     "stepNote_waiting_approval": "Added products, waiting for our approval",
     "stepNote_live": "Its products show to customers",
     "whatsapp": "WhatsApp",
-    "openPlace": "Open place"
+    "openPlace": "Open place",
+    "askedTitle": "Asked to be told",
+    "askedNote": "Customers who signed up to get a notification when the market opens, with the interests and district they picked.",
+    "askedSearch": "Search by name, mobile or email",
+    "askedExport": "Download Excel",
+    "askedNotified": "Notified",
+    "askedDeleted": "Account deleted",
+    "noDistrict": "No district",
+    "colCustomer": "Customer",
+    "colInterests": "Interested in",
+    "colDistrict": "District",
+    "colAsked": "Signed up",
+    "csvPhone": "Mobile",
+    "csvEmail": "Email",
+    "openCustomer": "Open customer"
   },
   "WHEEL": {
     "title": "Lucky wheel",
