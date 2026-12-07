@@ -103,7 +103,9 @@ export const MODULES: Record<number, { key: string; color: string; bg: string; i
   1: { key: 'STAFF_UI.TRIPS', color: 'var(--ts-trip)', bg: 'var(--ts-trip-bg)', icon: 'ti ti-plane' },
   2: { key: 'STAFF_UI.OUTINGS', color: 'var(--ts-outing)', bg: 'var(--ts-outing-bg)', icon: 'ti ti-compass' },
   3: { key: 'STAFF_UI.HOTELS', color: 'var(--ts-hotel)', bg: 'var(--ts-hotel-bg)', icon: 'ti ti-building' },
-  4: { key: 'STAFF_UI.HAJJ', color: 'var(--ts-hajj)', bg: 'var(--ts-hajj-bg)', icon: 'ti ti-moon' }
+  4: { key: 'STAFF_UI.HAJJ', color: 'var(--ts-hajj)', bg: 'var(--ts-hajj-bg)', icon: 'ti ti-moon' },
+  // restaurant bookings count in the analytics since 7 Dec 2026
+  7: { key: 'STAFF_UI.RESTAURANTS', color: 'var(--ts-danger-ink)', bg: 'var(--ts-danger-soft)', icon: 'ti ti-tools-kitchen-2' }
 };
 
 export function moduleOf(type: number) {

@@ -20,7 +20,22 @@ export const ITEM_TYPES: ItemTypeInfo[] = [
   { value: 4, listKey: 'hajj', color: 'var(--ts-hajj)', bg: 'var(--ts-hajj-bg)', icon: 'ti ti-moon', label: 'APP.moduleHajj', plural: 'APP.hajjUmrah' }
 ];
 
+/**
+ * A restaurant booking (StaffItemType 7, 7 Dec 2026): shown in the bookings and the analytics, never offered as a
+ * product type to create, so it is not in ITEM_TYPES (a restaurant booking used to show as «رحلة»).
+ */
+export const RESTAURANT_TYPE: ItemTypeInfo = {
+  value: 7,
+  listKey: 'restaurants',
+  color: 'var(--ts-danger-ink)',
+  bg: 'var(--ts-danger-soft)',
+  icon: 'ti ti-tools-kitchen-2',
+  label: 'APP.moduleRestaurant',
+  plural: 'APP.restaurantsTitle'
+};
+
 export function itemType(v: number | null | undefined): ItemTypeInfo {
+  if (v === RESTAURANT_TYPE.value) return RESTAURANT_TYPE;
   return ITEM_TYPES.find((t) => t.value === v) ?? ITEM_TYPES[0];
 }
 
