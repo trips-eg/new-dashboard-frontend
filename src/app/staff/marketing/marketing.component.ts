@@ -539,17 +539,20 @@ export class SearchHistoryComponent implements OnInit {
               <strong class="ts-card-title ts-num">{{ c.code }}</strong>
               <span class="ts-muted">{{ discount(c) }} · <span class="ts-num">{{ c.startDate | ts: 'short' }} – {{ c.endDate | ts: 'short' }}</span></span>
               <span class="ts-coupon-usage">
-                <ts-tag [tone]="c.usedCount ? 'ok' : 'neutral'" icon="ti ti-ticket">{{ 'APP.cpUses' | translate: { n: c.usedCount, m: c.usageNumber } }}</ts-tag>
+                <ts-tag *ngIf="!isGroup(c)" [tone]="c.usedCount ? 'ok' : 'neutral'" icon="ti ti-ticket">{{ 'APP.cpUses' | translate: { n: c.usedCount, m: c.usageNumber } }}</ts-tag>
+                <ts-tag *ngIf="isGroup(c)" [tone]="c.usedCount ? 'ok' : 'neutral'" icon="ti ti-users-group">{{ 'APP.cpGroupUses' | translate: { n: c.usedCount } }}</ts-tag>
                 <ts-tag *ngIf="c.reservedCount" tone="pending" icon="ti ti-hourglass">{{ 'APP.cpReserved' | translate: { n: c.reservedCount } }}</ts-tag>
+                <ts-tag *ngIf="c.source === 'wheel'" tone="info" icon="ti ti-wheel">{{ 'APP.cpSource_wheel' | translate }}</ts-tag>
+                <ts-tag *ngIf="isGroup(c)" tone="info" icon="ti ti-users-group">{{ 'APP.cpSource_group' | translate }}</ts-tag>
               </span>
             </span>
             <ts-pill [tone]="tone(c.status)">{{ 'APP.cpStatus_' + c.status | translate }}</ts-pill>
-            <button *ngIf="canEdit" type="button" class="ts-icon-btn" (click)="$event.stopPropagation(); toggle(c)" [disabled]="busyId === c.id"
+            <button *ngIf="canEdit && !isGroup(c)" type="button" class="ts-icon-btn" (click)="$event.stopPropagation(); toggle(c)" [disabled]="busyId === c.id"
               [title]="(c.isActive === false ? 'APP.cpTurnOn' : 'APP.cpTurnOff') | translate">
               <i [class]="busyId === c.id ? 'pi pi-spin pi-spinner' : c.isActive === false ? 'ti ti-player-play' : 'ti ti-player-pause'"></i>
             </button>
-            <a *ngIf="canEdit" class="ts-icon-btn" [routerLink]="['/a/more/coupons', c.id, 'edit']" (click)="$event.stopPropagation()" [title]="'APP.edit' | translate"><i class="ti ti-pencil"></i></a>
-            <button *ngIf="canDelete" type="button" class="ts-icon-btn ts-danger-ink" (click)="$event.stopPropagation(); remove(c)" [title]="'APP.delete' | translate"><i class="ti ti-trash"></i></button>
+            <a *ngIf="canEdit && !isGroup(c)" class="ts-icon-btn" [routerLink]="['/a/more/coupons', c.id, 'edit']" (click)="$event.stopPropagation()" [title]="'APP.edit' | translate"><i class="ti ti-pencil"></i></a>
+            <button *ngIf="canDelete && !isGroup(c)" type="button" class="ts-icon-btn ts-danger-ink" (click)="$event.stopPropagation(); remove(c)" [title]="'APP.delete' | translate"><i class="ti ti-trash"></i></button>
           </div>
         </ng-template>
       </ts-paged-list>
@@ -557,12 +560,13 @@ export class SearchHistoryComponent implements OnInit {
 
     <ts-sheet [open]="!!picked" (openChange)="picked = null" [title]="picked?.code ?? ''" [footer]="false">
       <ng-container *ngIf="picked">
-        <ts-switch-row *ngIf="canEdit" [title]="'APP.cpActiveSwitch' | translate" [subtitle]="'APP.cpActiveHint' | translate"
+        <p class="ts-muted" *ngIf="isGroup(picked)">{{ 'APP.cpGroupNote' | translate }}</p>
+        <ts-switch-row *ngIf="canEdit && !isGroup(picked)" [title]="'APP.cpActiveSwitch' | translate" [subtitle]="'APP.cpActiveHint' | translate"
           [value]="picked.isActive !== false" [disabled]="busyId === picked.id" (valueChange)="toggle(picked, $event)"></ts-switch-row>
         <div class="ts-kv-grid">
           <div><small class="ts-muted">{{ 'APP.discount' | translate }}</small><b>{{ discount(picked) }}</b></div>
           <div><small class="ts-muted">{{ 'APP.cpStatus' | translate }}</small><b>{{ 'APP.cpStatus_' + picked.status | translate }}</b></div>
-          <div><small class="ts-muted">{{ 'APP.cpUsedPaid' | translate }}</small><b class="ts-num">{{ picked.usedCount }} / {{ picked.usageNumber }}</b></div>
+          <div><small class="ts-muted">{{ 'APP.cpUsedPaid' | translate }}</small><b class="ts-num">{{ picked.usedCount }}<ng-container *ngIf="!isGroup(picked)"> / {{ picked.usageNumber }}</ng-container></b></div>
           <div><small class="ts-muted">{{ 'APP.cpHeld' | translate }}</small><b class="ts-num">{{ picked.reservedCount }}</b></div>
         </div>
         <h4 class="ts-sheet-sub"><i class="ti ti-send"></i>{{ 'APP.cpDistribution' | translate }}</h4>
@@ -588,7 +592,7 @@ export class SearchHistoryComponent implements OnInit {
             <i class="ti ti-users"></i>{{ 'APP.cpRecipients' | translate }}
           </a>
         </ng-container>
-        <a *ngIf="canEdit" class="btn btn-primary ts-wide-btn" style="margin-top: 10px" [routerLink]="['/a/more/coupons', picked.id, 'edit']">
+        <a *ngIf="canEdit && !isGroup(picked)" class="btn btn-primary ts-wide-btn" style="margin-top: 10px" [routerLink]="['/a/more/coupons', picked.id, 'edit']">
           <i class="ti ti-pencil"></i>{{ 'APP.cpEdit' | translate }}
         </a>
       </ng-container>
@@ -606,7 +610,8 @@ export class CouponsComponent implements OnDestroy {
   distError: unknown = null;
   busyId: number | null = null;
 
-  readonly statuses = ['all', 'active', 'disabled', 'inactive', 'upcoming', 'expired', 'used', 'unused'].map((key) => ({
+  /** The status tabs, then where the coupon came from (the owner, 7 Dec 2026): the lucky wheel, the group discount. */
+  readonly statuses = ['all', 'active', 'disabled', 'inactive', 'upcoming', 'expired', 'used', 'unused', 'wheel', 'group'].map((key) => ({
     key,
     label: this.text.tr('APP.cpFilter_' + key)
   }));
@@ -624,7 +629,12 @@ export class CouponsComponent implements OnDestroy {
   }
 
   tone(status: string): Tone {
-    return status === 'active' ? 'ok' : status === 'upcoming' ? 'info' : status === 'usedUp' ? 'pending' : 'cancelled';
+    return status === 'active' ? 'ok' : status === 'upcoming' || status === 'auto' ? 'info' : status === 'usedUp' ? 'pending' : 'cancelled';
+  }
+
+  /** The group discount's hidden coupon: it works by itself, so it isn't edited, paused or deleted here. */
+  isGroup(c: any): boolean {
+    return c?.source === 'group';
   }
 
   discount(c: any): string {
