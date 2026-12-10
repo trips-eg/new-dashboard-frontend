@@ -18,6 +18,12 @@ export function restaurantDeliveryRoutes(root: string, data: Record<string, unkn
     r(':id/branches/:branch/place', () => import('./place.component').then((c) => c.RdBranchPlaceComponent)),
     r(':id/branches/:branch/settings', () => import('./settings.component').then((c) => c.RdDeliverySettingsComponent)),
     r(':id/branches/:branch/shift', () => import('./shift.component').then((c) => c.RdShiftComponent)),
+    r(':id/branches/:branch/orders', () => import('./orders.component').then((c) => c.RdBranchOrdersComponent)),
+    r(':id/orders', () => import('./orders.component').then((c) => c.RdOrdersComponent)),
+    r(':id/orders/:order', () => import('./order.component').then((c) => c.RdOrderComponent)),
+    r(':id/orders/:order/swap', () => import('./order.component').then((c) => c.RdSwapComponent)),
+    r(':id/orders/:order/courier', () => import('./order.component').then((c) => c.RdCourierComponent)),
+    r(':id/courier', () => import('./order.component').then((c) => c.RdCourierOrdersComponent)),
     r(':id/staff', () => import('./staff.component').then((c) => c.RdStaffComponent))
   ];
 }

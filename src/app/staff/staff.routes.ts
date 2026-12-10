@@ -24,6 +24,8 @@ export const STAFF_ROUTES: Routes = [
   { path: 'a/products/restaurants', loadComponent: () => import('./restaurants/restaurants.component').then((c) => c.RestaurantsComponent) },
   // a new restaurant and its form (6 Dec 2026, the owner: restaurants managed like outings); before ":id"
   { path: 'a/products/restaurants/new', loadComponent: () => import('./restaurants/restaurant-form.component').then((c) => c.RestaurantFormComponent) },
+  // «طلبات المطاعم» (10 Dec 2026): every restaurant's delivery and pickup orders, as Trips Partners' a/restaurants/orders; before ":id"
+  { path: 'a/products/restaurants/orders', loadComponent: () => import('./restaurants/delivery/orders.component').then((c) => c.RdOrdersComponent) },
   { path: 'a/products/restaurants/:id', loadComponent: () => import('./restaurants/restaurants.component').then((c) => c.RestaurantComponent) },
   { path: 'a/products/restaurants/:id/edit', loadComponent: () => import('./restaurants/restaurant-form.component').then((c) => c.RestaurantFormComponent) },
   // delivery from branches (10 Dec 2026): setup, branches and accounts, areas, settings, shift, orders, staff
