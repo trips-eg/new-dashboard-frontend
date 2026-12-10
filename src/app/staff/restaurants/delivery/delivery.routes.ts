@@ -14,5 +14,7 @@ export function restaurantDeliveryRoutes(root: string, data: Record<string, unkn
     r(':id/branches/excel', () => import('./branches.component').then((c) => c.RdBranchExcelComponent)),
     r(':id/branches/accounts', () => import('./branches.component').then((c) => c.RdBranchAccountsComponent)),
     r(':id/branches/:branch', () => import('./branches.component').then((c) => c.RdBranchHomeComponent)),
+    r(':id/branches/:branch/delivery', () => import('./areas.component').then((c) => c.RdBranchDeliveryComponent)),
+    r(':id/branches/:branch/place', () => import('./place.component').then((c) => c.RdBranchPlaceComponent)),
   ];
 }
