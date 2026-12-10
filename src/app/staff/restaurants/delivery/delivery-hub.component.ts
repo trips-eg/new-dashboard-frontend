@@ -6,6 +6,7 @@ import { KIT, StaffText } from '../../ui/kit';
 import { LISTS } from '../../ui/lists';
 import { CONTROLS } from '../../ui/controls';
 import { StaffSession } from '../../core/session';
+import { ApiError } from '../../core/staff-http';
 import { fmtNum, fmtTime, parseDate } from '../../core/format';
 import { AuditEntry, Branch, DeliveryApi } from './delivery-api';
 import { RD_UI, rdAgo, rdPath } from './delivery-ui';
@@ -20,6 +21,8 @@ import { RD_UI, rdAgo, rdPath } from './delivery-ui';
   standalone: true,
   imports: [CommonModule, TranslateModule, ...KIT, ...LISTS, ...CONTROLS, ...RD_UI],
   template: `
+    <!-- Shown once the server answers: hidden while the delivery API is not on the server yet (404). -->
+    <ng-container *ngIf="shown">
     <ts-card [title]="'RD.hubTitle' | translate" [subtitle]="branches.length ? ('RD.hubBranchesN' | translate: { n: num(branches.length) }) : ('RD.hubNoBranches' | translate)" icon="ti ti-motorbike">
       <ts-error *ngIf="error" [error]="error" (retry)="load()"></ts-error>
       <ng-container *ngIf="admin">
@@ -75,6 +78,7 @@ import { RD_UI, rdAgo, rdPath } from './delivery-ui';
     </ts-card>
 
     <ts-rd-branch-sheet *ngIf="sheetFor" [restaurantId]="restaurantId" [screen]="sheetFor" (closed)="sheetFor = null"></ts-rd-branch-sheet>
+    </ng-container>
   `,
   styles: [
     `
@@ -94,6 +98,8 @@ export class RdHubComponent implements OnInit {
   branchId: number | null = null;
   switching = false;
   error: unknown = null;
+  /** False until the branches load, and while the server has no delivery API yet (404). */
+  shown = false;
   /** The branch screen the picker opens ('delivery', 'settings', 'shift'). */
   sheetFor: string | null = null;
   num = fmtNum;
@@ -119,12 +125,16 @@ export class RdHubComponent implements OnInit {
     this.error = null;
     this.api.branches(this.restaurantId).subscribe({
       next: (list) => {
+        this.shown = true;
         this.branches = list;
+        if (this.admin) this.api.audit(this.restaurantId).subscribe({ next: (a) => (this.audit = a), error: () => (this.audit = []) });
         if (this.branchId == null || !list.some((b) => b.id === this.branchId)) this.branchId = list[0]?.id ?? null;
       },
-      error: (e) => (this.error = e)
+      error: (e) => {
+        this.shown = !(e instanceof ApiError && e.status === 404);
+        this.error = e;
+      }
     });
-    if (this.admin) this.api.audit(this.restaurantId).subscribe({ next: (a) => (this.audit = a), error: () => (this.audit = []) });
   }
 
   chips() {
