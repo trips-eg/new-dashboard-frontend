@@ -7,7 +7,7 @@ import { KIT, StaffText } from '../../ui/kit';
 import { SheetComponent, StaffDialogs } from '../../ui/dialogs';
 import { ApiError } from '../../core/staff-http';
 import { fmtNum, fmtTime } from '../../core/format';
-import { DeliveryApi, DeliveryOrder, OrderLine, ordersQuery, OrdersPage } from './delivery-api';
+import { DeliveryApi, DeliveryOrder, OrderLine, ordersQuery, OrdersPage, restaurantTicketCode } from './delivery-api';
 import { RD_UI, RdScreen, rdMoney } from './delivery-ui';
 import { runOrderAction } from './orders.component';
 
@@ -132,9 +132,14 @@ export class RdHandOverComponent {
       this.error = this.text.tr('RD.handOverCode');
       return;
     }
+    const code = restaurantTicketCode(this.code);
+    if (!code) {
+      this.error = this.text.tr('RD.notATicket');
+      return;
+    }
     this.busy = true;
     this.error = null;
-    this.api.pickedUp(this.order.id, this.code).subscribe({
+    this.api.pickedUp(this.order.id, code).subscribe({
       next: (o) => {
         this.busy = false;
         this.done.emit(o);

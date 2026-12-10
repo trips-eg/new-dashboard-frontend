@@ -748,6 +748,24 @@ export interface DeliveryRules {
   noShowMinutes: number;
 }
 
+/**
+ * The code on a restaurant ticket, as the cashier types it (10 Dec 2026, Partners `restaurantTicketCode`):
+ * 6 random digits like 482071 (Arabic digits, spaces and a «TR-» prefix are fine), or an older «TR-» code
+ * of 8 characters. Null when it is neither. The order number shown everywhere is this code, never orderNumber.
+ */
+export function restaurantTicketCode(raw: string): string | null {
+  const c = String(raw ?? '')
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06f0-\u06f9]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+    .trim()
+    .replace(/[\s-]/g, '')
+    .toUpperCase();
+  const six = /^(?:TR)?(\d{6})$/.exec(c);
+  if (six) return six[1];
+  const old = /^(?:TR)?([A-Z0-9]{8})$/.exec(c);
+  return old ? `TR-${old[1]}` : null;
+}
+
 // ---------------- the calls ----------------
 
 /**
@@ -951,7 +969,7 @@ export class DeliveryApi {
     return this.act(id, 'ready');
   }
 
-  /** A pickup order needs the code on the customer's ticket (422 TICKET_CODE_WRONG on «code»); a courier sends none. */
+  /** A pickup order needs the code on the customer's ticket (see restaurantTicketCode) (422 TICKET_CODE_WRONG on «code»); a courier sends none. */
   pickedUp(id: number, code?: string | null): Observable<DeliveryOrder> {
     return this.act(id, 'picked-up', code == null ? {} : { code: code.trim() });
   }

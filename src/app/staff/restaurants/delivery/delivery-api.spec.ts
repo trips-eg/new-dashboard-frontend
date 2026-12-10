@@ -4,6 +4,7 @@ import { ApiError, StaffHttp } from '../../core/staff-http';
 import { RestaurantsApi } from '../restaurants-api';
 import {
   DeliveryApi,
+  restaurantTicketCode,
   branchInputJson,
   dateRange,
   emptyBranchInput,
@@ -183,5 +184,14 @@ describe('restaurant delivery api', () => {
     expect(dateRange('7d', new Date(2026, 11, 10, 15))).toEqual({ from: '2026-12-04', to: '2026-12-10' });
     expect(waNumber('010 1234 5678', 'Egypt')).toBe('201012345678');
     expect(waNumber('0551234567', 'SaudiArabia')).toBe('966551234567');
+  });
+  it('reads a restaurant ticket code: 6 digits, or an old TR- code', () => {
+    expect(restaurantTicketCode('482071')).toBe('482071');
+    expect(restaurantTicketCode(' ٤٨٢ ٠٧١ ')).toBe('482071');
+    expect(restaurantTicketCode('tr-482071')).toBe('482071');
+    expect(restaurantTicketCode('TR-48207153')).toBe('TR-48207153');
+    expect(restaurantTicketCode('48207153')).toBe('TR-48207153');
+    expect(restaurantTicketCode('4820')).toBeNull();
+    expect(restaurantTicketCode('')).toBeNull();
   });
 });

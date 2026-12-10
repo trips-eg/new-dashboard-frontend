@@ -213,7 +213,7 @@ export class RdRulesSheetComponent implements OnInit {
         <div class="ts-rd-grid">
           <button *ngFor="let o of page.items; trackBy: byId" type="button" class="ts-list-card rd-order-card" (click)="open(o)">
             <span class="ts-spread">
-              <strong class="ts-grow ts-num" dir="ltr" style="text-align: start">#{{ o.code || o.orderNumber || o.id }}</strong>
+              <strong class="ts-grow ts-num" dir="ltr" style="text-align: start">#{{ o.code || '—' }}</strong>
               <ts-rd-status [status]="o.status"></ts-rd-status>
             </span>
             <span class="ts-muted">{{ join(o.customerName, ago(o.createdAt)) }}</span>
