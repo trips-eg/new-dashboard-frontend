@@ -60,7 +60,7 @@ import { RD_UI, rdAgo, rdPath } from './delivery-ui';
         <div class="ts-rd-hub__audit">
           <div class="ts-spread">
             <strong class="ts-grow">{{ 'RD.auditTitle' | translate }}</strong>
-            <button type="button" class="btn btn-link btn-sm" (click)="open('staff')"><i class="ti ti-users"></i>{{ 'RD.staffTitle' | translate }}</button>
+            <!-- 10 Dec 2026, the owner: no branch employees; each branch's own account runs it. «الموظفين» has no entry (its route stays for accounts made before), as in Partners. -->
           </div>
           <p *ngIf="!audit.length" class="ts-muted" style="margin: 6px 0 0">{{ 'RD.auditEmpty' | translate }}</p>
           <div *ngFor="let e of audit.slice(0, 8)" class="ts-rd-line">
