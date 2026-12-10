@@ -1,0 +1,240 @@
+// Restaurant delivery from branches (10 Dec 2026): the pieces of Trips Partners' delivery screens (delivery-ui.ts).
+
+.ts-rd-step {
+  border-top: 3px solid var(--ts-navy);
+}
+
+.ts-rd-step__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.ts-rd-step__title {
+  flex: 1;
+  min-width: 0;
+}
+
+.ts-rd-step__title h2 {
+  margin: 0;
+  color: var(--ts-ink);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.ts-rd-step__title p {
+  margin: 2px 0 0;
+  color: var(--ts-ink-faint);
+  font-size: 12px;
+}
+
+.ts-rd-step__body:not(:empty) {
+  margin-top: 12px;
+}
+
+.ts-rd-row {
+  --rd-color: var(--ts-navy);
+
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--ts-line-control);
+  border-radius: 14px;
+  background: var(--ts-surface);
+  color: var(--ts-ink);
+  text-align: start;
+}
+
+.ts-rd-row:hover:not(:disabled) {
+  box-shadow: var(--ts-shadow-raised);
+}
+
+.ts-rd-row:disabled {
+  opacity: 0.55;
+}
+
+.ts-rd-row.is-highlight {
+  border-color: var(--rd-color);
+  background: color-mix(in srgb, var(--rd-color) 6%, var(--ts-surface));
+}
+
+.ts-rd-row__icon {
+  color: var(--rd-color);
+  font-size: 22px;
+}
+
+.ts-rd-row__main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ts-rd-row__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.ts-rd-row small {
+  color: var(--ts-ink-faint);
+  font-size: 12px;
+}
+
+.ts-rd-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 12px;
+  border: 1px solid #c9dbf7;
+  border-radius: 12px;
+  background: #eaf2ff;
+  color: #1e4fa0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.ts-rd-note > i {
+  font-size: 18px;
+  line-height: 1.3;
+}
+
+.ts-rd-note--pending {
+  border-color: var(--ts-pend-line);
+  background: var(--ts-pend-bg);
+  color: var(--ts-pend-ink);
+}
+
+.ts-rd-note--ok {
+  border-color: var(--ts-ok-line);
+  background: var(--ts-ok-bg);
+  color: var(--ts-ok-fg);
+}
+
+.ts-rd-note--danger {
+  border-color: var(--ts-danger-line);
+  background: var(--ts-danger-soft);
+  color: var(--ts-danger-ink);
+}
+
+.ts-rd-note--neutral {
+  border-color: var(--ts-line);
+  background: var(--ts-subtle);
+  color: var(--ts-ink-nav);
+}
+
+.ts-rd-copy {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid var(--ts-line-control);
+  border-radius: 10px;
+  background: var(--ts-subtle);
+  color: var(--ts-ink);
+  font-family: var(--ts-font-latin);
+  font-weight: 600;
+}
+
+.ts-rd-copy bdi {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ts-rd-copy > i:first-child {
+  color: #7b5cc4;
+}
+
+.ts-rd-copy__btn {
+  color: var(--ts-navy);
+}
+
+.ts-rd-can {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+}
+
+.ts-rd-can > span {
+  flex: 1;
+}
+
+.ts-rd-can > i:first-child {
+  color: var(--ts-ink-muted);
+  font-size: 20px;
+}
+
+.ts-rd-can .is-yes {
+  color: var(--ts-ok-fg);
+  font-size: 20px;
+}
+
+.ts-rd-can .is-no {
+  color: var(--ts-danger);
+  font-size: 20px;
+}
+
+.ts-rd-new {
+  padding: 1px 7px;
+  border-radius: 99px;
+  background: #efe9fb;
+  color: #7b5cc4;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ts-rd-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 99px;
+  background: var(--ts-danger);
+  color: #fff;
+  font-family: var(--ts-font-latin);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ts-rd-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 10px;
+}
+
+.ts-rd-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--ts-line-table);
+}
+
+.ts-rd-line:last-child {
+  border-bottom: 0;
+}
+
+.ts-rd-line__main {
+  flex: 1;
+  min-width: 0;
+}
+
+.ts-rd-line__main small {
+  display: block;
+  color: var(--ts-ink-faint);
+  font-size: 12px;
+}

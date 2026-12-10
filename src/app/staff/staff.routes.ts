@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { tripStarPermissionGuard } from '../shared/guards/trip-star-permission.guard';
+import { restaurantDeliveryRoutes } from './restaurants/delivery/delivery.routes';
 
 /**
  * The screens of the TRIPS Staff app, at the same paths as in the app (/a/... for admins, /v/... for vendors).
@@ -25,6 +26,8 @@ export const STAFF_ROUTES: Routes = [
   { path: 'a/products/restaurants/new', loadComponent: () => import('./restaurants/restaurant-form.component').then((c) => c.RestaurantFormComponent) },
   { path: 'a/products/restaurants/:id', loadComponent: () => import('./restaurants/restaurants.component').then((c) => c.RestaurantComponent) },
   { path: 'a/products/restaurants/:id/edit', loadComponent: () => import('./restaurants/restaurant-form.component').then((c) => c.RestaurantFormComponent) },
+  // delivery from branches (10 Dec 2026): setup, branches and accounts, areas, settings, shift, orders, staff
+  ...restaurantDeliveryRoutes('a/products/restaurants'),
   // «السينمات» (6 Dec 2026): outings with Kind = 1, the same screens and permissions as the outings
   { path: 'a/products/cinemas', loadComponent: () => import('./products/product-lists.component').then((c) => c.ProductListComponent), data: { listKey: 'outings', kind: 1 } },
   { path: 'a/products/cinemas/:id', loadComponent: () => import('./products/product-details.component').then((c) => c.ProductDetailsComponent), data: { listKey: 'outings', kind: 1 } },
@@ -43,6 +46,7 @@ export const STAFF_ROUTES: Routes = [
   { path: 'v/products/restaurants/new', loadComponent: () => import('./restaurants/restaurant-form.component').then((c) => c.RestaurantFormComponent), data: { vendor: true } },
   { path: 'v/products/restaurants/:id', loadComponent: () => import('./restaurants/restaurants.component').then((c) => c.RestaurantComponent), data: { vendor: true } },
   { path: 'v/products/restaurants/:id/edit', loadComponent: () => import('./restaurants/restaurant-form.component').then((c) => c.RestaurantFormComponent), data: { vendor: true } },
+  ...restaurantDeliveryRoutes('v/products/restaurants', { vendor: true }),
   { path: 'v/products/:type/:id', loadComponent: () => import('./products/product-details.component').then((c) => c.ProductDetailsComponent), data: { vendor: true } },
 
   // ---- product and home-content forms (the id of an edit comes as ?id=) ----

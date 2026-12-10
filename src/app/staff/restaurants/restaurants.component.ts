@@ -13,6 +13,7 @@ import { RestaurantDish, RestaurantsApi, StaffRestaurant, cuisineLabel, dishRequ
 import { RESTAURANT_MANAGE } from './restaurant-manage';
 import { mapLinkOf } from './map-link';
 import { HOW_RESTAURANT, HOW_RESTAURANTS, HowItWorksComponent } from '../ui/how-it-works';
+import { RdHubComponent } from './delivery/delivery-hub.component';
 
 // The model and the API moved to restaurants-api.ts (6 Dec 2026); the screens and specs still import them from here
 export * from './restaurants-api';
@@ -30,6 +31,8 @@ export * from './restaurants-api';
     <div class="ts-screen" [class.ts-embedded]="embedded">
       <ts-appbar *ngIf="!embedded" [title]="'APP.restaurantsTitle' | translate" [subtitle]="'APP.restaurantsCount' | translate: { n: num(rows.length) }">
         <a *ngIf="canCreate" class="ts-fab ts-fab--float" [routerLink]="[base, 'new']"><i class="ti ti-plus"></i>{{ 'APP.rsNew' | translate }}</a>
+        <!-- «طلبات المطاعم» (10 Dec 2026): every restaurant's delivery and pickup orders -->
+        <a *ngIf="!vendor" class="btn btn-secondary" [routerLink]="[base, 'orders']"><i class="ti ti-receipt"></i>{{ 'RD.restaurantsOrders' | translate }}</a>
       </ts-appbar>
       <ts-how-it-works *ngIf="!embedded" key="restaurants" [steps]="how"></ts-how-it-works>
       <div class="ts-listbar">
@@ -189,7 +192,7 @@ export class RestaurantsComponent implements OnInit {
 @Component({
   selector: 'ts-restaurant',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule, ...KIT, ...RESTAURANT_MANAGE, HowItWorksComponent],
+  imports: [CommonModule, RouterModule, TranslateModule, ...KIT, ...RESTAURANT_MANAGE, HowItWorksComponent, RdHubComponent],
   template: `
     <div class="ts-screen ts-screen--narrow">
       <ts-appbar [title]="r?.name || ('APP.restaurantsTitle' | translate)">
@@ -323,6 +326,9 @@ export class RestaurantsComponent implements OnInit {
             </ts-info>
           </ng-container>
         </ts-card>
+
+        <!-- delivery from branches (10 Dec 2026): setup, branches, areas, settings, shift, orders -->
+        <ts-rd-hub *ngIf="canWrite" [restaurantId]="id"></ts-rd-hub>
 
         <ts-restaurant-bookings [restaurantId]="id"></ts-restaurant-bookings>
 
@@ -463,6 +469,8 @@ export class RestaurantComponent implements OnInit {
 
   ngOnInit(): void {
     this.id = +this.route.snapshot.paramMap.get('id')!;
+    // «جهّز التوصيل» (10 Dec 2026) opens the page with the menu import sheet
+    if (typeof history !== 'undefined' && history.state?.sheet === 'import' && this.canWrite) this.sheet = 'import';
     this.load();
   }
 

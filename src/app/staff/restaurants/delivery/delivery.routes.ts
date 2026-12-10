@@ -1,0 +1,18 @@
+import { Routes } from '@angular/router';
+
+/**
+ * A restaurant's delivery screens (10 Dec 2026), under the restaurant's own path as in Trips Partners'
+ * delivery_routes.dart (`:id/setup`, `:id/branches/…`, `:id/orders/…`, `:id/staff`). [root] is
+ * 'a/products/restaurants' or, for a vendor, 'v/products/restaurants'. The fixed paths come before `:branch` / `:order`.
+ */
+export function restaurantDeliveryRoutes(root: string, data: Record<string, unknown> = {}): Routes {
+  const r = (path: string, load: () => Promise<any>): Routes[number] => ({ path: `${root}/${path}`, loadComponent: load, data });
+  return [
+    r(':id/setup', () => import('./setup.component').then((c) => c.RdSetupComponent)),
+    r(':id/branches', () => import('./branches.component').then((c) => c.RdBranchesComponent)),
+    r(':id/branches/new', () => import('./branches.component').then((c) => c.RdBranchAddComponent)),
+    r(':id/branches/excel', () => import('./branches.component').then((c) => c.RdBranchExcelComponent)),
+    r(':id/branches/accounts', () => import('./branches.component').then((c) => c.RdBranchAccountsComponent)),
+    r(':id/branches/:branch', () => import('./branches.component').then((c) => c.RdBranchHomeComponent)),
+  ];
+}

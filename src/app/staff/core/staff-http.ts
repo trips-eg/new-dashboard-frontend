@@ -191,6 +191,11 @@ export class StaffHttp {
       catchError((e) => throwError(() => this.toError(e)))
     );
   }
+
+  /** A file made by a POST (the branch accounts' sheet, 10 Dec 2026). */
+  postBlob(path: string, body: unknown = {}): Observable<Blob> {
+    return this.http.post(this.url(path), body, { headers: this.headers(), responseType: 'blob' }).pipe(catchError((e) => throwError(() => this.toError(e))));
+  }
 }
 
 /** The server stores images as paths on its own host ("/images/Travel/x.jpg"): this makes them full URLs. */
