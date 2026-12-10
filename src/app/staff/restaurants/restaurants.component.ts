@@ -255,6 +255,10 @@ export class RestaurantsComponent implements OnInit {
           </div>
         </ts-card>
 
+        <!-- delivery from branches (10 Dec 2026): setup, branches, areas on the map, settings, shift, orders.
+             Right under «إدارة المطعم» (11 Dec 2026, the owner couldn't find it under a long menu). -->
+        <ts-rd-hub *ngIf="canWrite" [restaurantId]="id"></ts-rd-hub>
+
         <ts-card [title]="'APP.restaurantHours' | translate" icon="ti ti-clock">
           <button card-action *ngIf="canWrite" type="button" class="btn btn-link" (click)="sheet = 'hours'"><i class="ti ti-edit"></i>{{ 'APP.edit' | translate }}</button>
           <ts-info *ngFor="let d of days" [label]="d.name" [value]="d.hours || ('APP.restaurantClosedDay' | translate)" [numeric]="false"></ts-info>
@@ -326,9 +330,6 @@ export class RestaurantsComponent implements OnInit {
             </ts-info>
           </ng-container>
         </ts-card>
-
-        <!-- delivery from branches (10 Dec 2026): setup, branches, areas, settings, shift, orders -->
-        <ts-rd-hub *ngIf="canWrite" [restaurantId]="id"></ts-rd-hub>
 
         <ts-restaurant-bookings [restaurantId]="id"></ts-restaurant-bookings>
 
