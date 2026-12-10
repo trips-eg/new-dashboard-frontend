@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Observable, of, throwError } from 'rxjs';
 import { ApiError, StaffHttp } from '../../core/staff-http';
-import { RestaurantsApi } from '../restaurants-api';
+import { RestaurantsApi, tripsFeeOf } from '../restaurants-api';
 import {
   DeliveryApi,
   restaurantTicketCode,
@@ -193,5 +193,11 @@ describe('restaurant delivery api', () => {
     expect(restaurantTicketCode('48207153')).toBe('TR-48207153');
     expect(restaurantTicketCode('4820')).toBeNull();
     expect(restaurantTicketCode('')).toBeNull();
+  });
+  it('reads a restaurant Trips fee: fixed, percent or the general one', () => {
+    expect(tripsFeeOf({ tripsFeeType: 'Fixed', tripsFeeValue: 25 })).toEqual({ type: 'fixed', value: 25 });
+    expect(tripsFeeOf({ tripsFeeType: 'percent', tripsFeeValue: 7.5 })).toEqual({ type: 'percent', value: 7.5 });
+    expect(tripsFeeOf({ tripsFeeType: null, tripsFeeValue: 10 })).toEqual({ type: null, value: null });
+    expect(tripsFeeOf(null)).toEqual({ type: null, value: null });
   });
 });

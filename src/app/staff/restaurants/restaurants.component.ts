@@ -14,6 +14,7 @@ import { RESTAURANT_MANAGE } from './restaurant-manage';
 import { mapLinkOf } from './map-link';
 import { HOW_RESTAURANT, HOW_RESTAURANTS, HowItWorksComponent } from '../ui/how-it-works';
 import { RdHubComponent } from './delivery/delivery-hub.component';
+import { RestaurantTripsFeeComponent } from './trips-fee.component';
 
 // The model and the API moved to restaurants-api.ts (6 Dec 2026); the screens and specs still import them from here
 export * from './restaurants-api';
@@ -192,7 +193,7 @@ export class RestaurantsComponent implements OnInit {
 @Component({
   selector: 'ts-restaurant',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule, ...KIT, ...RESTAURANT_MANAGE, HowItWorksComponent, RdHubComponent],
+  imports: [CommonModule, RouterModule, TranslateModule, ...KIT, ...RESTAURANT_MANAGE, HowItWorksComponent, RdHubComponent, RestaurantTripsFeeComponent],
   template: `
     <div class="ts-screen ts-screen--narrow">
       <ts-appbar [title]="r?.name || ('APP.restaurantsTitle' | translate)">
@@ -254,6 +255,9 @@ export class RestaurantsComponent implements OnInit {
             <button type="button" class="ts-action-chip" (click)="sheet = 'delivery'"><i class="ti ti-motorbike"></i>{{ 'APP.rsDeliveryEdit' | translate }}</button>
           </div>
         </ts-card>
+
+        <!-- «رسوم Trips» of this restaurant (11 Dec 2026): a fixed amount or a percent of every order; admins only -->
+        <ts-restaurant-trips-fee *ngIf="canAdmin" [r]="r" (saved)="load()"></ts-restaurant-trips-fee>
 
         <!-- delivery from branches (10 Dec 2026): setup, branches, areas on the map, settings, shift, orders.
              Right under «إدارة المطعم» (11 Dec 2026, the owner couldn't find it under a long menu). -->

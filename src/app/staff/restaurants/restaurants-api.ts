@@ -23,6 +23,9 @@ export interface StaffRestaurant {
   acceptsDineIn: boolean;
   deliveryEnabled: boolean;
   featuredUntil?: string | null;
+  /** The restaurant's own Trips fee (11 Dec 2026): null = the finance settings' general restaurant fee. */
+  tripsFeeType?: string | null;
+  tripsFeeValue?: number | null;
   maxDiscountPercent: number;
   dishesCount: number;
   hiddenDishesCount: number;
@@ -305,6 +308,11 @@ export class RestaurantsApi {
     return this.http.put(`/api/staff/admin/restaurants/companies/${companyId}/partner-model`, { isRestaurant: true });
   }
 
+  /** PUT api/staff/admin/restaurants/{id}/trips-fee {type: null | 'fixed' | 'percent', value}: the restaurant's own Trips fee (admins only). */
+  setTripsFee(id: number, type: TripsFeeType, value: number | null): Observable<StaffRestaurant> {
+    return this.http.put<StaffRestaurant>(`/api/staff/admin/restaurants/${id}/trips-fee`, { type, value: type ? value : null });
+  }
+
   /** PUT api/staff/admin/restaurants/{id}/blocked: hides it from customers (admins only). */
   setBlocked(id: number, isBlocked: boolean): Observable<unknown> {
     return this.http.put(`/api/staff/admin/restaurants/${id}/blocked`, { isBlocked });
@@ -328,4 +336,15 @@ export function restaurantState(r: StaffRestaurant): { label: string; tone: Rest
 
 export function isFeatured(r: StaffRestaurant, now = new Date()): boolean {
   return !!r.featuredUntil && new Date(r.featuredUntil) > now;
+}
+
+/** The Trips fee of a restaurant: a fixed amount on every order, a percent of the order's food, or null (the general fee). */
+export type TripsFeeType = 'fixed' | 'percent' | null;
+
+/** tripsFeeType/tripsFeeValue as the server sends them («Fixed», «percent», 1, 2...), read the same way. */
+export function tripsFeeOf(r: Pick<StaffRestaurant, 'tripsFeeType' | 'tripsFeeValue'> | null | undefined): { type: TripsFeeType; value: number | null } {
+  const t = String(r?.tripsFeeType ?? '').toLowerCase();
+  const type: TripsFeeType = t === 'fixed' || t === '1' ? 'fixed' : t === 'percent' || t === '2' ? 'percent' : null;
+  const v = r?.tripsFeeValue;
+  return { type, value: type && typeof v === 'number' && !isNaN(v) ? v : null };
 }
