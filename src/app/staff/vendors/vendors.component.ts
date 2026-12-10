@@ -19,6 +19,7 @@ import { StaffAnalyticsService, presetRange } from 'src/app/demo/pages/staff-ana
 import { ItemTypeInfo, itemType } from '../core/enums';
 import { ProductRow, ProductsApi } from '../products/products-api';
 import { ProductCardComponent } from '../products/product-lists.component';
+import { VendorRestaurantsComponent, setVendorRestaurants } from './vendor-restaurants.component';
 
 @Injectable({ providedIn: 'root' })
 export class VendorsApi {
@@ -168,7 +169,7 @@ interface VendorProducts {
 @Component({
   selector: 'ts-vendor',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule, ...KIT, KpiTileComponent, ProductCardComponent],
+  imports: [CommonModule, RouterModule, TranslateModule, ...KIT, KpiTileComponent, ProductCardComponent, VendorRestaurantsComponent],
   template: `
     <div class="ts-screen ts-screen--narrow">
       <ts-appbar [title]="c?.name || ('APP.vendor' | translate)">
@@ -261,6 +262,8 @@ interface VendorProducts {
           </ts-card>
         </ng-container>
         <a class="btn btn-secondary ts-wide-btn" [routerLink]="['/a/more/vendors', id, 'users']"><i class="ti ti-users"></i>{{ 'APP.vendorTeam' | translate }}</a>
+        <!-- «وحدة المطاعم» (11 Dec 2026, as in Trips Partners): the restaurants module on or off for this vendor -->
+        <ts-vendor-restaurants *ngIf="canEdit" [companyId]="id"></ts-vendor-restaurants>
         <button *ngIf="canEdit && !c.isBlocked && c.isActive != null" type="button" class="btn ts-wide-btn" [class.btn-primary]="!c.isActive" [class.btn-outline-secondary]="c.isActive" [disabled]="switching" (click)="toggleActive()" style="margin-top: 10px">
           <i class="ti" [class.ti-player-play]="!c.isActive" [class.ti-player-pause]="c.isActive"></i>{{ (c.isActive ? 'APP.deactivateVendor' : 'APP.activateVendor') | translate }}
         </button>
@@ -473,7 +476,7 @@ const MODULE_LABEL: Record<(typeof MODULE_KEYS)[number], string> = { Travel: 'AP
 @Component({
   selector: 'ts-vendor-form',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, ...KIT, ...FORM_KIT, SwitchRowComponent],
+  imports: [CommonModule, FormsModule, TranslateModule, ...KIT, ...FORM_KIT, SwitchRowComponent, VendorRestaurantsComponent],
   template: `
     <div class="ts-screen ts-screen--narrow">
       <ts-appbar
@@ -495,6 +498,9 @@ const MODULE_LABEL: Record<(typeof MODULE_KEYS)[number], string> = { Travel: 'AP
             <ts-switch-row [title]="moduleLabel[m] | translate" [(value)]="on[m]"></ts-switch-row>
             <ts-field *ngIf="on[m]" [label]="'APP.commissionRate' | translate" [number]="true" suffix="%" [(value)]="rates[m]"></ts-field>
           </ng-container>
+          <!-- «مطاعم» (11 Dec 2026, as in Trips Partners): a new vendor's switch, turned on right after it is made; an existing vendor's on/off -->
+          <ts-switch-row *ngIf="!id" [title]="'APP.moduleRestaurants' | translate" [subtitle]="'APP.rsModuleHint' | translate" [(value)]="restaurants"></ts-switch-row>
+          <ts-vendor-restaurants *ngIf="id" [companyId]="id"></ts-vendor-restaurants>
           <ts-switch-row [title]="'APP.customTrips' | translate" [(value)]="customTrips"></ts-switch-row>
         </ts-form-section>
         <ts-form-section [title]="'APP.vendorPapers' | translate" [subtitle]="id ? ('APP.papersAddHint' | translate) : null" icon="ti ti-file-certificate" kind="media">
@@ -549,6 +555,9 @@ export class VendorFormComponent implements OnInit {
   on: Record<string, boolean> = { Travel: false, Out: false, Hajj: false, Hotel: false };
   rates: Record<string, string> = { Travel: '', Out: '', Hajj: '', Hotel: '' };
   customTrips = true;
+  /** «مطاعم» of a new vendor: the restaurants module, switched on once the vendor is made. */
+  restaurants = false;
+  private readonly staffHttp = inject(StaffHttp);
   role: string | null = null;
   roles: any[] = [];
   private salesId: number | null = null;
@@ -639,6 +648,10 @@ export class VendorFormComponent implements OnInit {
             }
           )
         );
+        if (this.restaurants && created?.companyId) {
+          // the vendor is made; a failed switch only says so (it can be switched on from the vendor's page)
+          await firstValueFrom(setVendorRestaurants(this.staffHttp, created.companyId, true)).catch((e) => this.text.showError(e));
+        }
         this.text.showDone(this.text.tr('APP.vendorCreated'));
         this.router.navigate(['/a/more/vendors', created?.companyId], { replaceUrl: true });
       }

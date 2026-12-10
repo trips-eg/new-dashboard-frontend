@@ -1786,6 +1786,13 @@
     "DOWNLOAD_APP": "Get the Trips Partners app"
   },
   "APP": {
+    "moduleRestaurants": "Restaurants",
+    "rsModule": "Restaurants module",
+    "rsModuleHint": "Switching it on lets this partner add its restaurant and a discounted menu from «My restaurant».",
+    "rsModuleOn": "Turn restaurants on for this partner",
+    "rsModuleOff": "Turn restaurants off for this partner",
+    "rsModuleIsOn": "Restaurants are on for this partner",
+    "rsModuleIsOff": "Restaurants are off for this partner",
     "categoryIcon": "Icon",
     "chooseIcon": "Choose an icon",
     "changeIcon": "Change the icon",

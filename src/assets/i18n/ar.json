@@ -1822,6 +1822,13 @@
     "DOWNLOAD_APP": "حمّل تطبيق Trips Partners"
   },
   "APP": {
+    "moduleRestaurants": "مطاعم",
+    "rsModule": "وحدة المطاعم",
+    "rsModuleHint": "تشغيلها بيخلّي الشريك ده يضيف مطعمه ومنيو بالخصم من «مطعمي».",
+    "rsModuleOn": "شغّل المطاعم للشريك ده",
+    "rsModuleOff": "اقفل المطاعم للشريك ده",
+    "rsModuleIsOn": "المطاعم شغّالة للشريك ده",
+    "rsModuleIsOff": "المطاعم مقفولة للشريك ده",
     "categoryIcon": "الأيقونة",
     "chooseIcon": "اختار أيقونة",
     "changeIcon": "غيّر الأيقونة",
