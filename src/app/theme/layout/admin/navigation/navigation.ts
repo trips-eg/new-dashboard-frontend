@@ -380,6 +380,22 @@ const STAFF_ANALYTICS_REPORTS = {
   ]
 };
 
+/** «المطاعم» (11 Dec 2026): the restaurants, every restaurant's orders and the customers' complaints, for the Trips team. */
+const STAFF_RESTAURANTS = {
+  id: 'staff-restaurants',
+  title: 'RC.menuGroup',
+  type: 'collapse',
+  classes: 'nav-item',
+  icon: 'fas fa-utensils',
+  breadcrumbs: false,
+  adminOnly: true,
+  children: [
+    { id: 'rs-list', title: 'APP.restaurantsTitle', type: 'item', classes: 'nav-item', url: '/a/products/restaurants', icon: 'fas fa-utensils', breadcrumbs: false, permissions: [Permissions.BookingView] },
+    { id: 'rs-orders', title: 'RD.restaurantsOrders', type: 'item', classes: 'nav-item', url: '/a/products/restaurants/orders', icon: 'fas fa-receipt', breadcrumbs: false, permissions: [Permissions.BookingView] },
+    { id: 'rs-complaints', title: 'RC.title', type: 'item', classes: 'nav-item', url: '/a/products/restaurants/complaints', icon: 'fas fa-comment-dots', breadcrumbs: false, permissions: [Permissions.BookingView] }
+  ]
+};
+
 const STAFF_SUPPORT_USERS = {
   id: 'staff-support-users',
   title: 'APP.groupSupportUsers',
@@ -1142,6 +1158,7 @@ const NavigationItems = [
     permissions: [Permissions.BookingView],
     vendorOnly: true
   },
+  STAFF_RESTAURANTS,
   STAFF_SUPPORT_USERS,
   STAFF_MARKETING,
   // «عجلة الحظ» of the customer app (3 Dec 2026): the coupons' permission
