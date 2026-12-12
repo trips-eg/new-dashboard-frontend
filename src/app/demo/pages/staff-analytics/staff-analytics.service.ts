@@ -79,6 +79,37 @@ export interface Ranked {
   alert: string | null;
 }
 
+/** One product of «المنتجات الأكثر مشاهدة» (12 Dec 2026): how many times customers opened its page in the app. */
+export interface ProductViewsRow {
+  itemType: number;
+  itemId: number;
+  name: string;
+  vendorName: string | null;
+  today: number;
+  /** The last 7 days, today included. */
+  week: number;
+  /** The last 30 days, today included. */
+  month: number;
+  /** The picked period. */
+  inRange: number;
+  /** Distinct customers (signed in, else by phone) in the picked period. */
+  viewersInRange: number;
+}
+
+/** GET staff/analytics/product-views: every product's views together, and the most viewed ones. */
+export interface ProductViews {
+  /** The first day a view was counted (yyyy-MM-dd), or null. */
+  trackingSince: string | null;
+  from: string;
+  to: string;
+  today: number;
+  week: number;
+  month: number;
+  inRange: number;
+  productsInRange: number;
+  items: ProductViewsRow[];
+}
+
 export interface Departure {
   itemType: number;
   itemId: number;
@@ -294,6 +325,11 @@ export class StaffAnalyticsService {
 
   engagement(r: Range): Observable<any> {
     return this.get('analytics/engagement', this.params(r));
+  }
+
+  /** The most viewed products of the range (module 1 trips, 2 outings, 4 Hajj/Umrah; null = all), up to [take]. */
+  productViews(r: Range, module: number | null = null, take = 200): Observable<ProductViews> {
+    return this.get('analytics/product-views', this.params(r, module ? { module, take } : { take }));
   }
 
   funnel(r: Range): Observable<any> {

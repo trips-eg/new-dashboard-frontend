@@ -324,6 +324,18 @@ const STAFF_ANALYTICS = {
         permissions: [Permissions.BookingView],
         adminOnly: true
       },
+      // «المنتجات الأكثر مشاهدة» (12 Dec 2026)
+      {
+        id: 'staff-analytics-product-views',
+        title: 'PV.tab',
+        type: 'item',
+        classes: 'nav-item',
+        url: '/analytics/product-views',
+        icon: 'fas fa-eye',
+        breadcrumbs: false,
+        permissions: [Permissions.BookingView],
+        adminOnly: true
+      },
       {
         id: 'staff-analytics-reports',
         title: 'STAFF_UI.REPORTS',

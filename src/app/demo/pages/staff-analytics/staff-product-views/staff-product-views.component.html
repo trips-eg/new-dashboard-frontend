@@ -1,0 +1,124 @@
+<div class="ts-kpi-grid" *ngIf="loading && !data" aria-busy="true">
+  <div class="ts-skeleton"></div>
+  <div class="ts-skeleton"></div>
+  <div class="ts-skeleton"></div>
+  <div class="ts-skeleton"></div>
+</div>
+
+<div class="ts-error" *ngIf="failed" role="alert">
+  <i class="ti ti-alert-triangle" aria-hidden="true"></i>
+  <span>{{ 'STAFF_UI.LOAD_FAILED' | translate }}</span>
+  <button type="button" class="btn btn-secondary" (click)="load()"><i class="ti ti-refresh" aria-hidden="true"></i>{{ 'STAFF_UI.RETRY' | translate }}</button>
+</div>
+
+<ng-container *ngIf="data as d">
+  <div [class.is-loading]="loading">
+    <div class="ts-kpi-grid">
+      <ts-kpi [label]="'PV.today' | translate" icon="ti ti-eye" tone="info" [value]="fmtNum(d.today)"></ts-kpi>
+      <ts-kpi [label]="'PV.week' | translate" icon="ti ti-calendar-week" tone="neutral" [value]="fmtNum(d.week)"></ts-kpi>
+      <ts-kpi [label]="'PV.month' | translate" icon="ti ti-calendar-month" tone="neutral" [value]="fmtNum(d.month)"></ts-kpi>
+      <ts-kpi
+        [label]="'PV.period' | translate"
+        icon="ti ti-calendar-event"
+        tone="revenue"
+        [value]="fmtNum(d.inRange)"
+        [footnote]="'PV.productsInRange' | translate: { n: fmtNum(d.productsInRange) }"
+      ></ts-kpi>
+    </div>
+
+    <section class="ts-section">
+      <div class="ts-section__head">
+        <span class="ts-section__chip" aria-hidden="true"><i class="ti ti-flame"></i></span>
+        <div class="ts-section__title">
+          <h2>{{ 'PV.title' | translate }}</h2>
+          <p>{{ 'PV.periodLine' | translate: { from: day(d.from), to: day(d.to) } }}</p>
+        </div>
+      </div>
+
+      <div class="pv-tools">
+        <div class="ts-chips ts-chips--wrap" role="group" [attr.aria-label]="'PV.module' | translate">
+          <button
+            *ngFor="let c of chips"
+            type="button"
+            class="ts-chip"
+            [class.is-selected]="module === c.value"
+            [attr.aria-pressed]="module === c.value"
+            (click)="setModule(c.value)"
+          >
+            {{ c.label | translate }}
+          </button>
+        </div>
+        <input
+          type="search"
+          class="form-control pv-search"
+          [value]="search"
+          [placeholder]="'PV.search' | translate"
+          [attr.aria-label]="'PV.search' | translate"
+          (input)="setSearch($any($event.target).value)"
+        />
+      </div>
+
+      <p class="ts-empty-note" *ngIf="!rows.length">{{ (search ? 'PV.noMatch' : 'PV.none') | translate }}</p>
+
+      <div class="pv-scroll" *ngIf="rows.length">
+        <table class="pv-table">
+          <thead>
+            <tr>
+              <th scope="col" class="pv-rank">#</th>
+              <th scope="col">{{ 'PV.product' | translate }}</th>
+              <th scope="col" class="pv-num" [attr.aria-sort]="sort === 'today' ? 'descending' : null">
+                <button type="button" class="pv-sort" [class.is-active]="sort === 'today'" (click)="setSort('today')">
+                  {{ 'PV.colToday' | translate }}<i *ngIf="sort === 'today'" class="ti ti-arrow-down" aria-hidden="true"></i>
+                </button>
+              </th>
+              <th scope="col" class="pv-num" [attr.aria-sort]="sort === 'week' ? 'descending' : null">
+                <button type="button" class="pv-sort" [class.is-active]="sort === 'week'" (click)="setSort('week')">
+                  {{ 'PV.colWeek' | translate }}<i *ngIf="sort === 'week'" class="ti ti-arrow-down" aria-hidden="true"></i>
+                </button>
+              </th>
+              <th scope="col" class="pv-num" [attr.aria-sort]="sort === 'month' ? 'descending' : null">
+                <button type="button" class="pv-sort" [class.is-active]="sort === 'month'" (click)="setSort('month')">
+                  {{ 'PV.colMonth' | translate }}<i *ngIf="sort === 'month'" class="ti ti-arrow-down" aria-hidden="true"></i>
+                </button>
+              </th>
+              <th scope="col" class="pv-num" [attr.aria-sort]="sort === 'inRange' ? 'descending' : null">
+                <button type="button" class="pv-sort" [class.is-active]="sort === 'inRange'" (click)="setSort('inRange')">
+                  {{ 'PV.colPeriod' | translate }}<i *ngIf="sort === 'inRange'" class="ti ti-arrow-down" aria-hidden="true"></i>
+                </button>
+              </th>
+              <th scope="col" class="pv-num" [attr.aria-sort]="sort === 'viewersInRange' ? 'descending' : null">
+                <button type="button" class="pv-sort" [class.is-active]="sort === 'viewersInRange'" (click)="setSort('viewersInRange')" [title]="'PV.viewersHint' | translate">
+                  {{ 'PV.colViewers' | translate }}<i *ngIf="sort === 'viewersInRange'" class="ti ti-arrow-down" aria-hidden="true"></i>
+                </button>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let r of rows; let i = index; trackBy: byKey">
+              <td class="pv-rank">{{ i + 1 }}</td>
+              <td>
+                <div class="pv-name">
+                  <span class="pv-dot" [style.background]="moduleOf(r.itemType).bg" [style.color]="moduleOf(r.itemType).color" aria-hidden="true"><i [class]="moduleOf(r.itemType).icon"></i></span>
+                  <span>
+                    <a [routerLink]="link(r)">{{ r.name }}</a>
+                    <small>{{ moduleOf(r.itemType).key | translate }}<ng-container *ngIf="r.vendorName"> · {{ r.vendorName }}</ng-container></small>
+                  </span>
+                </div>
+              </td>
+              <td class="pv-num" [class.pv-zero]="!r.today" [class.pv-strong]="sort === 'today' && r.today">{{ fmtNum(r.today) }}</td>
+              <td class="pv-num" [class.pv-zero]="!r.week" [class.pv-strong]="sort === 'week' && r.week">{{ fmtNum(r.week) }}</td>
+              <td class="pv-num" [class.pv-zero]="!r.month" [class.pv-strong]="sort === 'month' && r.month">{{ fmtNum(r.month) }}</td>
+              <td class="pv-num" [class.pv-zero]="!r.inRange" [class.pv-strong]="sort === 'inRange' && r.inRange">{{ fmtNum(r.inRange) }}</td>
+              <td class="pv-num" [class.pv-zero]="!r.viewersInRange" [class.pv-strong]="sort === 'viewersInRange' && r.viewersInRange">{{ fmtNum(r.viewersInRange) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="pv-note">
+        {{ 'PV.note' | translate }}
+        <ng-container *ngIf="d.trackingSince"> {{ 'PV.since' | translate: { date: day(d.trackingSince) } }}</ng-container>
+      </p>
+    </section>
+  </div>
+</ng-container>

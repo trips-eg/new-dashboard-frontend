@@ -70,6 +70,12 @@ const routes: Routes = [
         loadComponent: () => import('./demo/pages/staff-analytics/analytics/staff-analytics.component').then((c) => c.StaffAnalyticsComponent),
         data: { view: 'customers' }
       },
+      // «المنتجات الأكثر مشاهدة» (12 Dec 2026)
+      {
+        path: 'analytics/product-views',
+        loadComponent: () => import('./demo/pages/staff-analytics/analytics/staff-analytics.component').then((c) => c.StaffAnalyticsComponent),
+        data: { view: 'views' }
+      },
       {
         path: 'analytics/reports',
         loadComponent: () => import('./demo/pages/staff-analytics/analytics/staff-analytics.component').then((c) => c.StaffAnalyticsComponent),

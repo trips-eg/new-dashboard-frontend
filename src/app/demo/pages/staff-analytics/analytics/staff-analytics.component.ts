@@ -1,4 +1,5 @@
 import { StaffCustomerInsightsComponent } from '../staff-customer-insights/staff-customer-insights.component';
+import { StaffProductViewsComponent } from '../staff-product-views/staff-product-views.component';
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
@@ -12,7 +13,7 @@ import { ConfigureService } from 'src/app/theme/shared/services/configure.servic
 import { Kpi, Range, RangeKey, StaffAnalyticsService, Subscription as ReportSubscription, moduleOf, presetRange } from '../staff-analytics.service';
 import { STAFF_UI, fmtCompact, fmtNum, fmtPct } from '../staff-ui';
 
-export type AnalyticsView = 'growth' | 'sales' | 'custom' | 'reports' | 'customers';
+export type AnalyticsView = 'growth' | 'sales' | 'custom' | 'reports' | 'customers' | 'views';
 
 /** Where a number leads (kpiTarget in the app): the dashboard list of the records behind it. */
 const ADMIN_TARGET: Record<string, string> = {
@@ -71,7 +72,7 @@ const STEP_LABEL: Record<string, string> = {
 @Component({
   selector: 'app-staff-analytics',
   standalone: true,
-  imports: [CommonModule, RouterModule, FormsModule, TranslateModule, InputSwitchModule, ...STAFF_UI, StaffCustomerInsightsComponent],
+  imports: [CommonModule, RouterModule, FormsModule, TranslateModule, InputSwitchModule, ...STAFF_UI, StaffCustomerInsightsComponent, StaffProductViewsComponent],
   templateUrl: './staff-analytics.component.html'
 })
 export class StaffAnalyticsComponent implements OnInit {
@@ -112,7 +113,7 @@ export class StaffAnalyticsComponent implements OnInit {
 
   /** Search, sales and custom trips are admin screens (the backend refuses vendors with 403). */
   get adminOnly(): boolean {
-    return this.isVendor && (this.view === 'sales' || this.view === 'custom' || this.view === 'customers');
+    return this.isVendor && (this.view === 'sales' || this.view === 'custom' || this.view === 'customers' || this.view === 'views');
   }
 
   get reports(): { key: string; label: string }[] {
@@ -155,8 +156,8 @@ export class StaffAnalyticsComponent implements OnInit {
     }
     this.loading = true;
     const r = this.range;
-    // The customers' tab loads its own numbers (app-staff-customer-insights)
-    if (this.view === 'customers') {
+    // The customers' and the product views' tabs load their own numbers (app-staff-customer-insights, app-staff-product-views)
+    if (this.view === 'customers' || this.view === 'views') {
       this.loading = false;
       return;
     }
