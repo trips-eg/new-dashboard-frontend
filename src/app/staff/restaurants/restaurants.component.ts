@@ -34,6 +34,8 @@ export * from './restaurants-api';
         <a *ngIf="canCreate" class="ts-fab ts-fab--float" [routerLink]="[base, 'new']"><i class="ti ti-plus"></i>{{ 'APP.rsNew' | translate }}</a>
         <!-- «طلبات المطاعم» (10 Dec 2026): every restaurant's delivery and pickup orders -->
         <a *ngIf="!vendor" class="btn btn-secondary" [routerLink]="[base, 'orders']"><i class="ti ti-receipt"></i>{{ 'RD.restaurantsOrders' | translate }}</a>
+        <!-- «شكاوى المطاعم» (11 Dec 2026) -->
+        <a *ngIf="!vendor" class="btn btn-secondary" [routerLink]="[base, 'complaints']"><i class="ti ti-message-report"></i>{{ 'RC.title' | translate }}</a>
       </ts-appbar>
       <ts-how-it-works *ngIf="!embedded" key="restaurants" [steps]="how"></ts-how-it-works>
       <div class="ts-listbar">
