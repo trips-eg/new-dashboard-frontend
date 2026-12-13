@@ -616,6 +616,11 @@ export function imagesToSend(order: ImageEntry[] | null | undefined, existingIds
             <i class="ti ti-replace"></i>
             <input type="file" [accept]="accept" (change)="replace(e.fileIndex!, $any($event.target).files); $any($event.target).value = ''" />
           </label>
+          <!-- 13 Dec 2026 (the owner: a Trip Star's picture could not be changed): one saved picture is replaced by a new file -->
+          <label *ngIf="!e.file && !multiple" class="ts-images__btn ts-images__replace-saved" [title]="'APP.replaceImage' | translate">
+            <i class="ti ti-replace"></i>
+            <input type="file" [accept]="accept" (change)="add($any($event.target).files); $any($event.target).value = ''" />
+          </label>
           <button *ngIf="e.file || removeExisting.observed" type="button" class="ts-images__btn ts-images__btn--danger" (click)="e.file ? remove(e.fileIndex!) : removeExisting.emit(e.saved!)" [attr.aria-label]="'APP.removeImage' | translate" [title]="'APP.removeImage' | translate">
             <i class="ti ti-trash"></i>
           </button>
