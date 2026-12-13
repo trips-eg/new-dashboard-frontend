@@ -4352,7 +4352,7 @@
     "colPeriod": "Period",
     "colViewers": "Customers in period",
     "viewersHint": "Distinct customers who opened the product in the period (one who opened it many times counts once)",
-    "note": "A view = a customer opened the product page in the Trips app. Counted for trips, outings and Hajj/Umrah; hotels, restaurants and the website are not counted yet.",
+    "note": "A view = a person opened the product page in the Trips app or on trips.eg, counted once a day per product however many times they open it. Price refreshes on the booking page and visits by Google and other bots are not counted. Counted for trips, outings and Hajj/Umrah; hotels and restaurants are not counted yet. Before 13/12/2026 each opening on the website counted, so those days are a little higher.",
     "since": "Counting since {{date}}."
   },
   "RC": {
