@@ -52,6 +52,11 @@ export class CustomersApi {
     );
   }
 
+  /** What «رصيد ترحيبي» gives this customer now: { amount, validityDays, signUpSwitchOn, alreadyGiven } (13 Dec 2026). */
+  welcomeBonus(userId: number): Observable<any> {
+    return this.http.get<any>(`/api/staff/customers/${userId}/welcome-bonus`);
+  }
+
   /** { summary, page } (StaffWalletTransactionPageDto). */
   transactions(q: StaffQuery): Observable<ListResult<any>> {
     return this.http.post<any>('/api/staff/wallet-transactions', queryJson(q)).pipe(map((d) => ({ page: asPage<any>(d?.page), summary: d?.summary })));
@@ -396,7 +401,24 @@ export class CustomerComponent implements OnInit {
           <strong class="ts-num">{{ balance | ts }} {{ 'APP.egp' | translate }}</strong>
         </ts-info>
       </ts-card>
-      <ts-card>
+      <ts-card *ngIf="!deduct">
+        <p class="ts-label">{{ 'APP.balanceKind' | translate }}</p>
+        <ts-chipbar key="wallet_kind" [items]="kinds" [selected]="[welcome ? 'welcome' : 'normal']" (tap)="setWelcome($event === 'welcome')"></ts-chipbar>
+      </ts-card>
+      <ts-card *ngIf="welcome" key="welcome_card">
+        <ts-info [label]="'APP.welcomeAmount' | translate">
+          <strong class="ts-num">{{ wb?.amount | ts }} {{ 'APP.egp' | translate }}</strong>
+        </ts-info>
+        <ts-info [label]="'APP.welcomeValidity' | translate">
+          <span>{{ wb?.validityDays ? ('APP.welcomeDays' | translate: { n: wb.validityDays }) : ('APP.welcomeNoExpiry' | translate) }}</span>
+        </ts-info>
+        <div class="ts-note"><i class="ti ti-gift"></i>{{ 'APP.welcomeHow' | translate }}</div>
+        <div class="ts-note ts-note--danger" *ngIf="wb?.alreadyGiven"><i class="ti ti-info-circle"></i>{{ 'APP.welcomeAlready' | translate }}</div>
+        <div class="ts-note ts-note--danger" *ngIf="wb && !wb.alreadyGiven && !(wb.amount > 0)"><i class="ti ti-info-circle"></i>{{ 'APP.welcomeNotSet' | translate }}</div>
+        <div class="ts-note ts-note--pending" *ngIf="wb && !wb.signUpSwitchOn"><i class="ti ti-info-circle"></i>{{ 'APP.welcomeSwitchOff' | translate }}</div>
+        <ts-field [label]="'APP.note' | translate" [lines]="3" [hint]="'APP.optional' | translate" [error]="error" [(value)]="note" style="display: block; margin-top: 12px"></ts-field>
+      </ts-card>
+      <ts-card *ngIf="!welcome">
         <ts-field [label]="'APP.amount' | translate" [number]="true" [suffix]="'APP.egp' | translate" [required]="true" [error]="error" [(value)]="amount"></ts-field>
         <p class="ts-label">{{ 'APP.reason' | translate }}</p>
         <ts-chipbar [wrap]="true" [items]="reasons" [selected]="[String(reason)]" (tap)="reason = +$event"></ts-chipbar>
@@ -404,8 +426,8 @@ export class CustomerComponent implements OnInit {
         <ts-switch-row [title]="'APP.notifyCustomer' | translate" [(value)]="notify"></ts-switch-row>
       </ts-card>
       <div class="ts-sticky-foot">
-        <button type="button" class="btn ts-wide-btn" [class.btn-danger]="deduct" [class.btn-primary]="!deduct" [disabled]="busy" (click)="save()">
-          <i *ngIf="busy" class="pi pi-spin pi-spinner"></i>{{ (deduct ? 'APP.deduct' : 'APP.add') | translate }}
+        <button type="button" class="btn ts-wide-btn" [class.btn-danger]="deduct" [class.btn-primary]="!deduct" [disabled]="busy || (welcome && !canGiveWelcome)" (click)="save()">
+          <i *ngIf="busy" class="pi pi-spin pi-spinner"></i>{{ (deduct ? 'APP.deduct' : welcome ? 'APP.giveWelcome' : 'APP.add') | translate }}
         </button>
       </div>
     </div>
@@ -429,6 +451,24 @@ export class WalletAdjustComponent implements OnInit {
   busy = false;
   error: string | null = null;
   reasons = AdjustReason.all.map((r) => ({ key: String(r), label: this.text.tr(AdjustReason.label(r)) }));
+  /** 13 Dec 2026: «رصيد ترحيبي» gives the sign-up welcome balance (the settings' amount, to the bonus balance). */
+  kinds = [
+    { key: 'normal', label: this.text.tr('APP.normalBalance') },
+    { key: 'welcome', label: this.text.tr('APP.reasonWelcome') }
+  ];
+  welcome = false;
+  wb: { amount: number; validityDays: number; signUpSwitchOn: boolean; alreadyGiven: boolean } | null = null;
+
+  get canGiveWelcome(): boolean {
+    return !!this.wb && !this.wb.alreadyGiven && this.wb.amount > 0;
+  }
+
+  setWelcome(on: boolean): void {
+    this.welcome = on;
+    this.error = null;
+    if (on && !this.wb)
+      this.api.welcomeBonus(this.userId).subscribe({ next: (w) => (this.wb = w), error: (e) => (this.error = this.text.error(e)) });
+  }
   /** One key per filled form: pressing again (or a retry) after a slow answer can't add the amount twice. */
   private key = uuid();
 
@@ -445,6 +485,7 @@ export class WalletAdjustComponent implements OnInit {
   }
 
   async save(): Promise<void> {
+    if (this.welcome) return this.giveWelcome();
     const a = parseAmount(this.amount);
     if (a == null || a <= 0) return void (this.error = this.text.tr('APP.amountRequired'));
     if (this.deduct && this.balance != null && a > this.balance) return void (this.error = this.text.tr('APP.moreThanBalance'));
@@ -455,6 +496,22 @@ export class WalletAdjustComponent implements OnInit {
         this.api.adjust({ userId: this.userId, amount: this.deduct ? -a : a, reason: this.reason, note: this.note.trim() || null, notify: this.notify }, this.key)
       );
       this.text.showDone(this.text.tr('APP.newBalance', { n: fmtNum(r?.balanceAfter) }));
+      this.location.back();
+    } catch (e) {
+      this.error = this.text.error(e);
+    } finally {
+      this.busy = false;
+    }
+  }
+  private async giveWelcome(): Promise<void> {
+    if (!this.canGiveWelcome) return;
+    this.busy = true;
+    this.error = null;
+    try {
+      const r = await firstValueFrom(
+        this.api.adjust({ userId: this.userId, amount: this.wb!.amount, reason: AdjustReason.welcome, note: this.note.trim() || null, notify: true }, this.key)
+      );
+      this.text.showDone(this.text.tr('APP.welcomeDone', { n: fmtNum(this.wb!.amount), b: fmtNum(r?.bonusBalance) }));
       this.location.back();
     } catch (e) {
       this.error = this.text.error(e);

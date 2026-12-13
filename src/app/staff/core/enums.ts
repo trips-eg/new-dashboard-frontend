@@ -168,7 +168,19 @@ export const SettlementStatus = {
 /** WalletAdjustmentReason in C#. */
 export const AdjustReason = {
   all: [1, 2, 3, 4, 5],
+  /** 6 · «رصيد ترحيبي» (13 Dec 2026): the sign-up welcome balance for one customer; chosen apart, not in [all]. */
+  welcome: 6,
   label(r: number): string {
-    return r === 1 ? 'APP.reasonCompensation' : r === 2 ? 'APP.reasonRefund' : r === 3 ? 'APP.reasonCorrection' : r === 4 ? 'APP.reasonGift' : 'APP.reasonOther';
+    return r === 1
+      ? 'APP.reasonCompensation'
+      : r === 2
+        ? 'APP.reasonRefund'
+        : r === 3
+          ? 'APP.reasonCorrection'
+          : r === 4
+            ? 'APP.reasonGift'
+            : r === 6
+              ? 'APP.reasonWelcome'
+              : 'APP.reasonOther';
   }
 };
