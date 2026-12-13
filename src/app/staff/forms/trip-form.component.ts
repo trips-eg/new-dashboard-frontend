@@ -5,7 +5,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import { catchError, forkJoin, of } from 'rxjs';
 import { KIT, StaffText } from '../ui/kit';
 import { ChipBarComponent } from '../ui/lists';
-import { SwitchRowComponent } from '../ui/controls';
+import { PillSwitchComponent, SwitchRowComponent } from '../ui/controls';
 import { StaffSession } from '../core/session';
 import { FilterOption } from '../core/query';
 import { fmtNum, parseDate } from '../core/format';
@@ -52,7 +52,7 @@ interface TripDateRow {
 @Component({
   selector: 'ts-trip-form',
   standalone: true,
-  imports: [RichTextComponent, CommonModule, TranslateModule, ...KIT, ...FORM_KIT, ChipBarComponent, SwitchRowComponent, PdfImportComponent],
+  imports: [RichTextComponent, CommonModule, TranslateModule, ...KIT, ...FORM_KIT, ChipBarComponent, SwitchRowComponent, PillSwitchComponent, PdfImportComponent],
   template: `
     <ts-loading *ngIf="loading"></ts-loading>
     <ts-error *ngIf="loadError" [error]="loadError" (retry)="load()"></ts-error>
@@ -135,7 +135,10 @@ interface TripDateRow {
           <ts-child-policies [(rows)]="children"></ts-child-policies>
         </ts-form-section>
         <ts-form-section [title]="'APP.paymentAndRefund' | translate" icon="ti ti-wallet" kind="money">
-          <ts-field name="depositRate" [label]="'APP.depositRate' | translate" [number]="true" suffix="%" [hint]="'APP.optional' | translate" [(value)]="f.deposit"></ts-field>
+          <!-- a rate of the price or a fixed amount per traveller (13 Dec 2026, the owner) -->
+          <ts-pill-switch [items]="depositTypes" [selected]="String(f.depositType)" (selectedChange)="f.depositType = +$event"></ts-pill-switch>
+          <div style="height: 10px"></div>
+          <ts-field name="depositRate" [label]="(f.depositType === 2 ? 'APP.depositPerPerson' : 'APP.depositRate') | translate" [number]="true" [suffix]="f.depositType === 2 ? ('APP.egp' | translate) : '%'" [hint]="'APP.optional' | translate" [(value)]="f.deposit"></ts-field>
           <ts-switch-row [title]="'APP.payOnArrival' | translate" [(value)]="f.payOnArrival"></ts-switch-row>
           <ts-switch-row [title]="'APP.refundable' | translate" [(value)]="f.refundable"></ts-switch-row>
           <ts-field name="MinimumDaysToRefund" *ngIf="f.refundable" [label]="'APP.refundDaysBefore' | translate" [number]="true" [(value)]="f.refundDays"></ts-field>
@@ -211,6 +214,7 @@ export class TripFormComponent implements OnInit {
     capacity: '',
     days: '',
     deposit: '',
+    depositType: 1,
     payOnArrival: false,
     refundable: false,
     refundDays: '',
@@ -255,6 +259,10 @@ export class TripFormComponent implements OnInit {
     return ['APP.stepDataPlace', 'APP.stepPricesDates', 'APP.stepDetailsImages', 'APP.stepProgram'].map((k) => this.text.tr(k));
   }
 
+  readonly depositTypes = [
+    { key: '1', label: this.text.tr('APP.percentage') },
+    { key: '2', label: this.text.tr('APP.fixedAmount') }
+  ];
   readonly tripTypes = [
     { key: '1', label: this.text.tr('APP.tripNormal') },
     { key: '2', label: this.text.tr('APP.tripPeriodic') },
@@ -305,6 +313,7 @@ export class TripFormComponent implements OnInit {
     f.childPrice = num(r.childPrice, f.childPrice);
     f.priceBefore = num(r.priceBefore, f.priceBefore);
     f.days = r.numberOfDays ? String(r.numberOfDays) : f.days;
+    if (r.depositPercent != null) f.depositType = 1;
     f.deposit = num(r.depositPercent, f.deposit);
     f.policy = text(r.cancellationPolicy, f.policy);
     if (r.descriptions?.length) this.descriptions = [...r.descriptions];
@@ -348,7 +357,8 @@ export class TripFormComponent implements OnInit {
         f.days = String(d.numberOfDays ?? '');
         this.dates = (d.tripDates ?? []).map((x: any) => ({ id: x.id, start: parseDate(x.startDate), end: parseDate(x.endDate) }));
         if (!this.dates.length) this.dates = [{ id: 0, start: parseDate(d.startDate), end: parseDate(d.endDate) }];
-        f.deposit = d.depositRate == null ? '' : fmtNum(d.depositRate);
+        f.depositType = d.depositAmount ? 2 : 1;
+        f.deposit = d.depositAmount ? fmtNum(d.depositAmount) : d.depositRate == null ? '' : fmtNum(d.depositRate);
         f.payOnArrival = !!d.isAllowPaymentUponArrival;
         f.refundable = !!d.isRefundable;
         f.refundDays = d.minimumDaysToRefund == null ? '' : String(d.minimumDaysToRefund);
@@ -412,6 +422,7 @@ export class TripFormComponent implements OnInit {
         if (this.periods.some((p) => !p.from || !p.to || p.to < p.from || amountOf(p.price) == null)) return 'APP.periodInvalid';
         // the commission of a period is part of its price (5 Dec 2026)
         if (this.periods.some((p) => (amountOf(p.commission) ?? 0) > (amountOf(p.price) ?? 0))) return 'APP.periodCommissionTooHigh';
+        if (depositError(f.deposit, f.depositType)) return 'APP.depositInvalid';
         return ticketsError(this.tickets) ?? childPolicyError(this.children);
       case 2:
         if (this.descriptions.every((d) => !d.trim())) return 'APP.descriptionRequired';
@@ -470,7 +481,9 @@ export class TripFormComponent implements OnInit {
       Capacity: intOf(f.capacity),
       NumberOfDays: days,
       TripDates: jsonEach(this.dates.map((d) => ({ Id: d.id ?? 0, StartDate: d.start, EndDate: f.tripType === 3 ? null : d.end }))),
-      depositRate: amountOf(f.deposit),
+      // one of the two: the other is sent empty, so switching clears it
+      depositRate: f.depositType === 2 ? null : amountOf(f.deposit),
+      DepositAmount: f.depositType === 2 ? amountOf(f.deposit) : null,
       IsAllowPaymentUponArrival: f.payOnArrival,
       IsRefundable: f.refundable,
       MinimumDaysToRefund: f.refundable ? intOf(f.refundDays) : null,
@@ -556,3 +569,9 @@ export class TripFormComponent implements OnInit {
 }
 
 export { formDate };
+
+/** A deposit is empty, or a rate of 0-100 %, or a fixed amount of 0 or more (13 Dec 2026). */
+export function depositError(deposit: string, type: number): boolean {
+  const v = amountOf(deposit);
+  return v != null && (v < 0 || (type !== 2 && v > 100));
+}

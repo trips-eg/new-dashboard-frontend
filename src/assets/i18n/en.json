@@ -2606,6 +2606,7 @@
     "daysRequired": "Enter the number of days",
     "departure": "Departure",
     "depositInvalid": "Invalid deposit (percentage up to 100%)",
+    "depositPerPerson": "Deposit per traveller",
     "depositRate": "Deposit rate",
     "descriptionRequired": "Write at least one description",
     "descriptions": "Description",

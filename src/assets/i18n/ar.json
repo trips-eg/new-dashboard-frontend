@@ -2642,6 +2642,7 @@
     "daysRequired": "حط عدد الأيام",
     "departure": "السفر",
     "depositInvalid": "العربون مش مظبوط (النسبة لحد 100%)",
+    "depositPerPerson": "العربون للفرد",
     "depositRate": "نسبة العربون",
     "descriptionRequired": "اكتب وصف واحد على الأقل",
     "descriptions": "الوصف",
