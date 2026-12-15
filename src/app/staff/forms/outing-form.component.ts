@@ -5,13 +5,12 @@ import { TranslateModule } from '@ngx-translate/core';
 import { catchError, firstValueFrom, of } from 'rxjs';
 import { KIT, StaffText } from '../ui/kit';
 import { ChipBarComponent } from '../ui/lists';
-import { PillSwitchComponent, SwitchRowComponent } from '../ui/controls';
+import { SwitchRowComponent } from '../ui/controls';
 import { SheetComponent, StaffDialogs } from '../ui/dialogs';
 import { P, StaffSession } from '../core/session';
 import { OutingKind } from '../core/enums';
 import { HOW_CINEMA_FORM, HowItWorksComponent } from '../ui/how-it-works';
-import { FilterOption } from '../core/query';
-import { fmtNum, parseAmount, parseDate } from '../core/format';
+import { fmtNum, fmtShortDate, parseAmount, parseDate } from '../core/format';
 import { ProductsApi } from '../products/products-api';
 import { ApiError } from '../core/staff-http';
 import { RichTextComponent, FORM_KIT, FormsApi, ImageEntry, Picked, amountOf, cleanPoints, formDate, imagesToSend, intOf, runFollowUps } from './form-kit';
@@ -73,6 +72,18 @@ function ticketJson(t: OutingTicket) {
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
+/** Saved weekday rows (OutingScheduleDto) grouped into the schedules they were added as: same dates and same times. */
+export function groupSchedules(rows: any[]): any[][] {
+  const groups = new Map<string, any[]>();
+  for (const s of rows) {
+    const day = (d: any) => (d ? String(d).slice(0, 10) : '');
+    const key = [day(s.validFrom), day(s.validTo), ...(s.timeSlots ?? []).map((x: any) => `${to24(x.startTime)}-${to24(x.endTime)}`)].join('|');
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key)!.push(s);
+  }
+  return [...groups.values()].map((g) => [...g].sort((a, b) => a.dayOfWeek - b.dayOfWeek));
+}
+
 /** A slot time as 24-hour "HH:mm": older schedules were saved as "03:00 PM". */
 export function to24(t: string | null | undefined): string {
   const s = (t ?? '').trim();
@@ -85,14 +96,15 @@ export function to24(t: string | null | undefined): string {
 }
 
 /**
- * f-outing-1 … f-outing-6. The outing is created at the end of step 2 (POST AddOutingOnly, hidden), and each later
- * step saves to its own controller: add-ons, offers, tickets, schedules. Step 6 checks everything and publishes.
+ * f-outing-1 … f-outing-5. The outing is created at the end of step 2 (POST AddOutingOnly, hidden), and each later
+ * step saves to its own controller: tickets with their add-ons, then schedules. Step 5 checks everything and publishes.
+ * Offers and features left the form on 15 Dec 2026.
  * Opened with an id, step 2 updates (PUT UpdateOuting) and the tickets are updated by id.
  */
 @Component({
   selector: 'ts-outing-form',
   standalone: true,
-  imports: [RichTextComponent, CommonModule, TranslateModule, ...KIT, ...FORM_KIT, ChipBarComponent, PillSwitchComponent, SwitchRowComponent, SheetComponent, HowItWorksComponent],
+  imports: [RichTextComponent, CommonModule, TranslateModule, ...KIT, ...FORM_KIT, ChipBarComponent, SwitchRowComponent, SheetComponent, HowItWorksComponent],
   template: `
     <ts-loading *ngIf="loading"></ts-loading>
     <ts-error *ngIf="loadError" [error]="loadError" (retry)="load()"></ts-error>
@@ -131,60 +143,29 @@ export function to24(t: string | null | undefined): string {
           <ts-field name="PriceBefore" [label]="'APP.priceBefore' | translate" [number]="true" [suffix]="'APP.egp' | translate" [hint]="'APP.priceBeforeHint' | translate" [(value)]="f.priceBefore"></ts-field>
         </ts-form-section>
         <ts-form-section [title]="'APP.paymentAndRefund' | translate" icon="ti ti-wallet" kind="money">
-          <ts-field name="depositRate" [label]="'APP.depositRate' | translate" [number]="true" suffix="%" [hint]="'APP.optional' | translate" [(value)]="f.deposit"></ts-field>
+          <!-- The deposit is the admins' only (15 Dec 2026): a vendor doesn't see it, and the loaded value is sent back -->
+          <ng-container *ngIf="!vendor">
+            <ts-field name="depositRate" [label]="'APP.depositRate' | translate" [number]="true" suffix="%" [hint]="'APP.optional' | translate" [(value)]="f.deposit"></ts-field>
+            <p class="ts-muted ts-small" style="margin: -4px 0 10px"><i class="ti ti-info-circle"></i> {{ 'APP.depositRateHint' | translate }}</p>
+          </ng-container>
           <ts-switch-row [title]="'APP.refundable' | translate" [(value)]="f.refundable"></ts-switch-row>
           <ts-field name="MinimumDaysToRefund" *ngIf="f.refundable" [label]="'APP.refundDaysBefore' | translate" [number]="true" [(value)]="f.refundDays"></ts-field>
           <ts-field name="CancellationPolicy" [label]="'APP.cancellationPolicy' | translate" [lines]="3" [(value)]="f.policy"></ts-field>
         </ts-form-section>
-        <ts-form-section [title]="'APP.outingRules' | translate" [subtitle]="'APP.outingForeignHint' | translate" icon="ti ti-list-check">
+        <ts-form-section [title]="'APP.bookingLimits' | translate" [subtitle]="'APP.bookingLimitsHint' | translate" icon="ti ti-list-check">
           <div class="ts-two">
             <ts-field [label]="'APP.minPerBooking' | translate" [number]="true" [(value)]="f.min"></ts-field>
             <ts-field [label]="'APP.maxPerBooking' | translate" [number]="true" [hint]="'APP.optional' | translate" [(value)]="f.max"></ts-field>
           </div>
-        </ts-form-section>
-        <ts-form-section [title]="'APP.outingFeatures' | translate" icon="ti ti-star">
-          <div class="ts-progress-line" *ngIf="!features"><span></span></div>
-          <ts-chipbar *ngIf="features" [wrap]="true" [items]="featureChips()" [selected]="featureKeys()" (tap)="toggleFeature(+$event)"></ts-chipbar>
         </ts-form-section>
         <ts-form-section [title]="'APP.images' | translate" [subtitle]="'APP.imagesHint' | translate" icon="ti ti-photo" kind="media">
           <ts-images-field [(files)]="images" [existing]="existingImages" [existingIds]="existingImageIds" [(order)]="imageOrder" (removeExisting)="removeImage($event)"></ts-images-field>
         </ts-form-section>
       </ng-container>
 
-      <!-- 3: add-ons and offers -->
-      <ng-container *ngIf="step === 2">
-        <ts-form-section [title]="'APP.addOns' | translate" [subtitle]="'APP.addOnsHint' | translate" icon="ti ti-square-plus" kind="money">
-          <div class="ts-saved-row" *ngFor="let a of savedAddOns">
-            <i class="ti ti-circle-check"></i>
-            <span class="ts-grow"><strong>{{ a.name }}</strong><small>{{ num(a.price) }} {{ 'APP.egp' | translate }}</small></span>
-            <button type="button" class="ts-icon-btn" (click)="deleteSaved('/api/OutingAddOns/DeleteOutingAddOns/', a, a.name)"><i class="ti ti-trash"></i></button>
-          </div>
-          <div class="ts-row-box" *ngFor="let a of addOns; let i = index">
-            <button type="button" class="ts-row-box__remove" (click)="addOns.splice(i, 1)"><i class="ti ti-trash"></i></button>
-            <ts-field [label]="'APP.name' | translate" [(value)]="a.name"></ts-field>
-            <ts-field [label]="'APP.description' | translate" [(value)]="a.description"></ts-field>
-            <ts-field [label]="'APP.price' | translate" [number]="true" [suffix]="'APP.egp' | translate" [(value)]="a.price"></ts-field>
-          </div>
-          <button type="button" class="btn btn-secondary" (click)="addOns.push({ name: '', description: '', price: '' })"><i class="ti ti-plus"></i>{{ 'APP.addAddOn' | translate }}</button>
-        </ts-form-section>
-        <ts-form-section [title]="'APP.offers' | translate" [subtitle]="'APP.offersHint' | translate" icon="ti ti-speakerphone" kind="money">
-          <div class="ts-saved-row" *ngFor="let o of savedOffers">
-            <i class="ti ti-circle-check"></i>
-            <span class="ts-grow"><strong>{{ o.title }}</strong><small>{{ o.description }}</small></span>
-            <button type="button" class="ts-icon-btn" (click)="deleteSaved('/api/OutingOffers/DeleteOutingOffers/', o, o.title)"><i class="ti ti-trash"></i></button>
-          </div>
-          <div class="ts-row-box" *ngFor="let o of offers; let i = index">
-            <button type="button" class="ts-row-box__remove" (click)="offers.splice(i, 1)"><i class="ti ti-trash"></i></button>
-            <ts-field [label]="'APP.title' | translate" [(value)]="o.title"></ts-field>
-            <ts-field [label]="'APP.description' | translate" [lines]="2" [(value)]="o.description"></ts-field>
-          </div>
-          <button type="button" class="btn btn-secondary" (click)="offers.push({ title: '', description: '' })"><i class="ti ti-plus"></i>{{ 'APP.addOffer' | translate }}</button>
-        </ts-form-section>
-      </ng-container>
-
-      <!-- 4: tickets -->
+      <!-- 3: tickets, then their add-ons -->
       <ts-form-section
-        *ngIf="step === 3"
+        *ngIf="step === 2"
         [title]="'APP.stepTickets' | translate"
         [subtitle]="(cinema ? 'APP.cinemaTicketsHint' : 'APP.ticketsHint') | translate"
         icon="ti ti-ticket"
@@ -231,21 +212,50 @@ export function to24(t: string | null | undefined): string {
         </div>
         <button type="button" class="btn btn-secondary" (click)="tickets.push(newTicket())"><i class="ti ti-plus"></i>{{ 'APP.addTicket' | translate }}</button>
       </ts-form-section>
+      <!-- 15 Dec 2026: offers are no longer added; old ones are listed only to delete them -->
+      <ng-container *ngIf="step === 2">
+        <ts-form-section [title]="'APP.addOns' | translate" [subtitle]="'APP.addOnsHint' | translate" icon="ti ti-square-plus" kind="money">
+          <div class="ts-saved-row" *ngFor="let a of savedAddOns">
+            <i class="ti ti-circle-check"></i>
+            <span class="ts-grow"><strong>{{ a.name }}</strong><small>{{ num(a.price) }} {{ 'APP.egp' | translate }}</small></span>
+            <button type="button" class="ts-icon-btn" (click)="deleteSaved('/api/OutingAddOns/DeleteOutingAddOns/', a, a.name)"><i class="ti ti-trash"></i></button>
+          </div>
+          <div class="ts-row-box" *ngFor="let a of addOns; let i = index">
+            <button type="button" class="ts-row-box__remove" (click)="addOns.splice(i, 1)"><i class="ti ti-trash"></i></button>
+            <ts-field [label]="'APP.name' | translate" [(value)]="a.name"></ts-field>
+            <ts-field [label]="'APP.description' | translate" [(value)]="a.description"></ts-field>
+            <ts-field [label]="'APP.price' | translate" [number]="true" [suffix]="'APP.egp' | translate" [(value)]="a.price"></ts-field>
+          </div>
+          <button type="button" class="btn btn-secondary" (click)="addOns.push({ name: '', description: '', price: '' })"><i class="ti ti-plus"></i>{{ 'APP.addAddOn' | translate }}</button>
+        </ts-form-section>
+        <ts-form-section *ngIf="savedOffers.length" [title]="'APP.oldOffers' | translate" [subtitle]="'APP.oldOffersHint' | translate" icon="ti ti-speakerphone" kind="money">
+          <div class="ts-saved-row" *ngFor="let o of savedOffers">
+            <i class="ti ti-circle-check"></i>
+            <span class="ts-grow"><strong>{{ o.title }}</strong><small>{{ o.description }}</small></span>
+            <button type="button" class="ts-icon-btn" (click)="deleteSaved('/api/OutingOffers/DeleteOutingOffers/', o, o.title)"><i class="ti ti-trash"></i></button>
+          </div>
+        </ts-form-section>
+      </ng-container>
 
-      <!-- 5: schedules -->
+      <!-- 4: schedules -->
       <ts-form-section
-        *ngIf="step === 4"
+        *ngIf="step === 3"
         [title]="'APP.stepSchedules' | translate"
-        [subtitle]="savedSchedules.length ? ('APP.savedSchedulesN' | translate: { n: num(savedSchedules.length) }) : ('APP.schedulesHint' | translate)"
+        [subtitle]="savedSchedules.length ? ('APP.savedSchedulesN' | translate: { n: num(scheduleGroups.length) }) : ('APP.schedulesHint' | translate)"
         icon="ti ti-calendar-repeat"
         kind="schedule"
       >
-        <!-- Saved: one row per weekday (OutingScheduleDto), deleted one by one -->
-        <div class="ts-saved-row" *ngFor="let s of savedSchedules">
-          <i class="ti ti-circle-check"></i>
-          <span class="ts-grow"><strong>{{ days[s.dayOfWeek % 7] }}</strong><small class="ts-num">{{ slotsOf(s) }}</small></span>
-          <button type="button" class="ts-icon-btn" [title]="'edit' | translate" (click)="editSaved(s)"><i class="ti ti-pencil"></i></button>
-          <button type="button" class="ts-icon-btn" (click)="deleteSaved('/api/OutingSchedules/DeleteOutingSchedules/', s, days[s.dayOfWeek % 7])"><i class="ti ti-trash"></i></button>
+        <!-- Saved: one row per weekday (OutingScheduleDto). The days saved together (same dates and times) are one schedule,
+             deleted whole or day by day (15 Dec 2026). -->
+        <div class="ts-row-box" *ngFor="let g of scheduleGroups">
+          <small class="ts-muted ts-num"><i class="ti ti-calendar"></i> {{ 'APP.scheduleDates' | translate: { from: shortDate(g[0].validFrom), to: shortDate(g[0].validTo) } }}</small>
+          <div class="ts-saved-row" *ngFor="let s of g">
+            <i class="ti ti-circle-check"></i>
+            <span class="ts-grow"><strong>{{ days[s.dayOfWeek % 7] }}</strong><small class="ts-num">{{ slotsOf(s) }}</small></span>
+            <button type="button" class="ts-icon-btn" [title]="'edit' | translate" (click)="editSaved(s)"><i class="ti ti-pencil"></i></button>
+            <button type="button" class="ts-icon-btn" (click)="deleteSaved('/api/OutingSchedules/DeleteOutingSchedules/', s, days[s.dayOfWeek % 7])"><i class="ti ti-trash"></i></button>
+          </div>
+          <button type="button" class="btn btn-link ts-danger-ink" (click)="deleteScheduleGroup(g)"><i class="ti ti-trash-x"></i>{{ 'APP.deleteWholeSchedule' | translate }}</button>
         </div>
         <div class="ts-row-box" *ngFor="let s of schedules; let i = index">
           <button type="button" class="ts-row-box__remove" (click)="schedules.splice(i, 1)"><i class="ti ti-trash"></i></button>
@@ -254,7 +264,9 @@ export function to24(t: string | null | undefined): string {
             <ts-date-field [label]="'APP.validFrom' | translate" [(value)]="s.from"></ts-date-field>
             <ts-date-field [label]="'APP.validTo' | translate" [(value)]="s.to"></ts-date-field>
           </div>
-          <ts-pill-switch [items]="scheduleTypes" [selected]="String(s.type)" (selectedChange)="s.type = +$event"></ts-pill-switch>
+          <!-- The customer picks one of these times. «مفتوح» (SchedualType 2) left the form on 15 Dec 2026: the customer app
+               books both kinds the same way, by picking a slot, so the choice changed nothing. New schedules are type 1. -->
+          <p class="ts-muted ts-small" style="margin: 0 0 8px">{{ 'APP.scheduleSlotsHint' | translate }}</p>
           <div class="ts-time-row" *ngFor="let x of s.times; let j = index">
             <ts-field [label]="'APP.start' | translate" type="time" [value]="x[0]" (valueChange)="x[0] = $event"></ts-field>
             <ts-field [label]="'APP.end' | translate" type="time" [value]="x[1]" (valueChange)="x[1] = $event"></ts-field>
@@ -269,9 +281,9 @@ export function to24(t: string | null | undefined): string {
         </button>
       </ts-form-section>
 
-      <!-- 6: review -->
+      <!-- 5: review -->
       <ts-form-section
-        *ngIf="step === 5"
+        *ngIf="step === 4"
         [title]="'APP.stepReview' | translate"
         [subtitle]="(active ? 'APP.alreadyPublished' : 'APP.reviewThenPublish') | translate"
         icon="ti ti-checklist"
@@ -293,7 +305,8 @@ export function to24(t: string | null | undefined): string {
           <ts-date-field [label]="'APP.validFrom' | translate" [(value)]="editSched.from"></ts-date-field>
           <ts-date-field [label]="'APP.validTo' | translate" [(value)]="editSched.to"></ts-date-field>
         </div>
-        <ts-pill-switch [items]="scheduleTypes" [selected]="String(editSched.type)" (selectedChange)="editSched.type = +$event"></ts-pill-switch>
+        <!-- The saved kind is sent back as it is -->
+        <p class="ts-muted ts-small" style="margin: 0 0 8px">{{ 'APP.scheduleSlotsHint' | translate }}</p>
         <div class="ts-time-row" *ngFor="let x of editSched.times; let j = index">
           <ts-field [label]="'APP.start' | translate" type="time" [value]="x.start" (valueChange)="x.start = $event"></ts-field>
           <ts-field [label]="'APP.end' | translate" type="time" [value]="x.end" (valueChange)="x.end = $event"></ts-field>
@@ -373,12 +386,13 @@ export class OutingFormComponent implements OnInit {
   /** The pictures as arranged with the cover star and the arrows (1 Dec 2026), see arrangedImages. */
   imageOrder: ImageEntry[] = [];
   private removedImageIds: number[] = [];
-  /** Feature ids picked now and the ones loaded: UpdateOuting adds new Features and removes DeletedFeatureIds. */
+  /**
+   * Feature ids the outing had when loaded. The form no longer picks features (15 Dec 2026): they are sent back as
+   * loaded, so UpdateOuting keeps them (it removes only what DeletedFeatureIds lists).
+   */
   featureIds = new Set<number>();
   private savedFeatureIds = new Set<number>();
-  features: FilterOption[] | null = null;
   addOns: any[] = [];
-  offers: any[] = [];
   savedAddOns: any[] = [];
   savedOffers: any[] = [];
   savedSchedules: any[] = [];
@@ -390,10 +404,6 @@ export class OutingFormComponent implements OnInit {
 
   readonly days = ['APP.sun', 'APP.mon', 'APP.tue', 'APP.wed', 'APP.thu', 'APP.fri', 'APP.sat'].map((k) => this.text.tr(k));
   readonly dayChips = this.days.map((d, i) => ({ key: String(i), label: d }));
-  readonly scheduleTypes = [
-    { key: '1', label: this.text.tr('APP.fixedTimes') },
-    { key: '2', label: this.text.tr('APP.openInterval') }
-  ];
 
   get vendor(): boolean {
     return this.session.isVendor;
@@ -404,12 +414,13 @@ export class OutingFormComponent implements OnInit {
   }
 
   get steps(): string[] {
-    return ['APP.stepData', 'APP.stepPricesPolicies', 'APP.stepAddOns', 'APP.stepTickets', 'APP.stepSchedules', 'APP.stepReview'].map((k) => this.text.tr(k));
+    // 15 Dec 2026: offers and features left the form; the add-ons sit under the tickets
+    return ['APP.stepData', 'APP.stepPricesPolicies', 'APP.stepTicketsAddOns', 'APP.stepSchedules', 'APP.stepReview'].map((k) => this.text.tr(k));
   }
 
   get nextLabel(): string | null {
     if (this.step === 1) return this.text.tr(this.outingId == null ? 'APP.saveAndContinue' : 'APP.updateAndContinue');
-    if (this.step === 5) return this.text.tr(this.active ? 'APP.done' : 'APP.publish');
+    if (this.step === 4) return this.text.tr(this.active ? 'APP.done' : 'APP.publish');
     return null;
   }
 
@@ -419,7 +430,6 @@ export class OutingFormComponent implements OnInit {
     this.kind = kind == null || kind === '' || isNaN(+kind) ? null : +kind;
     this.outingId = id ? +id : null;
     this.editing = !!this.outingId;
-    this.api.lookup('/api/OutingFeature/GetAllOutingFeatures').subscribe({ next: (r) => (this.features = r), error: () => (this.features = []) });
     if (this.outingId) this.load();
   }
 
@@ -484,6 +494,28 @@ export class OutingFormComponent implements OnInit {
     this.savedAddOns = d.addOns ?? [];
     this.savedOffers = d.offers ?? [];
     this.savedSchedules = d.outingSchedules ?? [];
+    this.scheduleGroups = groupSchedules(this.savedSchedules);
+  }
+
+  /** The saved weekday rows grouped into the schedules they were added as (same dates, same times). */
+  scheduleGroups: any[][] = [];
+
+  shortDate(d: string | null | undefined): string {
+    return d ? fmtShortDate(d) : '—';
+  }
+
+  /** Deletes every day of one saved schedule (each day is its own row: DELETE ?id= one by one). */
+  async deleteScheduleGroup(group: any[]): Promise<void> {
+    const t = (k: string, p?: Record<string, unknown>) => this.text.tr(k, p);
+    const names = group.map((s) => this.days[s.dayOfWeek % 7]).join('، ');
+    const ok = await this.dialogs.confirm({ title: t('APP.deleteWholeSchedule'), message: t('APP.deleteWholeScheduleQ', { days: names }), confirm: t('APP.delete'), danger: true });
+    if (!ok) return;
+    try {
+      for (const s of group) await firstValueFrom(this.api.delete('/api/OutingSchedules/DeleteOutingSchedules/', s.id));
+    } catch (e) {
+      this.text.showError(e);
+    }
+    await this.reloadSaved().catch(() => undefined);
   }
 
   private async reloadSaved(): Promise<void> {
@@ -548,19 +580,6 @@ export class OutingFormComponent implements OnInit {
     this.existingImageIds = this.existingImageIds.filter((_, j) => j !== i);
   }
 
-  featureChips() {
-    return (this.features ?? []).map((o) => ({ key: o.value, label: o.labelAr }));
-  }
-
-  featureKeys(): string[] {
-    return [...this.featureIds].map(String);
-  }
-
-  toggleFeature(id: number): void {
-    this.featureIds.has(id) ? this.featureIds.delete(id) : this.featureIds.add(id);
-    this.featureIds = new Set(this.featureIds);
-  }
-
   dayKeys(s: ScheduleRow): string[] {
     return s.days.map(String);
   }
@@ -600,13 +619,12 @@ export class OutingFormComponent implements OnInit {
     if (step === 0 && [f.name, f.description, f.audience, f.location].some((v) => !String(v).trim())) return 'APP.fillRequired';
     if (step === 0 && !this.vendor && !f.vendor) return 'APP.chooseVendor';
     if (step === 1 && !this.images.length && !this.existingImages.length) return 'APP.imageRequired';
-    // AddOutingOnly binds Features as a required int[]: a new outing without one is refused
-    if (step === 1 && this.outingId == null && !this.featureIds.size) return 'APP.featuresRequired';
-    if (step === 3 && (!this.tickets.length || this.tickets.some((t) => !t.type.trim() || t.price == null))) return 'APP.ticketsRequired';
-    if (step === 3 && this.tickets.some((t) => (t.serial && t.id == null ? !t.codes.length : t.quantity == null))) return 'APP.ticketsRequired';
-    if (step === 4 && this.schedules.some((s) => !s.days.length || !s.times.length || !s.from || !s.to)) return 'APP.scheduleDaysRequired';
+    // No features are picked any more (15 Dec 2026): OutingRequest.Features defaults to [] on the server
+    if (step === 2 && (!this.tickets.length || this.tickets.some((t) => !t.type.trim() || t.price == null))) return 'APP.ticketsRequired';
+    if (step === 2 && this.tickets.some((t) => (t.serial && t.id == null ? !t.codes.length : t.quantity == null))) return 'APP.ticketsRequired';
+    if (step === 3 && this.schedules.some((s) => !s.days.length || !s.times.length || !s.from || !s.to)) return 'APP.scheduleDaysRequired';
     // An end before the start runs past midnight (22:00 → 01:00); only the same time twice is no slot
-    if (step === 4 && this.schedules.some((s) => s.times.some((x) => !TIME.test(x[0]) || !TIME.test(x[1]) || x[0] === x[1]))) return 'APP.scheduleTimesInvalid';
+    if (step === 3 && this.schedules.some((s) => s.times.some((x) => !TIME.test(x[0]) || !TIME.test(x[1]) || x[0] === x[1]))) return 'APP.scheduleTimesInvalid';
     return null;
   }
 
@@ -627,15 +645,13 @@ export class OutingFormComponent implements OnInit {
           await this.saveOuting();
           break;
         case 2:
-          await this.saveAddOnsAndOffers();
+          await this.saveTickets();
+          await this.saveAddOns();
           break;
         case 3:
-          await this.saveTickets();
-          break;
-        case 4:
           await this.saveSchedules();
           break;
-        case 5: {
+        case 4: {
           const missing = !this.tickets.some((t) => t.id != null) || !this.savedSchedules.length;
           if (!this.active && missing) {
             const ok = await this.dialogs.confirm({
@@ -718,11 +734,10 @@ export class OutingFormComponent implements OnInit {
     if (failed.length) this.text.showError(this.text.tr('APP.savedExcept', { n: failed.join('، ') }));
   }
 
-  /** Each part leaves the form as soon as it is saved, so pressing Next again sends only what is still unsaved. */
-  private async saveAddOnsAndOffers(): Promise<void> {
+  /** The add-ons leave the form as soon as they are saved, so pressing Next again sends only what is still unsaved. */
+  private async saveAddOns(): Promise<void> {
     const id = this.outingId!;
     const newAddOns = this.addOns.filter((a) => (a.name ?? '').trim());
-    const newOffers = this.offers.filter((o) => (o.title ?? '').trim());
     if (newAddOns.length) {
       await firstValueFrom(
         this.api.postJson('/api/OutingAddOns/AddOutingAddOns/', {
@@ -731,13 +746,8 @@ export class OutingFormComponent implements OnInit {
         })
       );
       this.addOns = [];
+      await this.reloadSaved();
     }
-    for (const o of newOffers) {
-      await firstValueFrom(this.api.postJson('/api/OutingOffers/AddOutingOffers', { title: o.title.trim(), description: (o.description ?? '').trim(), outingId: id }));
-      this.offers = this.offers.filter((x) => x !== o);
-    }
-    this.offers = [];
-    if (newAddOns.length || newOffers.length) await this.reloadSaved();
   }
 
   /** Each call updates the state as soon as it succeeds, so a retry after a failure repeats nothing. */
