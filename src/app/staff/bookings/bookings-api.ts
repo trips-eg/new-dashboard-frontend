@@ -92,7 +92,19 @@ export interface BookingDetails {
     /** Pending, confirmed or paid (InstaPay pending has its own cancel). */
     canCancel?: boolean;
     isPaid?: boolean;
+    /** A paid (completed) InstaPay booking, admins: cancel it with the money to the wallet or back by hand. */
+    canCancelPaidInstaPay?: boolean;
+    /** With canCancelPaidInstaPay: what a refund to the customer's wallet gives back. */
+    paidInstaPayWalletRefund?: number | null;
   };
+  /** An admin's cancel of a paid InstaPay booking: why, who, when and where the money went. */
+  cancellation?: { reason?: string | null; at: string; byName?: string | null; toWallet: boolean } | null;
+}
+
+/** The body of a paid InstaPay booking's cancel: where the money goes and the optional reason (blank = none). */
+export function paidInstaPayCancelBody(refundToWallet: boolean, reason?: string | null): { refundToWallet: boolean; reason: string | null } {
+  const r = (reason ?? '').trim();
+  return { refundToWallet, reason: r ? r : null };
 }
 
 /** StaffItemType → the BookingType numbers CheckoutSummaryRequest.itemType uses (Travel 2, Hajj 3, Outing 4). */
@@ -134,6 +146,15 @@ export class BookingsApi {
   /** POST /api/staff/bookings/{id}/cancel (Booking.Edit, admins): seats back, wallet / bonus part back to the wallet. */
   cancelBooking(id: number): Observable<unknown> {
     return this.http.post(`/api/staff/bookings/${id}/cancel`);
+  }
+
+  /**
+   * POST /api/staff/bookings/{id}/cancel-paid-instapay (admins, 15 Dec 2026): a paid InstaPay booking is cancelled and
+   * its seats come back; refundToWallet sends what was paid to the customer's wallet (needs Booking.Refund), otherwise
+   * the money goes back by hand through InstaPay.
+   */
+  cancelPaidInstaPay(id: number, refundToWallet: boolean, reason?: string | null): Observable<{ status: number }> {
+    return this.http.post(`/api/staff/bookings/${id}/cancel-paid-instapay`, paidInstaPayCancelBody(refundToWallet, reason));
   }
 
   /** POST /api/staff/bookings/quote: runs the customer checkout for that customer. Every amount comes from it. */
