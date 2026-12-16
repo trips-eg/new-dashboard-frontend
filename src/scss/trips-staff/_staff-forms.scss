@@ -196,6 +196,23 @@
   background: var(--ts-subtle);
 }
 
+/* The outing type (16 Dec 2026): two rows picked like radio buttons */
+.ts-type-choice {
+  width: 100%;
+  text-align: start;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  .ts-grow { display: flex; flex-direction: column; gap: 2px; }
+  small { color: var(--ts-muted, inherit); }
+  > .ti { font-size: 20px; color: var(--ts-muted, inherit); }
+  &.is-on {
+    border-color: var(--ts-accent);
+    background: var(--ts-surface, #fff);
+    > .ti { color: var(--ts-accent); }
+  }
+}
+
 .ts-time-row > * { flex: 1 1 0; min-width: 0; }
 .ts-time-row > button { flex: 0 0 auto; }
 .ts-time-row { flex-wrap: wrap; }

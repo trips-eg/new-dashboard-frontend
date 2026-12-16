@@ -131,6 +131,25 @@ export function to24(t: string | null | undefined): string {
           <ts-field name="Location" [label]="'APP.place' | translate" [required]="true" [(value)]="f.location"></ts-field>
           <ts-field name="ExternalLink" [label]="'APP.externalLink' | translate" hint="https://" [(value)]="f.link"></ts-field>
         </ts-form-section>
+        <!-- OutingType (16 Dec 2026): the customer app asks for a day and a time only for Scheduled (2); a Normal (1) outing
+             is an open ticket between its start and end dates, and its schedules are ignored -->
+        <ts-form-section [title]="'APP.outingTypeTitle' | translate" [subtitle]="'APP.outingTypeHint' | translate" icon="ti ti-calendar-cog" kind="schedule">
+          <button
+            type="button"
+            class="ts-saved-row ts-type-choice"
+            *ngFor="let o of outingTypes"
+            [class.is-on]="f.outingType === o.value"
+            [attr.aria-pressed]="f.outingType === o.value"
+            (click)="f.outingType = o.value"
+          >
+            <i [class]="f.outingType === o.value ? 'ti ti-circle-check-filled' : 'ti ti-circle'"></i>
+            <span class="ts-grow"><strong>{{ o.title | translate }}</strong><small>{{ o.hint | translate }}</small></span>
+          </button>
+          <div class="ts-two" *ngIf="f.outingType === 1" style="margin-top: 10px">
+            <ts-date-field name="StartDate" [label]="'APP.openFrom' | translate" [required]="true" [(value)]="f.start"></ts-date-field>
+            <ts-date-field name="EndDate" [label]="'APP.openTo' | translate" [required]="true" [(value)]="f.end"></ts-date-field>
+          </div>
+        </ts-form-section>
         <ts-form-section [title]="'APP.gatheringPoints' | translate" [subtitle]="'APP.morePoints' | translate" icon="ti ti-map-pin" kind="place">
           <ts-points-editor [(rows)]="points"></ts-points-editor>
         </ts-form-section>
@@ -245,6 +264,12 @@ export function to24(t: string | null | undefined): string {
         icon="ti ti-calendar-repeat"
         kind="schedule"
       >
+        <!-- An open ticket (Normal) has no schedules: the customer app would ignore them -->
+        <ng-container *ngIf="f.outingType === 1">
+          <p class="ts-muted"><i class="ti ti-info-circle"></i> {{ 'APP.openTicketNoSchedules' | translate: { from: dateText(f.start), to: dateText(f.end) } }}</p>
+          <button type="button" class="btn btn-secondary" (click)="f.outingType = 2"><i class="ti ti-calendar-repeat"></i>{{ 'APP.useSchedulesInstead' | translate }}</button>
+        </ng-container>
+        <ng-container *ngIf="f.outingType !== 1">
         <!-- Saved: one row per weekday (OutingScheduleDto). The days saved together (same dates and times) are one schedule,
              deleted whole or day by day (15 Dec 2026). -->
         <div class="ts-row-box" *ngFor="let g of scheduleGroups">
@@ -279,6 +304,7 @@ export function to24(t: string | null | undefined): string {
         <button type="button" class="btn btn-secondary" (click)="schedules.push({ days: [], from: null, to: null, type: 1, times: [['09:00', '12:00']] })">
           <i class="ti ti-plus"></i>{{ 'APP.addSchedule' | translate }}
         </button>
+        </ng-container>
       </ts-form-section>
 
       <!-- 5: review -->
@@ -377,8 +403,16 @@ export class OutingFormComponent implements OnInit {
     refundDays: '',
     policy: '',
     min: '1',
-    max: ''
+    max: '',
+    /** OutingType: 2 the customer picks a day and a time from the schedules, 1 an open ticket between start and end. */
+    outingType: 2,
+    start: null as Date | null,
+    end: null as Date | null
   };
+  readonly outingTypes = [
+    { value: 2, title: 'APP.outingTypeScheduled', hint: 'APP.outingTypeScheduledHint' },
+    { value: 1, title: 'APP.outingTypeOpen', hint: 'APP.outingTypeOpenHint' }
+  ];
   points: any[] = [];
   images: File[] = [];
   existingImages: string[] = [];
@@ -454,6 +488,10 @@ export class OutingFormComponent implements OnInit {
         f.refundable = !!d.isRefundable;
         f.refundDays = d.minimumDaysToRefund == null ? '' : String(d.minimumDaysToRefund);
         f.policy = d.cancellationPolicy ?? '';
+        // An outing saved before the types were kept (0) is booked like a scheduled one
+        f.outingType = d.outingType === 1 ? 1 : 2;
+        f.start = parseDate(d.startDate);
+        f.end = parseDate(d.endDate);
         this.applyImages(d);
         this.active = !!d.isActive;
         this.savedFeatureIds = new Set((d.features ?? []).map((x: any) => x.id));
@@ -502,6 +540,11 @@ export class OutingFormComponent implements OnInit {
 
   shortDate(d: string | null | undefined): string {
     return d ? fmtShortDate(d) : '—';
+  }
+
+  /** A picked date (the open ticket's start or end) as a short date. */
+  dateText(d: Date | null): string {
+    return d ? fmtShortDate(formDate(d)) : '—';
   }
 
   /** Deletes every day of one saved schedule (each day is its own row: DELETE ?id= one by one). */
@@ -604,7 +647,9 @@ export class OutingFormComponent implements OnInit {
       { label: 'APP.stepData', ok: !!this.f.name.trim() },
       { label: 'APP.images', ok: this.images.length > 0 || this.existingImages.length > 0 },
       { label: 'APP.stepTickets', ok: this.tickets.some((t) => t.id != null) },
-      { label: 'APP.stepSchedules', ok: this.savedSchedules.length > 0 },
+      this.f.outingType === 1
+        ? { label: 'APP.openTicketDates', ok: !!this.f.start && !!this.f.end }
+        : { label: 'APP.stepSchedules', ok: this.savedSchedules.length > 0 },
       { label: 'APP.gatheringPoints', ok: this.points.some((p) => (p.name ?? '').trim()) }
     ];
   }
@@ -618,10 +663,13 @@ export class OutingFormComponent implements OnInit {
     const f = this.f;
     if (step === 0 && [f.name, f.description, f.audience, f.location].some((v) => !String(v).trim())) return 'APP.fillRequired';
     if (step === 0 && !this.vendor && !f.vendor) return 'APP.chooseVendor';
+    if (step === 0 && f.outingType === 1 && (!f.start || !f.end)) return 'APP.openTicketDatesRequired';
+    if (step === 0 && f.outingType === 1 && f.end < f.start) return 'APP.couponEndBeforeStart';
     if (step === 1 && !this.images.length && !this.existingImages.length) return 'APP.imageRequired';
     // No features are picked any more (15 Dec 2026): OutingRequest.Features defaults to [] on the server
     if (step === 2 && (!this.tickets.length || this.tickets.some((t) => !t.type.trim() || t.price == null))) return 'APP.ticketsRequired';
     if (step === 2 && this.tickets.some((t) => (t.serial && t.id == null ? !t.codes.length : t.quantity == null))) return 'APP.ticketsRequired';
+    if (step === 3 && f.outingType === 1) return null;
     if (step === 3 && this.schedules.some((s) => !s.days.length || !s.times.length || !s.from || !s.to)) return 'APP.scheduleDaysRequired';
     // An end before the start runs past midnight (22:00 → 01:00); only the same time twice is no slot
     if (step === 3 && this.schedules.some((s) => s.times.some((x) => !TIME.test(x[0]) || !TIME.test(x[1]) || x[0] === x[1]))) return 'APP.scheduleTimesInvalid';
@@ -652,7 +700,7 @@ export class OutingFormComponent implements OnInit {
           await this.saveSchedules();
           break;
         case 4: {
-          const missing = !this.tickets.some((t) => t.id != null) || !this.savedSchedules.length;
+          const missing = !this.tickets.some((t) => t.id != null) || (this.f.outingType === 1 ? !this.f.start || !this.f.end : !this.savedSchedules.length);
           if (!this.active && missing) {
             const ok = await this.dialogs.confirm({
               title: this.text.tr('APP.publish'),
@@ -699,6 +747,10 @@ export class OutingFormComponent implements OnInit {
       OutingCategoryId: f.category?.id ?? null,
       ...(!this.vendor ? { VendorId: f.vendor?.id } : {}),
       ExternalLink: f.link.trim(),
+      // Sent every time so an edit never falls back to the saved type; a scheduled outing keeps its loaded dates
+      OutingType: f.outingType,
+      StartDate: f.start ? formDate(f.start) : null,
+      EndDate: f.end ? formDate(f.end) : null,
       // Created hidden: it is published from the review step once tickets and schedules exist
       IsActive: this.outingId == null ? false : this.active,
       SavingsRatio: amountOf(f.savings),
@@ -801,7 +853,7 @@ export class OutingFormComponent implements OnInit {
   }
 
   private async saveSchedules(): Promise<void> {
-    if (!this.schedules.length) return;
+    if (!this.schedules.length || this.f.outingType === 1) return;
     const id = this.outingId!;
     await firstValueFrom(
       this.api.postJson('/api/OutingSchedules/AddOutingSchedules', {

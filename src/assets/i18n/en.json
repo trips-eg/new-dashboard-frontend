@@ -1786,6 +1786,18 @@
     "DOWNLOAD_APP": "Get the Trips Partners app"
   },
   "APP": {
+    "outingTypeTitle": "Outing type",
+    "outingTypeHint": "Decides whether the customer picks a day and a time when booking",
+    "outingTypeScheduled": "Scheduled: the customer picks a day and a time",
+    "outingTypeScheduledHint": "From the schedules you add in the Schedules step",
+    "outingTypeOpen": "Open ticket for a period",
+    "outingTypeOpenHint": "The customer picks no day; the ticket is valid from the start date to the end date",
+    "openFrom": "Valid from",
+    "openTo": "Valid until",
+    "openTicketDates": "Open ticket period",
+    "openTicketDatesRequired": "Pick the open ticket’s start and end dates",
+    "openTicketNoSchedules": "This outing is an open ticket from {{from}} to {{to}}, so it needs no schedules and the customer picks no day.",
+    "useSchedulesInstead": "Make it scheduled",
     "moduleRestaurants": "Restaurants",
     "rsModule": "Restaurants module",
     "rsModuleHint": "Switching it on lets this partner add its restaurant and a discounted menu from «My restaurant».",

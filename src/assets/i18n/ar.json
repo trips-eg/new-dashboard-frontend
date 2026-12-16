@@ -1822,6 +1822,18 @@
     "DOWNLOAD_APP": "حمّل تطبيق Trips Partners"
   },
   "APP": {
+    "outingTypeTitle": "نوع الخروجة",
+    "outingTypeHint": "ده اللي بيحدد العميل هيختار يوم ومعاد ولا لأ وهو بيحجز",
+    "outingTypeScheduled": "بمواعيد: العميل بيختار يوم ومعاد",
+    "outingTypeScheduledHint": "من جدول المواعيد اللي هتضيفه في خطوة المواعيد",
+    "outingTypeOpen": "تذكرة مفتوحة في فترة",
+    "outingTypeOpenHint": "العميل مش بيختار يوم؛ التذكرة صالحة من تاريخ البداية لتاريخ النهاية",
+    "openFrom": "صالحة من",
+    "openTo": "صالحة لحد",
+    "openTicketDates": "فترة التذكرة المفتوحة",
+    "openTicketDatesRequired": "اختار تاريخ البداية وتاريخ النهاية للتذكرة المفتوحة",
+    "openTicketNoSchedules": "الخروجة دي تذكرة مفتوحة من {{from}} لحد {{to}}، فمش محتاجة مواعيد والعميل مش بيختار يوم.",
+    "useSchedulesInstead": "خليها بمواعيد",
     "moduleRestaurants": "مطاعم",
     "rsModule": "وحدة المطاعم",
     "rsModuleHint": "تشغيلها بيخلّي الشريك ده يضيف مطعمه ومنيو بالخصم من «مطعمي».",
