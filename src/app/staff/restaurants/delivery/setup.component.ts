@@ -27,6 +27,8 @@ const RD_COLORS = {
  * ك٠ «جهّز التوصيل» (Trips Partners' VendorSetupScreen, 10 Dec 2026): three steps to take delivery orders: the
  * branches (a sheet, or one by one), the menu (one menu for every branch: in the dashboard its import is «ارفع المنيو
  * من ملف» on the restaurant's page, so the menu buttons open that page) and each branch's areas and settings.
+ * 17 Dec 2026: nothing shown twice: the branch count is one line that opens the branches (it was a note and a link
+ * under the rows), and «ارفع المنيو» is the box of step 2 only (the bottom «اقرا المنيو من الـ PDF» opened the same).
  */
 @Component({
   selector: 'ts-rd-setup',
@@ -47,7 +49,8 @@ const RD_COLORS = {
       <ts-error *ngIf="error" [error]="error" (retry)="load()"></ts-error>
 
       <ts-rd-step icon="ti ti-table" [color]="c.mint" [bg]="c.mintBg" [title]="'RD.setupBranches' | translate" [subtitle]="'RD.setupBranchesHint' | translate">
-        <ts-rd-note *ngIf="branches.length" tone="ok">
+        <!-- one line for the branches (17 Dec 2026): it was «3 فروع اتضافت» here and «الفروع وحساباتها (3)» under the rows -->
+        <ts-rd-note *ngIf="branches.length" tone="ok" [action]="'RD.openBranches' | translate" (tap)="go('branches')" data-setup-branches>
           {{ (withAccounts === branches.length ? 'RD.setupBranchesDone' : 'RD.setupBranchesAdded') | translate: { n: num(branches.length) } }}
         </ts-rd-note>
         <ts-rd-row
@@ -60,9 +63,6 @@ const RD_COLORS = {
           (tap)="go('branches/excel')"
         ></ts-rd-row>
         <ts-rd-row icon="ti ti-plus" [title]="'RD.addOneByOne' | translate" [hint]="'RD.addOneByOneHint' | translate" (tap)="go('branches/new')"></ts-rd-row>
-        <button *ngIf="branches.length" type="button" class="btn btn-link" (click)="go('branches')">
-          <i class="ti ti-building-store"></i>{{ 'RD.seeBranches' | translate: { n: num(branches.length) } }}
-        </button>
       </ts-rd-step>
 
       <ts-rd-step icon="ti ti-tools-kitchen-2" [color]="c.main" [bg]="c.selected" [title]="'RD.setupMenu' | translate" [subtitle]="'RD.setupMenuHint' | translate">
@@ -72,7 +72,7 @@ const RD_COLORS = {
           <small>{{ 'RD.uploadMenuHint' | translate }}</small>
           <small class="rd-upload-box__where"><i class="ti ti-external-link"></i> {{ 'RD.setupMenuOnPage' | translate }}</small>
         </button>
-        <ts-rd-note *ngIf="menu > 0" tone="ok" icon="ti ti-tools-kitchen-2">{{ 'RD.setupMenuHas' | translate: { n: num(menu) } }}</ts-rd-note>
+        <ts-rd-note *ngIf="menu > 0" tone="ok" icon="ti ti-tools-kitchen-2" [action]="'RD.openMenu' | translate" (tap)="go('')" data-setup-menu>{{ 'RD.setupMenuHas' | translate: { n: num(menu) } }}</ts-rd-note>
         <p class="rd-setup-ai">
           <i class="ti ti-sparkles" [style.color]="c.lilac" aria-hidden="true"></i>
           <span>{{ 'RD.setupMenuNote' | translate }}</span>
@@ -84,9 +84,6 @@ const RD_COLORS = {
         <ts-rd-row icon="ti ti-clock" [color]="c.sunInk" [title]="'RD.deliverySettings' | translate" [hint]="'RD.deliverySettingsHint' | translate" (tap)="sheetFor = 'settings'"></ts-rd-row>
       </ts-rd-step>
 
-      <div class="ts-sticky-foot">
-        <button type="button" class="btn btn-primary ts-wide-btn" (click)="menuImport()"><i class="ti ti-sparkles"></i>{{ 'RD.readMenuPdf' | translate }}</button>
-      </div>
     </div>
 
     <ts-rd-branch-sheet *ngIf="sheetFor" [restaurantId]="rid" [screen]="sheetFor" (closed)="sheetFor = null"></ts-rd-branch-sheet>

@@ -304,8 +304,9 @@ describe('restaurants as products', () => {
 
     it('prices a dish as the backend does', () => {
       expect(tripsPriceFor(35, 30)).toBe(25);
-      expect(tripsPriceFor(37, 20)).toBe(29);
-      expect(tripsPriceFor(200, 10)).toBe(160); // never under the minimum
+      expect(tripsPriceFor(37, 20, 20)).toBe(29);
+      expect(tripsPriceFor(200, 10, 20)).toBe(160); // never under the minimum
+      expect(tripsPriceFor(37, 20)).toBe(30); // restaurants have no minimum since 17 Dec 2026
       expect(discountOf(200, 160)).toBe(20);
       expect(discountOf(null, 160)).toBe(0);
     });

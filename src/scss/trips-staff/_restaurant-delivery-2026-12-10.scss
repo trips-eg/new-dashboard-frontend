@@ -238,3 +238,32 @@
   color: var(--ts-ink-faint);
   font-size: 12px;
 }
+
+/* a note that opens a screen (17 Dec 2026: «3 فروع اتضافت · الفروع وحساباتها ›» in one line) */
+.ts-rd-note--link {
+  width: 100%;
+  align-items: center;
+  text-align: start;
+  font: inherit;
+  cursor: pointer;
+}
+
+.ts-rd-note--link:hover {
+  filter: brightness(0.97);
+}
+
+.ts-rd-note__text {
+  flex: 1;
+}
+
+.ts-rd-note__action {
+  white-space: nowrap;
+}
+
+.ts-rd-note--link > .ts-rd-note__go {
+  font-size: 16px;
+}
+
+[dir='ltr'] .ts-rd-note__go {
+  transform: scaleX(-1);
+}

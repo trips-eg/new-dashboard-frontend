@@ -293,8 +293,19 @@ export class RestaurantsApi {
     return this.http.form<MenuDraft>('POST', `${this.base}/${id}/menu/import`, fd);
   }
 
-  /** Saves the checked draft: { dishes: [{ section, name, description?, priceBefore }], defaultDiscountPercent }. */
-  applyMenu(id: number, body: { dishes: { section: string; name: string; description?: string | null; priceBefore: number }[]; defaultDiscountPercent: number }): Observable<{ created: number; skipped: unknown[] }> {
+  /**
+   * Saves the checked draft: { dishes: [{ section, name, description?, priceBefore, price? }], sectionDiscounts?,
+   * defaultDiscountPercent? }. A dish's price (its own discount) wins over its section's discount, which wins over the
+   * default one.
+   */
+  applyMenu(
+    id: number,
+    body: {
+      dishes: { section: string; name: string; description?: string | null; priceBefore: number; price?: number }[];
+      sectionDiscounts?: { section: string; discountPercent: number }[];
+      defaultDiscountPercent: number | null;
+    }
+  ): Observable<{ created: number; skipped: unknown[] }> {
     return this.http.postEn<{ created: number; skipped: unknown[] }>(`${this.base}/${id}/menu/import/apply`, body);
   }
 

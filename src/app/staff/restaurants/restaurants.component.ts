@@ -8,9 +8,9 @@ import { LISTS } from '../ui/lists';
 import { StaffDialogs } from '../ui/dialogs';
 import { mediaUrl } from '../core/staff-http';
 import { P, StaffSession } from '../core/session';
-import { fmtNum, parseAmount } from '../core/format';
+import { fmtMoney2, fmtNum, parseAmount } from '../core/format';
 import { RestaurantDish, RestaurantsApi, StaffRestaurant, cuisineLabel, dishRequest, isFeatured, restaurantState, restaurantsBase } from './restaurants-api';
-import { RESTAURANT_MANAGE } from './restaurant-manage';
+import { RESTAURANT_MANAGE, tripsPriceFor } from './restaurant-manage';
 import { mapLinkOf } from './map-link';
 import { HOW_RESTAURANT, HOW_RESTAURANTS, HowItWorksComponent } from '../ui/how-it-works';
 import { RdHubComponent } from './delivery/delivery-hub.component';
@@ -295,6 +295,7 @@ export class RestaurantsComponent implements OnInit {
               <span class="ts-end-col">
                 <strong class="ts-num">{{ m.price | ts }}</strong>
                 <small *ngIf="m.priceBefore > m.price" class="ts-muted ts-num"><s>{{ m.priceBefore | ts }}</s> −{{ num(m.discountPercent) }}%</small>
+                <small *ngIf="!(m.priceBefore > m.price)" class="ts-muted">{{ 'APP.rsNoDiscount' | translate }}</small>
               </span>
               <span *ngIf="canWrite" class="ts-dish__tools">
                 <input type="checkbox" role="switch" class="form-check-input" [checked]="m.isAvailable" [disabled]="busy" (change)="toggleDish(m)" [title]="'APP.rsDishVisible' | translate" [attr.aria-label]="'APP.rsDishVisible' | translate" />
@@ -302,6 +303,7 @@ export class RestaurantsComponent implements OnInit {
                   <i class="ti ti-camera"></i>
                   <input type="file" hidden accept="image/png,image/jpeg,image/webp" (change)="uploadDishPhoto(m, $any($event.target).files); $any($event.target).value = ''" />
                 </label>
+                <button type="button" class="ts-icon-btn" [disabled]="busy" (click)="editDishDiscount(m)" [title]="'APP.rsChangeDishDiscount' | translate" [attr.aria-label]="'APP.rsChangeDishDiscount' | translate" [attr.data-dish-discount]="m.id"><i class="ti ti-percentage"></i></button>
                 <button type="button" class="ts-icon-btn" (click)="editDish(m)" [title]="'APP.edit' | translate"><i class="ti ti-edit"></i></button>
                 <button type="button" class="ts-icon-btn" (click)="deleteDish(m)" [title]="'APP.delete' | translate"><i class="ti ti-trash"></i></button>
               </span>
@@ -621,6 +623,40 @@ export class RestaurantComponent implements OnInit {
     this.run(this.api.uploadDishImage(this.id, m.id, f));
   }
 
+  /**
+   * «غيّر خصم الصنف» (17 Dec 2026, as in Trips Partners): one dish's own percent, from the minimum (0 for restaurants
+   * since 17 Dec) to 90; the server keeps the Trips price the percent gives (0% = the menu price).
+   */
+  async editDishDiscount(m: RestaurantDish): Promise<void> {
+    const minimum = this.r?.minimumDiscountPercent ?? 20;
+    const v = await this.dialogs.ask({
+      title: this.text.tr('APP.rsDishDiscountTitle', { name: m.name }),
+      label: this.text.tr('APP.rsDishDiscountLabel', { n: fmtNum(minimum), price: fmtNum(m.priceBefore) }),
+      initial: String(m.priceBefore > m.price ? m.discountPercent : 0),
+      lines: 1,
+      number: true
+    });
+    if (v == null) return;
+    const percent = parseAmount(v);
+    if (percent == null || percent < 0 || percent + 0.005 < minimum || percent > 90) {
+      this.text.showError(this.text.tr('APP.rsDishDiscountRange', { n: fmtNum(minimum) }));
+      return;
+    }
+    const price = tripsPriceFor(m.priceBefore, percent, minimum);
+    this.busy = true;
+    this.api.updateDish(this.id, m.id, { ...dishRequest(m), price }).subscribe({
+      next: () => {
+        this.busy = false;
+        this.text.showDone(this.text.tr('APP.rsDishDiscountSaved', { price: price % 1 ? fmtMoney2(price) : fmtNum(price) }));
+        this.load();
+      },
+      error: (e) => {
+        this.busy = false;
+        this.text.showError(e);
+      }
+    });
+  }
+
   /** «خصم القسم»: one discount for every dish of the section; empty removes it (the dishes keep their prices). */
   async editSectionDiscount(section: string): Promise<void> {
     const minimum = this.r?.minimumDiscountPercent ?? 20;
@@ -635,7 +671,7 @@ export class RestaurantComponent implements OnInit {
     });
     if (v == null) return;
     const percent = v.trim() ? parseAmount(v) : null;
-    if (v.trim() && (percent == null || percent < minimum || percent > 90)) {
+    if (v.trim() && (percent == null || percent < 0 || percent + 0.005 < minimum || percent > 90)) {
       this.text.showError(this.text.tr('APP.rsSectionDiscountRange', { n: fmtNum(minimum) }));
       return;
     }

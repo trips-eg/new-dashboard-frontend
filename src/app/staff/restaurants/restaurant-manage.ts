@@ -234,10 +234,12 @@ const round2 = (v: number) => Math.round(v * 100) / 100;
 /**
  * The Trips price for a discount, as Trips Partners and the backend set it (3 Dec 2026): the nearest whole pound, never
  * above the minimum discount's limit (where it goes down to the pound below). A dish too cheap for a whole pound keeps
- * piastres.
+ * piastres. Restaurants have no minimum since 17 Dec 2026 (the server's «أقل نسبة خصم للمطاعم», 0 unless an admin sets
+ * it): at 0% the dish sells at its menu price.
  */
-export function tripsPriceFor(priceBefore: number, percent: number, minimumPercent = 20): number {
+export function tripsPriceFor(priceBefore: number, percent: number, minimumPercent = 0): number {
   const d = percent < minimumPercent ? minimumPercent : percent;
+  if (d <= 0) return round2(priceBefore);
   const exact = priceBefore * (1 - d / 100);
   const limit = priceBefore * (1 - minimumPercent / 100);
   let price = Math.round(exact);
@@ -253,6 +255,16 @@ export function tripsPriceFor(priceBefore: number, percent: number, minimumPerce
 export function discountOf(priceBefore: number | null, price: number | null): number {
   if (!priceBefore || priceBefore <= 0 || price == null || price <= 0) return 0;
   return Math.round((1 - price / priceBefore) * 100);
+}
+
+/** The quick discounts: 0%, 10% and 15% when the minimum allows them, then the server's advice (Partners' discountChips). */
+export function discountChips(minimumPercent: number, advice: number[] | null | undefined): number[] {
+  return [...new Set([...[0, 10, 15].filter((p) => p + 0.005 >= minimumPercent), ...(advice ?? [])])];
+}
+
+/** The discount rule under a price: the minimum when the server has one, else «الخصم براحتك» (0% to 90%). */
+export function discountRule(text: StaffText, minimumPercent: number): string {
+  return minimumPercent > 0.005 ? text.tr('APP.rsMinDiscountHint', { n: fmtNum(minimumPercent) }) : text.tr('APP.rsDiscountFreeRule');
 }
 
 /** A dish: its section, name, prices (at least the minimum discount), shown or not, and its photo. */
@@ -273,11 +285,13 @@ export function discountOf(priceBefore: number | null, price: number | null): nu
         <ts-field name="price" [label]="'APP.rsPrice' | translate" [number]="true" [required]="true" [suffix]="'APP.egp' | translate" [(value)]="f.price"></ts-field>
       </div>
       <p class="ts-muted" style="font-size: 12px; margin-top: -4px">
-        {{ 'APP.rsMinDiscountHint' | translate: { n: num(minimum) } }}
+        {{ rule() }}
         <ng-container *ngIf="discount() > 0"> · {{ 'APP.rsDiscountNow' | translate: { n: num(discount()) } }}</ng-container>
       </p>
-      <div class="ts-wrap" *ngIf="advice.length" style="margin-bottom: 10px">
-        <button *ngFor="let a of advice" type="button" class="ts-chip" [disabled]="!priceBeforeValue()" (click)="applyDiscount(a)">−{{ num(a) }}%</button>
+      <div class="ts-wrap" style="margin-bottom: 10px">
+        <button *ngFor="let a of chips()" type="button" class="ts-chip" [disabled]="!priceBeforeValue()" (click)="applyDiscount(a)">
+          {{ a > 0 ? '−' + num(a) + '%' : ('APP.rsNoDiscount' | translate) }}
+        </button>
       </div>
       <ts-switch-row [title]="'APP.rsDishVisible' | translate" [subtitle]="'APP.rsDishVisibleHint' | translate" [(value)]="f.isAvailable"></ts-switch-row>
       <div class="ts-field">
@@ -330,6 +344,14 @@ export class RestaurantDishSheetComponent implements OnInit {
 
   priceBeforeValue(): number | null {
     return parseAmount(this.f.priceBefore);
+  }
+
+  chips(): number[] {
+    return discountChips(this.minimum, this.advice);
+  }
+
+  rule(): string {
+    return discountRule(this.text, this.minimum);
   }
 
   discount(): number {
@@ -401,6 +423,8 @@ export interface DraftRow {
   name: string;
   description: string | null;
   priceBefore: string;
+  /** «خصم الصنف»: this dish's own percent; empty takes its section's (or the general) discount. */
+  percent: string;
   already: boolean;
   review: boolean;
 }
@@ -413,13 +437,30 @@ export function draftRows(d: MenuDraft): DraftRow[] {
       name: x.name ?? '',
       description: x.description ?? null,
       priceBefore: x.priceBefore == null ? '' : String(x.priceBefore),
+      percent: '',
       already: !!x.alreadyInMenu,
       review: !!x.needsReview
     }))
   );
 }
 
-/** ارفع المنيو: a PDF or photos read by the server into a draft, checked here, then saved with one discount. */
+/** A typed percent: null when empty, NaN when it is not a number. */
+function typedPercent(v: string | null | undefined): number | null {
+  if (!v || !v.trim()) return null;
+  return parseAmount(v) ?? NaN;
+}
+
+/** Why a typed percent is refused (null when it is fine): a number from the minimum to 90. */
+function percentProblem(p: number, minimum: number): 'required' | 'range' | null {
+  if (isNaN(p) || p < 0) return 'required';
+  if (p + 0.005 < minimum || p > 90) return 'range';
+  return null;
+}
+
+/**
+ * ارفع المنيو: a PDF or photos read by the server into a draft, checked here, then saved with one discount for every
+ * section, a different one for a whole section, or a dish's own (17 Dec 2026, as in Trips Partners).
+ */
 @Component({
   selector: 'ts-restaurant-menu-import-sheet',
   standalone: true,
@@ -449,14 +490,35 @@ export function draftRows(d: MenuDraft): DraftRow[] {
           <i class="ti ti-alert-triangle"></i>
           <span><span *ngFor="let w of draft.warnings" style="display: block">{{ w }}</span></span>
         </div>
-        <ts-field [label]="'APP.rsImportDiscount' | translate" [number]="true" suffix="%" [(value)]="discount"></ts-field>
-        <p class="ts-muted" style="font-size: 12px; margin-top: -4px">{{ 'APP.rsMinDiscountHint' | translate: { n: num(draft.minimumDiscountPercent) } }}</p>
-        <div *ngFor="let r of rows; let i = index" class="ts-import-row" [class.is-off]="r.already" [class.is-review]="r.review && !r.already">
-          <small class="ts-muted ts-import-row__section">{{ r.section }}</small>
-          <input class="form-control" [(ngModel)]="r.name" [disabled]="r.already" [attr.aria-label]="'APP.rsDishName' | translate" />
-          <input class="form-control ts-import-row__price" inputmode="decimal" [(ngModel)]="r.priceBefore" [disabled]="r.already" [placeholder]="'APP.rsPriceBefore' | translate" />
-          <small *ngIf="r.already" class="ts-muted">{{ 'APP.rsImportAlready' | translate }}</small>
-          <button *ngIf="!r.already" type="button" class="ts-icon-btn" (click)="rows.splice(i, 1)" [attr.aria-label]="'APP.remove' | translate"><i class="ti ti-trash"></i></button>
+        <ts-field name="importDiscount" [label]="'APP.rsImportDiscount' | translate" [number]="true" suffix="%" [hint]="'APP.rsImportDefaultHint' | translate" [(value)]="discount"></ts-field>
+        <div class="ts-wrap" style="margin: -4px 0 4px">
+          <button *ngFor="let a of chips()" type="button" class="ts-chip" [class.is-selected]="general() === a" (click)="discount = '' + a">{{ num(a) }}%</button>
+        </div>
+        <p class="ts-muted" style="font-size: 12px">{{ rule() }} · {{ 'APP.rsDishDiscountHint' | translate }}</p>
+        <div *ngFor="let g of groups(); trackBy: byName" class="ts-import-group">
+          <div class="ts-import-group__head">
+            <strong class="ts-grow">{{ g.name || ('APP.restaurantOtherDishes' | translate) }}</strong>
+            <label *ngIf="g.name" class="ts-import-pct">
+              <small class="ts-muted">{{ 'APP.rsSectionDiscount' | translate }}</small>
+              <input class="form-control" inputmode="decimal" [(ngModel)]="sectionPercent[g.name]" [placeholder]="placeholder(general())" [attr.data-section]="g.name" />
+              <span>%</span>
+            </label>
+          </div>
+          <div *ngFor="let r of g.rows" class="ts-import-row" [class.is-off]="r.already" [class.is-review]="r.review && !r.already">
+            <input class="form-control" [(ngModel)]="r.name" [disabled]="r.already" [attr.aria-label]="'APP.rsDishName' | translate" />
+            <input class="form-control ts-import-row__price" inputmode="decimal" [(ngModel)]="r.priceBefore" [disabled]="r.already" [placeholder]="'APP.rsPriceBefore' | translate" />
+            <label *ngIf="!r.already" class="ts-import-pct" [title]="'APP.rsDishDiscount' | translate">
+              <input class="form-control" inputmode="decimal" [(ngModel)]="r.percent" [placeholder]="placeholder(sectionValue(g.name))" [attr.aria-label]="'APP.rsDishDiscount' | translate" data-dish-percent />
+              <span>%</span>
+            </label>
+            <small *ngIf="r.already" class="ts-muted">{{ 'APP.rsImportAlready' | translate }}</small>
+            <button *ngIf="!r.already" type="button" class="ts-icon-btn" (click)="remove(r)" [attr.aria-label]="'APP.remove' | translate"><i class="ti ti-trash"></i></button>
+            <small *ngIf="!r.already && preview(r) as p" class="ts-import-row__preview" data-dish-preview>
+              {{ 'APP.rsTripsPriceIs' | translate: { price: num(p.price) } }} ·
+              <bdi *ngIf="p.percent > 0; else noDiscount" dir="ltr">−{{ num(p.percent) }}%</bdi>
+              <ng-template #noDiscount>{{ 'APP.rsNoDiscount' | translate }}</ng-template>
+            </small>
+          </div>
         </div>
       </ng-container>
 
@@ -475,10 +537,14 @@ export function draftRows(d: MenuDraft): DraftRow[] {
     `
       .ts-import-files { display: flex; flex-direction: column; gap: 6px; }
       .ts-import-file { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid var(--ts-line); border-radius: 10px; }
+      .ts-import-group { margin-top: 10px; }
+      .ts-import-group__head { display: flex; align-items: center; gap: 8px; padding: 6px 0; }
+      .ts-import-pct { display: inline-flex; align-items: center; gap: 4px; margin: 0; }
+      .ts-import-pct input { width: 64px; min-width: 64px; flex: 0 0 64px; text-align: center; }
       .ts-import-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--ts-line, #eee); flex-wrap: wrap; }
-      .ts-import-row input { flex: 1; min-width: 140px; }
-      .ts-import-row .ts-import-row__price { flex: 0 0 120px; min-width: 100px; }
-      .ts-import-row__section { flex: 0 0 100%; }
+      .ts-import-row > input { flex: 1; min-width: 140px; }
+      .ts-import-row > .ts-import-row__price { flex: 0 0 120px; min-width: 100px; }
+      .ts-import-row__preview { flex: 0 0 100%; color: var(--ts-ok-ink, #0b7a4b); font-size: 12px; }
       .ts-import-row.is-off { opacity: 0.55; }
       .ts-import-row.is-review input { border-color: var(--ts-pend-line, #e0b400); }
     `
@@ -495,7 +561,74 @@ export class RestaurantMenuImportSheetComponent {
   draft: MenuDraft | null = null;
   rows: DraftRow[] = [];
   discount = '';
+  /** «خصم القسم» typed per section (starts at the section's saved discount, if it has one). */
+  sectionPercent: Record<string, string> = {};
+  /** The sections' saved discounts, so an unchanged one is not sent again (that would reprice the section). */
+  private savedPercent: Record<string, number> = {};
   busy = false;
+
+  get minimum(): number {
+    return this.draft?.minimumDiscountPercent ?? 0;
+  }
+
+  chips(): number[] {
+    return discountChips(this.minimum, this.draft?.discountAdvice);
+  }
+
+  rule(): string {
+    return discountRule(this.text, this.minimum);
+  }
+
+  /** The discount on every section (null when empty or not a number). */
+  general(): number | null {
+    const p = typedPercent(this.discount);
+    return p == null || isNaN(p) ? null : p;
+  }
+
+  /** A section's own discount: typed here, else the one it already has (the import never removes it); null without. */
+  sectionOwn(section: string): number | null {
+    if (!section) return null;
+    const own = typedPercent(this.sectionPercent[section]);
+    if (own != null && !isNaN(own)) return own;
+    return this.savedPercent[section] ?? null;
+  }
+
+  /** A section's discount: its own, else the general one. */
+  sectionValue(section: string): number | null {
+    return this.sectionOwn(section) ?? this.general();
+  }
+
+  placeholder(p: number | null): string {
+    return p == null ? '—' : fmtNum(p);
+  }
+
+  /** The rows by section, in the draft's order. */
+  groups(): { name: string; rows: DraftRow[] }[] {
+    const map = new Map<string, DraftRow[]>();
+    for (const r of this.rows) map.set(r.section, [...(map.get(r.section) ?? []), r]);
+    return [...map.entries()].map(([name, rows]) => ({ name, rows }));
+  }
+
+  byName = (_: number, g: { name: string }) => g.name;
+
+  remove(r: DraftRow): void {
+    this.rows = this.rows.filter((x) => x !== r);
+  }
+
+  /** The percent a row is saved at: its own, else its section's, else the general one. */
+  percentOf(r: DraftRow): number | null {
+    const own = typedPercent(r.percent);
+    return own != null ? own : this.sectionValue(r.section);
+  }
+
+  /** «سعر Trips 120 · −20%» (or «· من غير خصم») under a dish, once it has a menu price and a discount. */
+  preview(r: DraftRow): { price: number; percent: number } | null {
+    const before = parseAmount(r.priceBefore);
+    const p = this.percentOf(r);
+    if (!before || before <= 0 || p == null || isNaN(p) || percentProblem(p, this.minimum)) return null;
+    const price = tripsPriceFor(before, p, this.minimum);
+    return { price, percent: price >= before ? 0 : p };
+  }
 
   add(list: FileList | null): void {
     const ok = Array.from(list ?? []).filter((f) => /^(application\/pdf|image\/(png|jpe?g|webp))$/.test(f.type));
@@ -512,6 +645,14 @@ export class RestaurantMenuImportSheetComponent {
         this.draft = d;
         this.rows = draftRows(d);
         this.discount = String(d.discountAdvice?.[0] ?? d.minimumDiscountPercent ?? 20);
+        this.sectionPercent = {};
+        this.savedPercent = {};
+        for (const s of d.sections ?? []) {
+          if (s.name && s.discountPercent != null) {
+            this.sectionPercent[s.name] = String(s.discountPercent);
+            this.savedPercent[s.name] = s.discountPercent;
+          }
+        }
         if (!this.rows.length) this.text.showError(this.text.tr('APP.rsImportEmpty'));
       },
       error: (e) => {
@@ -529,13 +670,39 @@ export class RestaurantMenuImportSheetComponent {
   apply(): void {
     const rows = this.toSave();
     if (rows.some((r) => !(parseAmount(r.priceBefore)! > 0))) return this.text.showError(this.text.tr('APP.rsImportFixPrices'));
-    const percent = parseAmount(this.discount);
-    if (percent == null || percent <= 0 || percent > 90) return this.text.showError(this.text.tr('APP.rsSectionDiscountRequired'));
+    const min = this.minimum;
+    const n = fmtNum(min);
+    // a dish's own percent, then a section's, then the general one (needed only by dishes with neither)
+    for (const r of rows) {
+      const own = typedPercent(r.percent);
+      const bad = own == null ? null : percentProblem(own, min);
+      if (bad) return this.text.showError(`«${r.name.trim()}»: ${this.text.tr(bad === 'required' ? 'APP.rsSectionDiscountRequired' : 'APP.rsDishDiscountRange', { n })}`);
+    }
+    const sectionDiscounts: { section: string; discountPercent: number }[] = [];
+    for (const section of Object.keys(this.sectionPercent)) {
+      const p = typedPercent(this.sectionPercent[section]);
+      if (p == null) continue;
+      const bad = percentProblem(p, min);
+      if (bad) return this.text.showError(`${section}: ${this.text.tr(bad === 'required' ? 'APP.rsSectionDiscountRequired' : 'APP.rsSectionDiscountRange', { n })}`);
+      if (this.savedPercent[section] !== p && rows.some((r) => r.section === section)) sectionDiscounts.push({ section, discountPercent: p });
+    }
+    const general = typedPercent(this.discount);
+    const needsGeneral = rows.some((r) => typedPercent(r.percent) == null && this.sectionOwn(r.section) == null);
+    if (general != null || needsGeneral) {
+      const bad = general == null ? 'required' : percentProblem(general, min);
+      if (bad) return this.text.showError(this.text.tr(bad === 'required' ? 'APP.rsSectionDiscountRequired' : 'APP.rsSectionDiscountRange', { n }));
+    }
     this.busy = true;
     this.api
       .applyMenu(this.restaurantId, {
-        dishes: rows.map((r) => ({ section: r.section, name: r.name.trim(), description: r.description, priceBefore: parseAmount(r.priceBefore)! })),
-        defaultDiscountPercent: percent
+        dishes: rows.map((r) => {
+          const before = parseAmount(r.priceBefore)!;
+          const own = typedPercent(r.percent);
+          const dish = { section: r.section, name: r.name.trim(), description: r.description, priceBefore: before };
+          return own == null ? dish : { ...dish, price: tripsPriceFor(before, own, min) };
+        }),
+        ...(sectionDiscounts.length ? { sectionDiscounts } : {}),
+        defaultDiscountPercent: general
       })
       .subscribe({
         next: (res) => {

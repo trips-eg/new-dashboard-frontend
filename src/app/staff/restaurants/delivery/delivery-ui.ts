@@ -240,16 +240,29 @@ export class RdRowComponent {
   imports: [CommonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="ts-rd-note ts-rd-note--{{ tone }}">
+    <ng-template #body>
       <i [class]="icon || defaultIcon" aria-hidden="true"></i>
-      <span><strong *ngIf="bold">{{ bold }} </strong><ng-content></ng-content></span>
-    </div>
+      <span class="ts-rd-note__text"><strong *ngIf="bold">{{ bold }} </strong><ng-content></ng-content></span>
+      <ng-container *ngIf="action">
+        <strong class="ts-rd-note__action">{{ action }}</strong>
+        <i class="ti ti-chevron-left ts-rd-note__go" aria-hidden="true"></i>
+      </ng-container>
+    </ng-template>
+    <button *ngIf="action; else still" type="button" class="ts-rd-note ts-rd-note--link ts-rd-note--{{ tone }}" (click)="tap.emit()">
+      <ng-container *ngTemplateOutlet="body"></ng-container>
+    </button>
+    <ng-template #still>
+      <div class="ts-rd-note ts-rd-note--{{ tone }}"><ng-container *ngTemplateOutlet="body"></ng-container></div>
+    </ng-template>
   `
 })
 export class RdNoteComponent {
   @Input() tone: 'info' | 'pending' | 'ok' | 'danger' | 'neutral' = 'info';
   @Input() icon?: string | null;
   @Input() bold?: string | null;
+  /** A link at the end of the note (17 Dec 2026): the whole note becomes a button that emits (tap). */
+  @Input() action?: string | null;
+  @Output() tap = new EventEmitter<void>();
   get defaultIcon(): string {
     return { info: 'ti ti-info-circle', pending: 'ti ti-alert-triangle', ok: 'ti ti-check', danger: 'ti ti-alert-circle', neutral: 'ti ti-info-circle' }[this.tone];
   }

@@ -1,0 +1,260 @@
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, Router } from '@angular/router';
+import { TranslateModule } from '@ngx-translate/core';
+import { ToastrService } from 'ngx-toastr';
+import { of } from 'rxjs';
+import { StaffSession } from '../core/session';
+import { StaffDialogs } from '../ui/dialogs';
+import { RestaurantComponent, RestaurantsApi, StaffRestaurant } from './restaurants.component';
+import { MenuDraft } from './restaurants-api';
+import { RestaurantMenuImportSheetComponent, discountChips, tripsPriceFor } from './restaurant-manage';
+import { DeliveryApi } from './delivery/delivery-api';
+import { RdSetupComponent } from './delivery/setup.component';
+
+/**
+ * 17 Dec 2026, the owner (as in Trips Partners): a restaurant's discount may be anything from 0% (the server's
+ * «أقل نسبة خصم للمطاعم», 0 unless an admin sets it); «ارفع المنيو» takes one discount for every section, one for a whole
+ * section or a dish's own; the menu changes a dish's discount next to its switch; «جهّز التوصيل» shows nothing twice.
+ */
+describe('restaurant menu discounts', () => {
+  let errors: string[];
+  let applied: any[];
+  let calls: { what: string; args: unknown[] }[];
+  let answer: string | null;
+  let minimum: number;
+  let navigated: string[];
+
+  const draft = (min: number): MenuDraft => ({
+    source: 'pdf',
+    pages: 1,
+    dishes: 4,
+    needsReview: 0,
+    minimumDiscountPercent: min,
+    discountAdvice: [20, 25, 30],
+    warnings: [],
+    sections: [
+      { name: 'مشويات', dishes: [{ name: 'كفتة', priceBefore: 200 }, { name: 'طرب', priceBefore: 150 }] },
+      { name: 'الحلويات', discountPercent: 15, dishes: [{ name: 'رز بلبن', priceBefore: 41 }] },
+      { name: 'مشروبات', dishes: [{ name: 'شاي', priceBefore: 20 }] }
+    ]
+  });
+
+  const restaurant: StaffRestaurant = {
+    id: 3,
+    companyId: 9,
+    companyName: 'مشويات',
+    name: 'مشويات الشيخ',
+    cuisines: ['grill'],
+    isPublished: true,
+    isBlocked: false,
+    isVisible: true,
+    acceptsDineIn: true,
+    deliveryEnabled: false,
+    maxDiscountPercent: 20,
+    dishesCount: 1,
+    hiddenDishesCount: 0
+  } as StaffRestaurant;
+
+  beforeEach(() => {
+    errors = [];
+    applied = [];
+    calls = [];
+    answer = '10';
+    minimum = 0;
+    navigated = [];
+    TestBed.configureTestingModule({
+      imports: [TranslateModule.forRoot()],
+      providers: [
+        { provide: ToastrService, useValue: { error: (m: string) => errors.push(m), success: () => undefined } },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: (k: string) => (k === 'id' ? '3' : null) } } } },
+        {
+          provide: Router,
+          useValue: {
+            navigate: () => Promise.resolve(true),
+            navigateByUrl: (url: string) => {
+              navigated.push(url);
+              return Promise.resolve(true);
+            },
+            events: of(),
+            createUrlTree: () => ({}),
+            serializeUrl: () => ''
+          }
+        },
+        { provide: StaffSession, useValue: { isVendor: false, perms: ['Permissions.Company.View', 'Permissions.Company.Create'], can: () => true } },
+        { provide: StaffDialogs, useValue: { confirm: () => Promise.resolve(true), ask: () => Promise.resolve(answer) } },
+        {
+          provide: RestaurantsApi,
+          useValue: {
+            readMenu: () => of(draft(minimum)),
+            applyMenu: (id: number, body: unknown) => {
+              applied.push({ id, body });
+              return of({ created: 4, skipped: [] });
+            },
+            get: () =>
+              of({
+                ...restaurant,
+                minimumDiscountPercent: minimum,
+                menu: [
+                  { id: 1, section: 'مشويات', name: 'كفتة', priceBefore: 200, price: 160, discountPercent: 20, isAvailable: true, sortOrder: 2, imageUrl: '/images/menu/k.jpg' },
+                  { id: 2, section: 'مشويات', name: 'طرب', priceBefore: 150, price: 150, discountPercent: 0, isAvailable: true, sortOrder: 3 }
+                ]
+              }),
+            updateDish: (...args: unknown[]) => {
+              calls.push({ what: 'dish', args });
+              return of(null);
+            },
+            setSectionDiscount: (...args: unknown[]) => {
+              calls.push({ what: 'section', args });
+              return of({ dishesRepriced: 2 });
+            }
+          }
+        },
+        {
+          provide: DeliveryApi,
+          useValue: {
+            restaurant: () => of({ ...restaurant, menu: [{ id: 1 }, { id: 2 }, { id: 3 }] }),
+            branches: () => of([{ id: 1, username: 'a' }, { id: 2, username: 'b' }, { id: 3, username: null }])
+          }
+        }
+      ]
+    });
+  });
+
+  it('prices 0% at the menu price and offers 0, 10 and 15 only without a minimum', () => {
+    expect(tripsPriceFor(200, 0)).toBe(200);
+    expect(tripsPriceFor(41, 15)).toBe(35);
+    expect(tripsPriceFor(200, 10, 20)).toBe(160);
+    expect(discountChips(0, [20, 25, 30])).toEqual([0, 10, 15, 20, 25, 30]);
+    expect(discountChips(20, [20, 25, 30])).toEqual([20, 25, 30]);
+    expect(discountChips(0, [10, 20])).toEqual([0, 10, 15, 20]);
+  });
+
+  describe('«ارفع المنيو»', () => {
+    const sheet = () => {
+      const f = TestBed.createComponent(RestaurantMenuImportSheetComponent);
+      f.componentInstance.restaurantId = 3;
+      f.componentInstance.files = [new File(['x'], 'menu.pdf', { type: 'application/pdf' })];
+      f.componentInstance.read();
+      f.detectChanges();
+      return f;
+    };
+
+    it('shows a section discount per section and a discount box next to every dish', () => {
+      const f = sheet();
+      const el: HTMLElement = f.nativeElement;
+      expect(el.querySelectorAll('[data-dish-percent]').length).toBe(4);
+      expect(Array.from(el.querySelectorAll('[data-section]')).map((x) => x.getAttribute('data-section'))).toEqual(['مشويات', 'الحلويات', 'مشروبات']);
+      // a section that already has a discount starts with it
+      expect(f.componentInstance.sectionPercent['الحلويات']).toBe('15');
+      expect(el.querySelectorAll('[data-dish-preview]').length).toBe(4);
+      expect(f.componentInstance.chips()).toEqual([0, 10, 15, 20, 25, 30]);
+    });
+
+    it('saves 0% for every section, a section at 10% and a dish with its own 15%', () => {
+      const c = sheet().componentInstance;
+      c.discount = '0';
+      c.sectionPercent['مشروبات'] = '10';
+      c.rows.find((r) => r.name === 'كفتة')!.percent = '15';
+      expect(c.preview(c.rows.find((r) => r.name === 'طرب')!)).toEqual({ price: 150, percent: 0 });
+      expect(c.preview(c.rows.find((r) => r.name === 'كفتة')!)).toEqual({ price: 170, percent: 15 });
+      c.apply();
+      expect(errors).toEqual([]);
+      expect(applied.length).toBe(1);
+      expect(applied[0].body).toEqual({
+        dishes: [
+          { section: 'مشويات', name: 'كفتة', description: null, priceBefore: 200, price: 170 },
+          { section: 'مشويات', name: 'طرب', description: null, priceBefore: 150 },
+          { section: 'الحلويات', name: 'رز بلبن', description: null, priceBefore: 41 },
+          { section: 'مشروبات', name: 'شاي', description: null, priceBefore: 20 }
+        ],
+        // الحلويات keeps its saved 15% (not sent again: that would reprice it)
+        sectionDiscounts: [{ section: 'مشروبات', discountPercent: 10 }],
+        defaultDiscountPercent: 0
+      });
+    });
+
+    it('needs no general discount when every dish has its own or its section has one', () => {
+      const c = sheet().componentInstance;
+      c.discount = '';
+      c.sectionPercent['مشويات'] = '0';
+      c.rows.find((r) => r.name === 'شاي')!.percent = '5';
+      c.apply();
+      expect(errors).toEqual([]);
+      expect(applied[0].body.defaultDiscountPercent).toBeNull();
+      expect(applied[0].body.sectionDiscounts).toEqual([{ section: 'مشويات', discountPercent: 0 }]);
+      expect(applied[0].body.dishes[3]).toEqual({ section: 'مشروبات', name: 'شاي', description: null, priceBefore: 20, price: 19 });
+    });
+
+    it('asks for the general discount when a dish has none, and keeps a server minimum', () => {
+      let c = sheet().componentInstance;
+      c.discount = '';
+      c.apply();
+      expect(applied.length).toBe(0);
+      expect(errors).toEqual(['APP.rsSectionDiscountRequired']);
+
+      minimum = 20;
+      errors = [];
+      c = sheet().componentInstance;
+      expect(c.chips()).toEqual([20, 25, 30]);
+      c.discount = '20';
+      c.rows[0].percent = '10';
+      c.apply();
+      expect(applied.length).toBe(0);
+      expect(errors).toEqual(['«كفتة»: APP.rsDishDiscountRange']);
+    });
+  });
+
+  describe('the menu on the restaurant page', () => {
+    const page = () => {
+      const c = TestBed.runInInjectionContext(() => new RestaurantComponent());
+      c.ngOnInit();
+      return c;
+    };
+
+    it("changes a dish's discount, to 0% too, keeping the rest of the dish", async () => {
+      const c = page();
+      const kofta = c.sections[0].items[0];
+      await c.editDishDiscount(kofta);
+      answer = '0';
+      await c.editDishDiscount(kofta);
+      expect(calls.map((x) => x.what)).toEqual(['dish', 'dish']);
+      expect(calls[0].args.slice(0, 2)).toEqual([3, 1]);
+      expect(calls[0].args[2]).toEqual(jasmine.objectContaining({ name: 'كفتة', priceBefore: 200, price: 180, isAvailable: true, imageUrl: '/images/menu/k.jpg', sortOrder: 2 }));
+      expect(calls[1].args[2]).toEqual(jasmine.objectContaining({ price: 200 }));
+    });
+
+    it('refuses a discount under the server minimum and over 90%', async () => {
+      minimum = 20;
+      const c = page();
+      await c.editDishDiscount(c.sections[0].items[0]);
+      answer = '95';
+      await c.editDishDiscount(c.sections[0].items[0]);
+      expect(calls).toEqual([]);
+      expect(errors).toEqual(['APP.rsDishDiscountRange', 'APP.rsDishDiscountRange']);
+    });
+
+    it('takes a 0% section discount', async () => {
+      answer = '0';
+      const c = page();
+      await c.editSectionDiscount('مشويات');
+      expect(calls).toEqual([{ what: 'section', args: [3, 'مشويات', 0] }]);
+    });
+  });
+
+  describe('«جهّز التوصيل»', () => {
+    it('shows the branches once, as a line that opens them, and «ارفع المنيو» once', () => {
+      const f = TestBed.createComponent(RdSetupComponent);
+      f.detectChanges();
+      const el: HTMLElement = f.nativeElement;
+      const text = el.textContent ?? '';
+      expect(text).not.toContain('RD.seeBranches');
+      expect(text).not.toContain('RD.readMenuPdf');
+      expect(text.split('RD.setupBranchesAdded').length - 1).toBe(1);
+      // nothing else went: the sheet, one by one, the menu box and the delivery rows stay
+      for (const k of ['RD.uploadSheet', 'RD.addOneByOne', 'RD.uploadMenu', 'RD.setupMenuHas', 'RD.zonesAndFees', 'RD.deliverySettings']) expect(text).toContain(k);
+      (el.querySelector('[data-setup-branches] button') as HTMLButtonElement).click();
+      (el.querySelector('[data-setup-menu] button') as HTMLButtonElement).click();
+      expect(navigated).toEqual(['/a/products/restaurants/3/branches', '/a/products/restaurants/3']);
+    });
+  });
+});
