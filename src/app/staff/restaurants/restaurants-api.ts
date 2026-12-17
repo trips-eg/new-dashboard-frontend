@@ -42,6 +42,9 @@ export interface StaffRestaurant {
     isAvailable: boolean;
     isDraft?: boolean;
     sortOrder?: number;
+    /** The dish's own Trips fee (17 Dec 2026): null = its section's / the restaurant's; fixed = per piece. */
+    tripsFeeType?: string | null;
+    tripsFeeValue?: number | null;
   }[];
   deliveryZones?: { id?: number | null; area: string; fee: number; etaMinMinutes: number; etaMaxMinutes: number; isActive: boolean }[];
   // ---- the rest of StaffRestaurantDto, for the form and the managing (6 Dec 2026) ----
@@ -58,6 +61,8 @@ export interface StaffRestaurant {
   minimumDiscountPercent?: number;
   discountAdvice?: number[];
   sectionDiscounts?: RestaurantSectionDiscount[];
+  /** Sections with their own Trips fee (17 Dec 2026); fixed = per piece. */
+  sectionTripsFees?: { section: string; type: string; value: number }[];
   /** Commercial register pages kept for the restaurant's company. */
   commercialDocuments?: number;
   /** Photos of the place, in order. */
@@ -319,9 +324,16 @@ export class RestaurantsApi {
     return this.http.put(`/api/staff/admin/restaurants/companies/${companyId}/partner-model`, { isRestaurant: true });
   }
 
-  /** PUT api/staff/admin/restaurants/{id}/trips-fee {type: null | 'fixed' | 'percent', value}: the restaurant's own Trips fee (admins only). */
-  setTripsFee(id: number, type: TripsFeeType, value: number | null): Observable<StaffRestaurant> {
-    return this.http.put<StaffRestaurant>(`/api/staff/admin/restaurants/${id}/trips-fee`, { type, value: type ? value : null });
+  /**
+   * PUT api/staff/admin/restaurants/{id}/trips-fee {type: null | 'fixed' | 'percent', value}: the restaurant's own Trips fee
+   * (admins only). 17 Dec 2026: with a section or a dish (menuItemId), that one's own fee (fixed = per piece; null = back
+   * to its section's / the restaurant's).
+   */
+  setTripsFee(id: number, type: TripsFeeType, value: number | null, target?: TripsFeeTarget | null): Observable<StaffRestaurant> {
+    const body: Record<string, unknown> = { type, value: type ? value : null };
+    if (target?.menuItemId != null) body['menuItemId'] = target.menuItemId;
+    else if (target?.section != null) body['section'] = target.section;
+    return this.http.put<StaffRestaurant>(`/api/staff/admin/restaurants/${id}/trips-fee`, body);
   }
 
   /** PUT api/staff/admin/restaurants/{id}/blocked: hides it from customers (admins only). */
@@ -351,6 +363,24 @@ export function isFeatured(r: StaffRestaurant, now = new Date()): boolean {
 
 /** The Trips fee of a restaurant: a fixed amount on every order, a percent of the order's food, or null (the general fee). */
 export type TripsFeeType = 'fixed' | 'percent' | null;
+
+/** Whose Trips fee a sheet sets (17 Dec 2026): the restaurant (null), a section, or a dish. */
+export interface TripsFeeTarget {
+  section?: string | null;
+  menuItemId?: number | null;
+  /** The section's or the dish's name, for the sheet's title. */
+  name: string;
+}
+
+/** A section's own Trips fee, or null (17 Dec 2026). */
+export function sectionTripsFee(r: Pick<StaffRestaurant, 'sectionTripsFees'> | null | undefined, section: string | null | undefined): { type: TripsFeeType; value: number | null } | null {
+  const key = (section ?? '').trim().toLowerCase();
+  if (!key) return null;
+  const row = (r?.sectionTripsFees ?? []).find((f) => (f.section ?? '').trim().toLowerCase() === key);
+  if (!row) return null;
+  const fee = tripsFeeOf({ tripsFeeType: row.type, tripsFeeValue: row.value });
+  return fee.type ? fee : null;
+}
 
 /** tripsFeeType/tripsFeeValue as the server sends them («Fixed», «percent», 1, 2...), read the same way. */
 export function tripsFeeOf(r: Pick<StaffRestaurant, 'tripsFeeType' | 'tripsFeeValue'> | null | undefined): { type: TripsFeeType; value: number | null } {

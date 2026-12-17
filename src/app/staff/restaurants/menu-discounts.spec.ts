@@ -94,11 +94,16 @@ describe('restaurant menu discounts', () => {
               of({
                 ...restaurant,
                 minimumDiscountPercent: minimum,
+                sectionTripsFees: [{ section: 'مشويات', type: 'percent', value: 10 }],
                 menu: [
                   { id: 1, section: 'مشويات', name: 'كفتة', priceBefore: 200, price: 160, discountPercent: 20, isAvailable: true, sortOrder: 2, imageUrl: '/images/menu/k.jpg' },
-                  { id: 2, section: 'مشويات', name: 'طرب', priceBefore: 150, price: 150, discountPercent: 0, isAvailable: true, sortOrder: 3 }
+                  { id: 2, section: 'مشويات', name: 'طرب', priceBefore: 150, price: 150, discountPercent: 0, isAvailable: true, sortOrder: 3, tripsFeeType: 'fixed', tripsFeeValue: 7 }
                 ]
               }),
+            setTripsFee: (...args: unknown[]) => {
+              calls.push({ what: 'fee', args });
+              return of(restaurant);
+            },
             updateDish: (...args: unknown[]) => {
               calls.push({ what: 'dish', args });
               return of(null);
@@ -240,6 +245,62 @@ describe('restaurant menu discounts', () => {
       const c = page();
       await c.editSectionDiscount('مشويات');
       expect(calls).toEqual([{ what: 'section', args: [3, 'مشويات', 0] }]);
+    });
+  });
+
+  describe('«رسوم Trips» like the discount (17 Dec 2026)', () => {
+    const page = async () => {
+      const f = TestBed.createComponent(RestaurantComponent);
+      f.detectChanges();
+      await f.whenStable();
+      f.detectChanges();
+      return { f, el: f.nativeElement as HTMLElement, card: () => f.componentInstance.feeCard! };
+    };
+
+    it("shows a section's and a dish's own fee and saves a dish's fee per piece", async () => {
+      const { f, el, card } = await page();
+      expect(el.querySelector('[data-section-fee-tag="مشويات"]')).not.toBeNull();
+      expect(el.querySelector('[data-dish-fee-line="2"]')).not.toBeNull();
+      expect(el.querySelector('[data-dish-fee-line="1"]')).toBeNull();
+      // the fee card lists the sections, then the dishes, with their own fee
+      expect(Array.from(el.querySelectorAll('[data-own-fee]')).map((x) => x.getAttribute('data-own-fee'))).toEqual(['s:مشويات', 'd:2']);
+
+      (el.querySelector('[data-dish-fee="1"]') as HTMLButtonElement).click();
+      f.detectChanges();
+      expect(card().editing).toBeTrue();
+      expect(card().target).toEqual({ menuItemId: 1, name: 'كفتة' });
+      expect(card().mode).toBe('general');
+      expect(card().valueLabel()).toBe('RD.feePercentItemLabel');
+      card().pick('fixed');
+      expect(card().valueLabel()).toBe('RD.feeFixedPieceLabel');
+      card().value = '7';
+      card().save();
+      expect(calls.find((c) => c.what === 'fee')!.args).toEqual([3, 'fixed', 7, { menuItemId: 1, name: 'كفتة' }]);
+    });
+
+    it("opens a section's fee at its own percent and clears it back to the restaurant's", async () => {
+      const { f, el, card } = await page();
+      (el.querySelector('[data-section-fee="مشويات"]') as HTMLButtonElement).click();
+      f.detectChanges();
+      expect(card().sheetTitle()).toBe('RD.feeSectionTitle');
+      expect([card().mode, card().value]).toEqual(['percent', '10']);
+      card().pick('general');
+      card().save();
+      expect(calls.find((c) => c.what === 'fee')!.args).toEqual([3, null, null, { section: 'مشويات', name: 'مشويات' }]);
+    });
+
+    it('keeps the restaurant fee as it was, and refuses a percent over 100', async () => {
+      const { el, card } = await page();
+      (el.querySelector('ts-restaurant-trips-fee [card-action]') as HTMLButtonElement).click();
+      expect(card().target).toBeNull();
+      expect(card().valueLabel()).toBe('RD.feePercentLabel');
+      card().pick('percent');
+      card().value = '120';
+      card().save();
+      expect(card().error).toBe('RD.feePercentRange');
+      card().value = '5';
+      card().save();
+      expect(calls.filter((c) => c.what === 'fee').map((c) => c.args)).toEqual([[3, 'percent', 5, null]]);
     });
   });
 

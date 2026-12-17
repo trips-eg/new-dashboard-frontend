@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, inject } from '@angular/core';
+import { Component, Input, OnInit, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
@@ -9,7 +9,7 @@ import { StaffDialogs } from '../ui/dialogs';
 import { mediaUrl } from '../core/staff-http';
 import { P, StaffSession } from '../core/session';
 import { fmtMoney2, fmtNum, parseAmount } from '../core/format';
-import { RestaurantDish, RestaurantsApi, StaffRestaurant, cuisineLabel, dishRequest, isFeatured, restaurantState, restaurantsBase } from './restaurants-api';
+import { RestaurantDish, RestaurantsApi, StaffRestaurant, TripsFeeType, cuisineLabel, dishRequest, isFeatured, restaurantState, restaurantsBase, sectionTripsFee, tripsFeeOf } from './restaurants-api';
 import { RESTAURANT_MANAGE, tripsPriceFor } from './restaurant-manage';
 import { mapLinkOf } from './map-link';
 import { HOW_RESTAURANT, HOW_RESTAURANTS, HowItWorksComponent } from '../ui/how-it-works';
@@ -284,6 +284,9 @@ export class RestaurantsComponent implements OnInit {
             <div class="ts-menu-section__title ts-spread">
               <span class="ts-grow">{{ s.name || ('APP.restaurantOtherDishes' | translate) }}</span>
               <ts-tag *ngIf="sectionDiscount(s.name) as d" tone="ok">{{ 'APP.rsSectionDiscountIs' | translate: { n: num(d) } }}</ts-tag>
+              <!-- 17 Dec 2026: a section's own Trips fee (admins) -->
+              <ts-tag *ngIf="canAdmin && sectionFee(s.name) as f" [attr.data-section-fee-tag]="s.name">{{ 'RD.feeTitle' | translate }}: <bdi>{{ f }}</bdi></ts-tag>
+              <button *ngIf="canAdmin && s.name" type="button" class="btn btn-link btn-sm" (click)="feeCard?.openFor({ section: s.name, name: s.name })" [attr.data-section-fee]="s.name"><i class="ti ti-receipt-tax"></i>{{ 'RD.feeTitle' | translate }}</button>
               <ng-container *ngIf="canWrite">
                 <button *ngIf="s.name" type="button" class="btn btn-link btn-sm" (click)="editSectionDiscount(s.name)"><i class="ti ti-percentage"></i>{{ 'APP.rsSectionDiscount' | translate }}</button>
                 <button type="button" class="btn btn-link btn-sm" (click)="addDish(s.name)"><i class="ti ti-plus"></i>{{ 'APP.rsAddDish' | translate }}</button>
@@ -303,6 +306,7 @@ export class RestaurantsComponent implements OnInit {
                 <strong class="ts-num">{{ m.price | ts }}</strong>
                 <small *ngIf="m.priceBefore > m.price" class="ts-muted ts-num"><s>{{ m.priceBefore | ts }}</s> −{{ num(m.discountPercent) }}%</small>
                 <small *ngIf="!(m.priceBefore > m.price)" class="ts-muted">{{ 'APP.rsNoDiscount' | translate }}</small>
+                <small *ngIf="canAdmin && dishFee(m) as f" class="ts-muted" [attr.data-dish-fee-line]="m.id">{{ 'RD.feeTitle' | translate }}: <bdi>{{ f }}</bdi></small>
               </span>
               <span *ngIf="canWrite" class="ts-dish__tools">
                 <input type="checkbox" role="switch" class="form-check-input" [checked]="m.isAvailable" [disabled]="busy" (change)="toggleDish(m)" [title]="'APP.rsDishVisible' | translate" [attr.aria-label]="'APP.rsDishVisible' | translate" />
@@ -311,6 +315,7 @@ export class RestaurantsComponent implements OnInit {
                   <input type="file" hidden accept="image/png,image/jpeg,image/webp" (change)="uploadDishPhoto(m, $any($event.target).files); $any($event.target).value = ''" />
                 </label>
                 <button type="button" class="ts-icon-btn" [disabled]="busy" (click)="editDishDiscount(m)" [title]="'APP.rsChangeDishDiscount' | translate" [attr.aria-label]="'APP.rsChangeDishDiscount' | translate" [attr.data-dish-discount]="m.id"><i class="ti ti-percentage"></i></button>
+                <button *ngIf="canAdmin" type="button" class="ts-icon-btn" (click)="feeCard?.openFor({ menuItemId: m.id, name: m.name })" [title]="'RD.feeTitle' | translate" [attr.aria-label]="'RD.feeTitle' | translate" [attr.data-dish-fee]="m.id"><i class="ti ti-receipt-tax"></i></button>
                 <button type="button" class="ts-icon-btn" (click)="editDish(m)" [title]="'APP.edit' | translate"><i class="ti ti-edit"></i></button>
                 <button type="button" class="ts-icon-btn" (click)="deleteDish(m)" [title]="'APP.delete' | translate"><i class="ti ti-trash"></i></button>
               </span>
@@ -465,6 +470,22 @@ export class RestaurantComponent implements OnInit {
 
   sectionNames(): string[] {
     return this.sections.map((s) => s.name).filter((s) => !!s);
+  }
+
+  /** The menu's «رسوم Trips» buttons open the fee card's sheet for a section or a dish (17 Dec 2026). */
+  @ViewChild(RestaurantTripsFeeComponent) feeCard?: RestaurantTripsFeeComponent;
+
+  private feeLine(fee: { type: TripsFeeType; value: number | null } | null): string | null {
+    if (!fee?.type) return null;
+    return this.text.tr(fee.type === 'fixed' ? 'RD.feePieceLine' : 'RD.feeItemPercentLine', { v: this.num(fee.value ?? 0) });
+  }
+
+  sectionFee(name: string): string | null {
+    return this.feeLine(sectionTripsFee(this.r, name));
+  }
+
+  dishFee(m: { tripsFeeType?: string | null; tripsFeeValue?: number | null }): string | null {
+    return this.feeLine(tripsFeeOf(m));
   }
 
   sectionDiscount(name: string): number | null {
