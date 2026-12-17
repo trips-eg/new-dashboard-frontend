@@ -12,8 +12,8 @@ import { AuditEntry, Branch, DeliveryApi } from './delivery-api';
 import { RD_UI, rdAgo, rdPath } from './delivery-ui';
 
 /**
- * «التوصيل من الفروع» on a restaurant's page (Trips Partners' delivery_hub.dart, 10 Dec 2026): the tiles of the
- * delivery screens. The Trips team (admin) picks the branch in the card (with its «الفرع بيستقبل طلبات» switch) and
+ * «التوصيل من الفروع» on a restaurant's page (Trips Partners' delivery_hub.dart, 10 Dec 2026): the branch's switch and
+ * the delivery orders (17 Dec 2026: the other delivery screens open from «إدارة المطعم»). The Trips team (admin) picks the branch in the card (with its «الفرع بيستقبل طلبات» switch) and
  * sees «سجل التعديلات»; a vendor is asked which branch when a screen is a branch's.
  */
 @Component({
@@ -40,21 +40,8 @@ import { RD_UI, rdAgo, rdPath } from './delivery-ui';
         </div>
       </ng-container>
 
-      <ts-rd-row icon="ti ti-rocket" color="#e0674f" [title]="'RD.setupTitle' | translate" [hint]="'RD.hubSetupHint' | translate" (tap)="open('setup')">
-        <ts-rd-new row-badge></ts-rd-new>
-      </ts-rd-row>
-      <ts-rd-row icon="ti ti-building-store" [title]="'RD.branches' | translate" [hint]="'RD.hubBranchesHint' | translate" (tap)="open('branches')">
-        <ts-rd-new row-badge></ts-rd-new>
-      </ts-rd-row>
-      <ts-rd-row icon="ti ti-list-check" color="#2e8b6a" [title]="'RD.shiftTitle' | translate" [hint]="'RD.hubShiftHint' | translate" (tap)="branchScreen('shift')">
-        <ts-rd-new row-badge></ts-rd-new>
-      </ts-rd-row>
-      <ts-rd-row icon="ti ti-map-2" color="#1b8a9a" [title]="'RD.zonesYouDeliver' | translate" [hint]="'RD.hubZonesHint' | translate" (tap)="branchScreen('delivery')">
-        <ts-rd-new row-badge></ts-rd-new>
-      </ts-rd-row>
-      <ts-rd-row icon="ti ti-adjustments" color="#b07a00" [title]="'RD.deliverySettings' | translate" [hint]="'RD.hubSettingsHint' | translate" (tap)="branchScreen('settings')">
-        <ts-rd-new row-badge></ts-rd-new>
-      </ts-rd-row>
+      <!-- 17 Dec 2026, the owner: «الفروع», «أول الوردية», «المناطق اللي بتوصّلها» and «إعدادات التوصيل» moved to «إدارة المطعم»;
+           «جهّز التوصيل» is no longer offered (its route stays). The orders stay here. -->
       <ts-rd-row icon="ti ti-receipt" color="#2b5e91" [title]="'RD.deliveryOrders' | translate" [hint]="'RD.hubOrdersHint' | translate" (tap)="open('orders')">
         <span *ngIf="waiting > 0" row-badge class="ts-rd-badge">{{ num(waiting) }}</span>
       </ts-rd-row>
@@ -77,7 +64,6 @@ import { RD_UI, rdAgo, rdPath } from './delivery-ui';
       </ng-container>
     </ts-card>
 
-    <ts-rd-branch-sheet *ngIf="sheetFor" [restaurantId]="restaurantId" [screen]="sheetFor" (closed)="sheetFor = null"></ts-rd-branch-sheet>
     </ng-container>
   `,
   styles: [
@@ -100,8 +86,6 @@ export class RdHubComponent implements OnInit {
   error: unknown = null;
   /** False until the branches load, and while the server has no delivery API yet (404). */
   shown = false;
-  /** The branch screen the picker opens ('delivery', 'settings', 'shift'). */
-  sheetFor: string | null = null;
   num = fmtNum;
 
   /** The Trips team, not the vendor (Trips Partners' admin: true). */
@@ -157,13 +141,6 @@ export class RdHubComponent implements OnInit {
 
   open(path: string): void {
     this.router.navigateByUrl(rdPath(this.session.isVendor, this.restaurantId, path));
-  }
-
-  /** The admin: the branch picked in the card; a vendor: asked which branch (one branch opens at once). */
-  branchScreen(screen: string): void {
-    const b = this.picked;
-    if (this.admin && b) this.open(`branches/${b.id}/${screen}`);
-    else this.sheetFor = screen;
   }
 
   /** «الفرع بيستقبل طلبات» off is a pause until someone turns it back on. */

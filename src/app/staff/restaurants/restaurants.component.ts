@@ -14,6 +14,7 @@ import { RESTAURANT_MANAGE, tripsPriceFor } from './restaurant-manage';
 import { mapLinkOf } from './map-link';
 import { HOW_RESTAURANT, HOW_RESTAURANTS, HowItWorksComponent } from '../ui/how-it-works';
 import { RdHubComponent } from './delivery/delivery-hub.component';
+import { RdBranchSheetComponent, rdPath } from './delivery/delivery-ui';
 import { RestaurantTripsFeeComponent } from './trips-fee.component';
 
 // The model and the API moved to restaurants-api.ts (6 Dec 2026); the screens and specs still import them from here
@@ -195,7 +196,7 @@ export class RestaurantsComponent implements OnInit {
 @Component({
   selector: 'ts-restaurant',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule, ...KIT, ...RESTAURANT_MANAGE, HowItWorksComponent, RdHubComponent, RestaurantTripsFeeComponent],
+  imports: [CommonModule, RouterModule, TranslateModule, ...KIT, ...RESTAURANT_MANAGE, HowItWorksComponent, RdHubComponent, RdBranchSheetComponent, RestaurantTripsFeeComponent],
   template: `
     <div class="ts-screen ts-screen--narrow">
       <ts-appbar [title]="r?.name || ('APP.restaurantsTitle' | translate)">
@@ -254,7 +255,13 @@ export class RestaurantsComponent implements OnInit {
             <button type="button" class="ts-action-chip" (click)="sheet = 'hours'"><i class="ti ti-clock"></i>{{ 'APP.rsHoursEdit' | translate }}</button>
             <button type="button" class="ts-action-chip" (click)="addDish('')"><i class="ti ti-plus"></i>{{ 'APP.rsAddDish' | translate }}</button>
             <button type="button" class="ts-action-chip" (click)="sheet = 'import'"><i class="ti ti-file-upload"></i>{{ 'APP.rsImportTitle' | translate }}</button>
-            <button type="button" class="ts-action-chip" (click)="sheet = 'delivery'"><i class="ti ti-motorbike"></i>{{ 'APP.rsDeliveryEdit' | translate }}</button>
+            <!-- 17 Dec 2026, the owner: everything in one place: the delivery screens that were rows of «التوصيل من الفروع»
+                 are here (a branch's screen asks which branch). «عدّل التوصيل» left this card: the «التوصيل» card's
+                 «تعديل» opens the same sheet. -->
+            <a class="ts-action-chip" [routerLink]="branchesLink" data-manage="branches"><i class="ti ti-building-store"></i>{{ 'RD.branches' | translate }}</a>
+            <button type="button" class="ts-action-chip" (click)="branchSheet = 'shift'" data-manage="shift"><i class="ti ti-list-check"></i>{{ 'RD.shiftTitle' | translate }}</button>
+            <button type="button" class="ts-action-chip" (click)="branchSheet = 'delivery'" data-manage="zones"><i class="ti ti-map-2"></i>{{ 'RD.zonesYouDeliver' | translate }}</button>
+            <button type="button" class="ts-action-chip" (click)="branchSheet = 'settings'" data-manage="settings"><i class="ti ti-adjustments"></i>{{ 'RD.deliverySettings' | translate }}</button>
           </div>
         </ts-card>
 
@@ -357,6 +364,7 @@ export class RestaurantsComponent implements OnInit {
 
     <ng-container *ngIf="r && canWrite">
       <ts-restaurant-hours-sheet *ngIf="sheet === 'hours'" [r]="r" (closed)="sheet = null" (saved)="sheet = null; load()"></ts-restaurant-hours-sheet>
+      <ts-rd-branch-sheet *ngIf="branchSheet" [restaurantId]="id" [screen]="branchSheet" (closed)="branchSheet = null"></ts-rd-branch-sheet>
       <ts-restaurant-delivery-sheet *ngIf="sheet === 'delivery'" [r]="r" (closed)="sheet = null" (saved)="sheet = null; load()"></ts-restaurant-delivery-sheet>
       <ts-restaurant-dish-sheet
         *ngIf="sheet === 'dish'"
@@ -408,6 +416,13 @@ export class RestaurantComponent implements OnInit {
   drafts: RestaurantDish[] = [];
   /** The open sheet of the managing. */
   sheet: 'hours' | 'delivery' | 'dish' | 'import' | null = null;
+  /** A branch's delivery screen asked from «إدارة المطعم» ('shift', 'delivery', 'settings'): the branch picker opens it. */
+  branchSheet: string | null = null;
+
+  /** «الفروع» (the delivery branches) of this restaurant. */
+  get branchesLink(): string {
+    return rdPath(this.session.isVendor, this.id, 'branches');
+  }
   dish: RestaurantDish | null = null;
   dishSection = '';
 

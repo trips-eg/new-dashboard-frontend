@@ -103,6 +103,7 @@ describe('restaurant menu discounts', () => {
               calls.push({ what: 'dish', args });
               return of(null);
             },
+            reservations: () => of([]),
             setSectionDiscount: (...args: unknown[]) => {
               calls.push({ what: 'section', args });
               return of({ dishesRepriced: 2 });
@@ -113,7 +114,8 @@ describe('restaurant menu discounts', () => {
           provide: DeliveryApi,
           useValue: {
             restaurant: () => of({ ...restaurant, menu: [{ id: 1 }, { id: 2 }, { id: 3 }] }),
-            branches: () => of([{ id: 1, username: 'a' }, { id: 2, username: 'b' }, { id: 3, username: null }])
+            branches: () => of([{ id: 1, username: 'a', area: 'المعادي', acceptingOrders: true, ordersNew: 0 }, { id: 2, username: 'b', area: 'الدقي', acceptingOrders: true, ordersNew: 0 }, { id: 3, username: null, area: 'التجمع', acceptingOrders: true, ordersNew: 0 }]),
+            audit: () => of([])
           }
         }
       ]
@@ -238,6 +240,29 @@ describe('restaurant menu discounts', () => {
       const c = page();
       await c.editSectionDiscount('مشويات');
       expect(calls).toEqual([{ what: 'section', args: [3, 'مشويات', 0] }]);
+    });
+  });
+
+  describe('«إدارة المطعم» has everything (17 Dec 2026)', () => {
+    it('holds the delivery screens; «جهّز التوصيل» and «عدّل التوصيل» are gone; the hub keeps the switch and the orders', async () => {
+      const f = TestBed.createComponent(RestaurantComponent);
+      f.detectChanges();
+      await f.whenStable();
+      f.detectChanges();
+      const el: HTMLElement = f.nativeElement;
+      const text = el.textContent ?? '';
+      const manage = Array.from(el.querySelectorAll('[data-manage]')).map((x) => x.getAttribute('data-manage'));
+      expect(manage).toEqual(['branches', 'shift', 'zones', 'settings']);
+      expect(text).not.toContain('RD.setupTitle');
+      expect(text).not.toContain('APP.rsDeliveryEdit');
+      // nothing else went: the other chips, the delivery card's «تعديل» and the hub's switch and orders stay
+      for (const k of ['APP.editData', 'APP.rsHoursEdit', 'APP.rsAddDish', 'APP.rsImportTitle', 'RD.hubTitle', 'RD.branchTakingOrders', 'RD.deliveryOrders']) expect(text).toContain(k);
+      expect(f.componentInstance.branchesLink).toBe('/a/products/restaurants/3/branches');
+      (el.querySelector('[data-manage="zones"]') as HTMLButtonElement).click();
+      f.detectChanges();
+      await f.whenStable();
+      // one branch would open at once; with three the picker asks which
+      expect(el.querySelector('ts-rd-branch-sheet')).not.toBeNull();
     });
   });
 
