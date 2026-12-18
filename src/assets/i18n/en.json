@@ -1592,6 +1592,19 @@
     "unsetAmount": "Not set yet: Saudi bookings pay no such amount (0).",
     "invalid": "Booking fees: every value must be a number of 0 or more, and a rate between 0 and 100."
   },
+  "SECTIONS": {
+    "title": "App sections",
+    "hint": "A section that is off disappears from the app and the website (home, search, lists) and takes no bookings. Bookings already made stay; turning it on brings everything back.",
+    "shown": "Shown to customers",
+    "hidden": "Off and hidden",
+    "changed": "Last changed {{date}} · {{by}}",
+    "offQ": "Turn off {{name}}?",
+    "offMsg": "{{name}} will disappear from the app, the website and search, and nobody can book or order from it until you turn it back on. Nothing is deleted.",
+    "offYes": "Yes, turn it off",
+    "turnedOff": "{{name}} is off and hidden from the app",
+    "backOn": "{{name}} is back in the app",
+    "editOnly": "Switching sections needs the edit app version permission."
+  },
   "LAUNCH": {
     "title": "Market launch",
     "egTitle": "Egypt is always open",
