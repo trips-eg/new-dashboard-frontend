@@ -232,29 +232,33 @@ export class RestaurantDeliverySheetComponent implements OnInit {
 const round2 = (v: number) => Math.round(v * 100) / 100;
 
 /**
- * The Trips price for a discount, as Trips Partners and the backend set it (3 Dec 2026): the nearest whole pound, never
- * above the minimum discount's limit (where it goes down to the pound below). A dish too cheap for a whole pound keeps
- * piastres. Restaurants have no minimum since 17 Dec 2026 (the server's «أقل نسبة خصم للمطاعم», 0 unless an admin sets
- * it): at 0% the dish sells at its menu price.
+ * The Trips price for a discount, as Trips Partners and the backend set it: exact to the piastre (19 Dec 2026, the
+ * owner: «بالنسبة اللي الادمن دخلها بظبط بدون تقريب»: 135 at 15% → 114.75, no longer the nearest whole pound), never
+ * above the minimum discount's limit. Restaurants have no minimum since 17 Dec 2026 (the server's «أقل نسبة خصم
+ * للمطاعم», 0 unless an admin sets it): at 0% the dish sells at its menu price.
  */
 export function tripsPriceFor(priceBefore: number, percent: number, minimumPercent = 0): number {
   const d = percent < minimumPercent ? minimumPercent : percent;
   if (d <= 0) return round2(priceBefore);
-  const exact = priceBefore * (1 - d / 100);
+  let price = round2(priceBefore * (1 - d / 100));
   const limit = priceBefore * (1 - minimumPercent / 100);
-  let price = Math.round(exact);
-  if (price > limit + 0.005) price = Math.floor(limit + 0.005);
-  if (price <= 0) {
-    price = round2(exact);
-    if (price > limit) price = Math.floor(limit * 100) / 100;
-  }
+  if (price > limit + 0.000001) price = Math.floor(limit * 100 + 0.000001) / 100;
   return price;
 }
 
-/** The discount a price gives, in whole percent (0 without a menu price). */
+/**
+ * The discount a price gives, as the backend's DiscountPercent reads it (19 Dec 2026): the plainest percent that gives
+ * this very price back, which is the one typed (114.75 of 135 is 15), else two decimals (100 of 135 is 25.93); 0
+ * without a menu price.
+ */
 export function discountOf(priceBefore: number | null, price: number | null): number {
   if (!priceBefore || priceBefore <= 0 || price == null || price <= 0) return 0;
-  return Math.round((1 - price / priceBefore) * 100);
+  const raw = (1 - price / priceBefore) * 100;
+  for (const scale of [1, 10, 100]) {
+    const p = Math.round(raw * scale) / scale;
+    if (Math.abs(round2(priceBefore * (1 - p / 100)) - round2(price)) < 0.000001) return p;
+  }
+  return Math.round(raw * 100) / 100;
 }
 
 /** The quick discounts: 0%, 10% and 15% when the minimum allows them, then the server's advice (Partners' discountChips). */

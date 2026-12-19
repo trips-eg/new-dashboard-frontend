@@ -129,7 +129,7 @@ describe('restaurant menu discounts', () => {
 
   it('prices 0% at the menu price and offers 0, 10 and 15 only without a minimum', () => {
     expect(tripsPriceFor(200, 0)).toBe(200);
-    expect(tripsPriceFor(41, 15)).toBe(35);
+    expect(tripsPriceFor(41, 15)).toBe(34.85); // exact to the piastre (19 Dec 2026)
     expect(tripsPriceFor(200, 10, 20)).toBe(160);
     expect(discountChips(0, [20, 25, 30])).toEqual([0, 10, 15, 20, 25, 30]);
     expect(discountChips(20, [20, 25, 30])).toEqual([20, 25, 30]);

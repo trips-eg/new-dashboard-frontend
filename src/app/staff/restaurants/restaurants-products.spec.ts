@@ -303,10 +303,16 @@ describe('restaurants as products', () => {
     });
 
     it('prices a dish as the backend does', () => {
-      expect(tripsPriceFor(35, 30)).toBe(25);
-      expect(tripsPriceFor(37, 20, 20)).toBe(29);
+      // exact to the piastre (19 Dec 2026: the percent the admin typed, no rounding)
+      expect(tripsPriceFor(35, 30)).toBe(24.5);
+      expect(tripsPriceFor(37, 20, 20)).toBe(29.6);
       expect(tripsPriceFor(200, 10, 20)).toBe(160); // never under the minimum
-      expect(tripsPriceFor(37, 20)).toBe(30); // restaurants have no minimum since 17 Dec 2026
+      expect(tripsPriceFor(33.33, 10, 10)).toBe(29.99);
+      expect(tripsPriceFor(135, 15)).toBe(114.75);
+      for (const [before, typed] of [[135, 15], [37, 12], [37, 12.5], [41, 10], [149.99, 17], [250, 22.25]]) {
+        expect(discountOf(before, tripsPriceFor(before, typed))).withContext(`${before} at ${typed}%`).toBe(typed);
+      }
+      expect(discountOf(135, 100)).toBe(25.93); // a price typed by hand: two decimals
       expect(discountOf(200, 160)).toBe(20);
       expect(discountOf(null, 160)).toBe(0);
     });
