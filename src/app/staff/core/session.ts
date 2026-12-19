@@ -46,6 +46,7 @@ export const P = {
   couponsEdit: 'Permissions.Coupons.Edit',
   homeContentView: 'Permissions.HomeContent.View',
   appVersionView: 'Permissions.AppVersion.View',
+  appVersionEdit: 'Permissions.AppVersion.Edit',
   couponsDelete: 'Permissions.Coupons.Delete',
   financialView: 'Permissions.Financial.View',
   financialEdit: 'Permissions.Financial.Edit',
