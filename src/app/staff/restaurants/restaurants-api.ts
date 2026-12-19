@@ -36,6 +36,10 @@ export interface StaffRestaurant {
     name: string;
     description?: string | null;
     imageUrl?: string | null;
+    /** The dish cut out of its photo, as the app shows it on a coloured circle; null: the app shows the photo whole. */
+    imageCutoutUrl?: string | null;
+    /** How the app shows the photo (19 Dec 2026): auto (Trips decides), cutout or whole. */
+    photoStyle?: string;
     priceBefore: number;
     price: number;
     discountPercent: number;
@@ -323,6 +327,11 @@ export class RestaurantsApi {
     const fd = new FormData();
     fd.append('image', file, file.name);
     return this.http.form<RestaurantDish>('POST', `${this.base}/${id}/menu/${itemId}/image`, fd);
+  }
+
+  /** How the customer app shows the dish's photo (19 Dec 2026): auto, cutout or whole. */
+  setDishPhotoStyle(id: number, itemId: number, style: string): Observable<unknown> {
+    return this.http.putEn<unknown>(`${this.base}/${id}/menu/${itemId}/photo-style`, { style });
   }
 
   /** The icon one section shows in the customer app; null gives it back to the icon its name suggests. */

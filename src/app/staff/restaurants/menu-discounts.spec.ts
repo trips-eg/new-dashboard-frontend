@@ -112,6 +112,10 @@ describe('restaurant menu discounts', () => {
               return of(null);
             },
             reservations: () => of([]),
+            setDishPhotoStyle: (...args: unknown[]) => {
+              calls.push({ what: 'photoStyle', args });
+              return of({});
+            },
             setSectionIcon: (...args: unknown[]) => {
               calls.push({ what: 'icon', args });
               iconNow = (args[2] as string | null) ?? 'grill';
@@ -253,6 +257,30 @@ describe('restaurant menu discounts', () => {
       const c = page();
       await c.editSectionDiscount('مشويات');
       expect(calls).toEqual([{ what: 'section', args: [3, 'مشويات', 0] }]);
+    });
+  });
+
+  describe('«شكل الصورة» (19 Dec 2026)', () => {
+    it('a dish with a photo opens the three styles with how the app shows it now, and saves the one picked', async () => {
+      const f = TestBed.createComponent(RestaurantComponent);
+      f.detectChanges();
+      await f.whenStable();
+      f.detectChanges();
+      const el = f.nativeElement as HTMLElement;
+      expect(el.querySelector('[data-dish-photo-style="1"]')).not.toBeNull();
+      expect(el.querySelector('[data-dish-photo-style="2"]')).toBeNull();
+
+      (el.querySelector('[data-dish-photo-style="1"]') as HTMLButtonElement).click();
+      f.detectChanges();
+      const picker = el.querySelector('[data-photo-style-picker="1"]')!;
+      expect(picker.querySelectorAll('[data-photo-style]').length).toBe(3);
+      expect(picker.querySelector('[data-photo-style="auto"]')!.classList).toContain('is-on');
+      expect(picker.querySelector('[data-photo-style-now]')!.textContent).toContain('APP.rsPhotoStyleNowWhole');
+
+      (picker.querySelector('[data-photo-style="whole"]') as HTMLButtonElement).click();
+      f.detectChanges();
+      expect(calls.filter((c) => c.what === 'photoStyle')).toEqual([{ what: 'photoStyle', args: [3, 1, 'whole'] }]);
+      expect(el.querySelector('[data-photo-style-picker]')).toBeNull();
     });
   });
 

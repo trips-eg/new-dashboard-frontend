@@ -329,7 +329,8 @@ export class RestaurantsComponent implements OnInit {
                 <button type="button" class="btn btn-link btn-sm" (click)="iconFor = null">{{ 'close' | translate }}</button>
               </div>
             </div>
-            <div *ngFor="let m of s.items" class="ts-dish" [class.is-off]="!m.isAvailable">
+            <ng-container *ngFor="let m of s.items">
+            <div class="ts-dish" [class.is-off]="!m.isAvailable">
               <span class="ts-thumb" style="width: 48px; height: 48px">
                 <img *ngIf="img(m.imageUrl) as src; else noImg" [src]="src" alt="" />
                 <ng-template #noImg><i class="ti ti-bowl ts-thumb__icon"></i></ng-template>
@@ -351,12 +352,40 @@ export class RestaurantsComponent implements OnInit {
                   <i class="ti ti-camera"></i>
                   <input type="file" hidden accept="image/png,image/jpeg,image/webp" (change)="uploadDishPhoto(m, $any($event.target).files); $any($event.target).value = ''" />
                 </label>
+                <button *ngIf="m.imageUrl" type="button" class="ts-icon-btn" [class.is-on]="styleFor === m.id" (click)="styleFor = styleFor === m.id ? null : m.id" [title]="'APP.rsPhotoStyle' | translate" [attr.aria-label]="'APP.rsPhotoStyle' | translate" [attr.data-dish-photo-style]="m.id"><i class="ti ti-photo-cog"></i></button>
                 <button type="button" class="ts-icon-btn" [disabled]="busy" (click)="editDishDiscount(m)" [title]="'APP.rsChangeDishDiscount' | translate" [attr.aria-label]="'APP.rsChangeDishDiscount' | translate" [attr.data-dish-discount]="m.id"><i class="ti ti-percentage"></i></button>
                 <button *ngIf="canAdmin" type="button" class="ts-icon-btn" (click)="feeCard?.openFor({ menuItemId: m.id, name: m.name })" [title]="'RD.feeTitle' | translate" [attr.aria-label]="'RD.feeTitle' | translate" [attr.data-dish-fee]="m.id"><i class="ti ti-receipt-tax"></i></button>
                 <button type="button" class="ts-icon-btn" (click)="editDish(m)" [title]="'APP.edit' | translate"><i class="ti ti-edit"></i></button>
                 <button type="button" class="ts-icon-btn" (click)="deleteDish(m)" [title]="'APP.delete' | translate"><i class="ti ti-trash"></i></button>
               </span>
             </div>
+            <!-- 19 Dec 2026: how the app shows the photo: cut out on a circle, or whole (writing, a scene) -->
+            <div *ngIf="canWrite && styleFor === m.id" class="ts-icon-picker" [attr.data-photo-style-picker]="m.id">
+              <div class="ts-muted ts-icon-picker__hint" data-photo-style-now>
+                {{ (m.imageCutoutUrl ? 'APP.rsPhotoStyleNowCutout' : 'APP.rsPhotoStyleNowWhole') | translate }}
+              </div>
+              <div class="ts-icon-picker__grid">
+                <button
+                  *ngFor="let c of photoStyles"
+                  type="button"
+                  class="ts-icon-choice"
+                  style="width: auto; min-width: 120px"
+                  [class.is-on]="c.key === (m.photoStyle || 'auto')"
+                  [attr.data-photo-style]="c.key"
+                  [disabled]="busy"
+                  [title]="c.hint | translate"
+                  (click)="setPhotoStyle(m, c.key)"
+                >
+                  <i class="ti" [ngClass]="c.icon"></i>
+                  <span>{{ c.label | translate }}</span>
+                </button>
+              </div>
+              <div class="ts-spread">
+                <span class="ts-muted" style="font-size: 12px">{{ 'APP.rsPhotoStyleAutoHint' | translate }}</span>
+                <button type="button" class="btn btn-link btn-sm" (click)="styleFor = null">{{ 'close' | translate }}</button>
+              </div>
+            </div>
+            </ng-container>
           </div>
           <div *ngIf="canWrite && drafts.length" class="ts-menu-section">
             <div class="ts-menu-section__title">{{ 'APP.rsDrafts' | translate: { n: num(drafts.length) } }}</div>
@@ -532,6 +561,32 @@ export class RestaurantComponent implements OnInit {
 
   dishFee(m: { tripsFeeType?: string | null; tripsFeeValue?: number | null }): string | null {
     return this.feeLine(tripsFeeOf(m));
+  }
+
+  /** The dish whose «شكل الصورة» is open (19 Dec 2026). */
+  styleFor: number | null = null;
+  readonly photoStyles = [
+    { key: 'auto', icon: 'ti-sparkles', label: 'APP.rsPhotoStyleAuto', hint: 'APP.rsPhotoStyleAutoHint' },
+    { key: 'cutout', icon: 'ti-cut', label: 'APP.rsPhotoStyleCutout', hint: 'APP.rsPhotoStyleCutoutHint' },
+    { key: 'whole', icon: 'ti-photo', label: 'APP.rsPhotoStyleWhole', hint: 'APP.rsPhotoStyleWholeHint' }
+  ];
+
+  /** Saves how the app shows the dish's photo and reads the restaurant again (the cut-out follows within a minute). */
+  setPhotoStyle(m: { id: number; photoStyle?: string }, style: string): void {
+    if ((m.photoStyle || 'auto') === style) return;
+    this.busy = true;
+    this.api.setDishPhotoStyle(this.id, m.id, style).subscribe({
+      next: () => {
+        this.busy = false;
+        this.styleFor = null;
+        this.text.showDone(this.text.tr('APP.rsPhotoStyleSaved'));
+        this.load();
+      },
+      error: (e) => {
+        this.busy = false;
+        this.text.showError(e);
+      }
+    });
   }
 
   readonly sectionIcons = SECTION_ICONS;
