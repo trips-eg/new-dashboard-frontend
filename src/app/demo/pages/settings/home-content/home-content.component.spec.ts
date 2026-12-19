@@ -312,6 +312,16 @@ describe('HomeContentComponent', () => {
       expect(toaster.error).toHaveBeenCalledTimes(2);
     });
 
+    // 19 Dec 2026: the Hajj and Umrah card's picture takes a JPG photo like the hero
+    it('takes a JPG photo for the Hajj card picture, not for an icon', () => {
+      expect(component.isPhotoSlot('home.hajjBanner')).toBeTrue();
+      expect(component.photoSize('home.hajjBanner')).toBe('1074×336');
+      const jpg = new File([new Uint8Array(300 * 1024)], 'hajj.jpg', { type: 'image/jpeg' });
+      expect(component.checkIconFile(jpg, 'home.hajjBanner')).toBeNull();
+      expect(component.checkIconFile(jpg, 'nav.home')).not.toBeNull();
+      expect(component.checkIconFile(new File([new Uint8Array(1536 * 1024 + 1)], 'big.jpg'), 'home.hajjBanner')).not.toBeNull();
+    });
+
     it('resets an uploaded icon to the default', () => {
       service.resetIcon.and.returnValue(of({ slot: 'service.outing', url: null, version: 8 }));
       component.resetIcon('service.outing');

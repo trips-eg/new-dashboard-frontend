@@ -233,6 +233,7 @@
                   <span *ngIf="!iconUrl(slot.key)" class="hc-default">الافتراضي</span>
                 </div>
                 <div class="hc-slot-label" [title]="slot.key">{{ slot.labelAr }}</div>
+                <div *ngIf="photoSize(slot.key) as size" class="text-muted small">صورة {{ size }}، JPG أو PNG أو WebP لحد 1.5 ميجا</div>
                 <ng-container *ngTemplateOutlet="slotButtons; context: { $implicit: slot.key }"></ng-container>
               </div>
             </div>
@@ -305,7 +306,7 @@
   <div class="hc-slot-actions">
     <label class="btn btn-sm btn-outline-primary mb-0" [class.disabled]="!canEdit || !!busySlot">
       <i class="fa-solid fa-upload"></i> {{ busySlot === slot ? 'جاري الرفع...' : 'رفع' }}
-      <input type="file" hidden [accept]="slot === 'home.hero' ? '.jpg,.jpeg,.png,.webp,.svg,image/jpeg,image/png,image/webp,image/svg+xml' : '.svg,.png,.webp,image/svg+xml,image/png,image/webp'" [disabled]="!canEdit || !!busySlot" (change)="onIconSelected(slot, $event)" />
+      <input type="file" hidden [accept]="isPhotoSlot(slot) ? '.jpg,.jpeg,.png,.webp,.svg,image/jpeg,image/png,image/webp,image/svg+xml' : '.svg,.png,.webp,image/svg+xml,image/png,image/webp'" [disabled]="!canEdit || !!busySlot" (change)="onIconSelected(slot, $event)" />
     </label>
     <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="!canEdit || !!busySlot || !icons[slot]" (click)="resetIcon(slot)">
       رجوع للأصلي

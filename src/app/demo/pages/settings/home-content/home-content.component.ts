@@ -167,6 +167,11 @@ interface SlotGroup {
 
 /** The picture at the top of the customer home (home content slot, 19 Nov 2026). */
 export const HERO_SLOT = 'home.hero';
+/** The «الحج والعمرة» card at the start of the trips in the app (19 Dec 2026): a wide picture, 1074×336. */
+export const HAJJ_BANNER_SLOT = 'home.hajjBanner';
+/** Slots that hold a picture (JPG too, up to 1.5 MB) rather than an icon. */
+export const PHOTO_SLOTS: readonly string[] = [HERO_SLOT, HAJJ_BANNER_SLOT];
+const PHOTO_SIZES: Record<string, string> = { [HERO_SLOT]: '1170×900', [HAJJ_BANNER_SLOT]: '1074×336' };
 const MAX_HERO_BYTES = 1536 * 1024;
 
 @Component({
@@ -396,11 +401,20 @@ export class HomeContentComponent implements OnInit {
     return SECTION_FALLBACK[slot] ?? 'fa-solid fa-image';
   }
 
+  isPhotoSlot(slot: string | null | undefined): boolean {
+    return !!slot && PHOTO_SLOTS.includes(slot);
+  }
+
+  /** The best size of a picture slot, shown under its name. */
+  photoSize(slot: string): string | null {
+    return PHOTO_SIZES[slot] ?? null;
+  }
+
   /** Returns the problem with the chosen file, or null when it can be uploaded. */
   checkIconFile(file: File | null | undefined, slot?: string): string | null {
     if (!file) return 'اختار ملف';
-    // 19 Nov 2026: the picture at the top of the home is a photo slot
-    if (slot === HERO_SLOT) {
+    // 19 Nov 2026: the picture at the top of the home is a photo slot (and the Hajj card's picture, 19 Dec 2026)
+    if (this.isPhotoSlot(slot)) {
       if (!/\.(jpe?g|png|webp|svg)$/i.test(file.name)) return 'الصورة لازم تكون JPG أو PNG أو WebP أو SVG';
       if (file.size > MAX_HERO_BYTES) return 'حجم الصورة لازم يكون 1.5 ميجا أو أقل';
       return null;
