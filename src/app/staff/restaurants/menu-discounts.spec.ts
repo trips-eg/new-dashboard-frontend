@@ -23,6 +23,7 @@ describe('restaurant menu discounts', () => {
   let answer: string | null;
   let minimum: number;
   let navigated: string[];
+  let iconNow: string;
 
   const draft = (min: number): MenuDraft => ({
     source: 'pdf',
@@ -62,6 +63,7 @@ describe('restaurant menu discounts', () => {
     answer = '10';
     minimum = 0;
     navigated = [];
+    iconNow = 'grill';
     TestBed.configureTestingModule({
       imports: [TranslateModule.forRoot()],
       providers: [
@@ -95,6 +97,7 @@ describe('restaurant menu discounts', () => {
                 ...restaurant,
                 minimumDiscountPercent: minimum,
                 sectionTripsFees: [{ section: 'مشويات', type: 'percent', value: 10 }],
+                sectionIcons: [{ section: 'مشويات', icon: iconNow, isSet: iconNow !== 'grill', dishes: 2 }],
                 menu: [
                   { id: 1, section: 'مشويات', name: 'كفتة', priceBefore: 200, price: 160, discountPercent: 20, isAvailable: true, sortOrder: 2, imageUrl: '/images/menu/k.jpg' },
                   { id: 2, section: 'مشويات', name: 'طرب', priceBefore: 150, price: 150, discountPercent: 0, isAvailable: true, sortOrder: 3, tripsFeeType: 'fixed', tripsFeeValue: 7 }
@@ -109,6 +112,11 @@ describe('restaurant menu discounts', () => {
               return of(null);
             },
             reservations: () => of([]),
+            setSectionIcon: (...args: unknown[]) => {
+              calls.push({ what: 'icon', args });
+              iconNow = (args[2] as string | null) ?? 'grill';
+              return of({});
+            },
             setSectionDiscount: (...args: unknown[]) => {
               calls.push({ what: 'section', args });
               return of({ dishesRepriced: 2 });
@@ -245,6 +253,38 @@ describe('restaurant menu discounts', () => {
       const c = page();
       await c.editSectionDiscount('مشويات');
       expect(calls).toEqual([{ what: 'section', args: [3, 'مشويات', 0] }]);
+    });
+  });
+
+  describe('«أيقونة القسم» (19 Dec 2026)', () => {
+    it("shows the section's icon, opens the 22, saves the one picked and gives it back to the name's", async () => {
+      const f = TestBed.createComponent(RestaurantComponent);
+      f.detectChanges();
+      await f.whenStable();
+      f.detectChanges();
+      const el = f.nativeElement as HTMLElement;
+      const badge = () => el.querySelector('[data-section-icon="مشويات"]') as HTMLButtonElement;
+      expect(badge().querySelector('i')!.classList).toContain('ti-grill');
+      expect(el.querySelector('[data-icon-picker]')).toBeNull();
+
+      badge().click();
+      f.detectChanges();
+      expect(el.querySelectorAll('[data-icon-picker="مشويات"] [data-icon]').length).toBe(22);
+      expect(el.querySelector('[data-icon="grill"]')!.classList).toContain('is-on');
+      expect(el.querySelector('[data-icon-auto]')).toBeNull();
+
+      (el.querySelector('[data-icon="kebab"]') as HTMLButtonElement).click();
+      f.detectChanges();
+      expect(calls.filter((c) => c.what === 'icon')).toEqual([{ what: 'icon', args: [3, 'مشويات', 'kebab'] }]);
+      expect(el.querySelector('[data-icon-picker]')).toBeNull();
+      expect(badge().querySelector('i')!.classList).toContain('ti-meat');
+
+      badge().click();
+      f.detectChanges();
+      (el.querySelector('[data-icon-auto]') as HTMLButtonElement).click();
+      f.detectChanges();
+      expect(calls.filter((c) => c.what === 'icon').pop()!.args).toEqual([3, 'مشويات', null]);
+      expect(badge().querySelector('i')!.classList).toContain('ti-grill');
     });
   });
 

@@ -61,6 +61,8 @@ export interface StaffRestaurant {
   minimumDiscountPercent?: number;
   discountAdvice?: number[];
   sectionDiscounts?: RestaurantSectionDiscount[];
+  /** Each menu section's icon in the customer app (19 Dec 2026): chosen (isSet) or guessed from its name. */
+  sectionIcons?: { section: string; icon: string; isSet: boolean; dishes: number }[];
   /** Sections with their own Trips fee (17 Dec 2026); fixed = per piece. */
   sectionTripsFees?: { section: string; type: string; value: number }[];
   /** Commercial register pages kept for the restaurant's company. */
@@ -75,6 +77,43 @@ export interface RestaurantHour {
   dayOfWeek: number;
   opens: string;
   closes: string;
+}
+
+/**
+ * The icons a menu section can show in the customer app (19 Dec 2026, the owner: «خلي الايقون اللي جنب القسم الفيندور
+ * والادمن يقدروا يعدلوها»). The keys are the server's (RestaurantSectionIcons.Catalogue), in its order; the Tabler icon
+ * stands in for the app's.
+ */
+export const SECTION_ICONS: { key: string; icon: string; ar: string; en: string }[] = [
+  { key: 'breakfast', icon: 'ti-egg-fried', ar: 'فطار', en: 'Breakfast' },
+  { key: 'grill', icon: 'ti-grill', ar: 'مشويات', en: 'Grills' },
+  { key: 'kebab', icon: 'ti-meat', ar: 'كباب وكفتة', en: 'Kebab' },
+  { key: 'package', icon: 'ti-gift', ar: 'باكدجات وعروض', en: 'Packages' },
+  { key: 'oven', icon: 'ti-bread', ar: 'فرن ومخبوزات', en: 'Oven & bakery' },
+  { key: 'tagine', icon: 'ti-bowl-spoon', ar: 'طواجن', en: 'Tagines' },
+  { key: 'soup', icon: 'ti-soup', ar: 'شوربة', en: 'Soups' },
+  { key: 'rice', icon: 'ti-bowl', ar: 'أرز', en: 'Rice' },
+  { key: 'pasta', icon: 'ti-bowl-chopsticks', ar: 'مكرونة', en: 'Pasta' },
+  { key: 'sandwich', icon: 'ti-baguette', ar: 'ساندويتشات', en: 'Sandwiches' },
+  { key: 'pizza', icon: 'ti-pizza', ar: 'بيتزا', en: 'Pizza' },
+  { key: 'fastfood', icon: 'ti-burger', ar: 'وجبات سريعة', en: 'Fast food' },
+  { key: 'fish', icon: 'ti-fish', ar: 'أسماك', en: 'Seafood' },
+  { key: 'salad', icon: 'ti-salad', ar: 'سلطات', en: 'Salads' },
+  { key: 'sides', icon: 'ti-carrot', ar: 'أطباق جانبية', en: 'Sides' },
+  { key: 'dessert', icon: 'ti-cake', ar: 'حلويات', en: 'Desserts' },
+  { key: 'icecream', icon: 'ti-ice-cream', ar: 'آيس كريم', en: 'Ice cream' },
+  { key: 'drinks', icon: 'ti-glass-full', ar: 'مشروبات', en: 'Drinks' },
+  { key: 'coffee', icon: 'ti-coffee', ar: 'قهوة وشاي', en: 'Coffee & tea' },
+  { key: 'kids', icon: 'ti-mood-kid', ar: 'أطفال', en: 'Kids' },
+  { key: 'special', icon: 'ti-flame', ar: 'أصناف خاصة', en: 'Specials' },
+  { key: 'dish', icon: 'ti-tools-kitchen-2', ar: 'أطباق', en: 'Dishes' }
+];
+
+/** The section's icon key as the server matches sections (trimmed, any case); «dish» from an older server. */
+export function sectionIconOf(r: StaffRestaurant | null, section: string): { icon: string; isSet: boolean } {
+  const key = section.trim().toLowerCase();
+  const s = r?.sectionIcons?.find((x) => x.section.trim().toLowerCase() === key);
+  return { icon: s?.icon || 'dish', isSet: !!s?.isSet };
 }
 
 /** One menu section and its «خصم القسم» (StaffSectionDiscountDto). */
@@ -284,6 +323,11 @@ export class RestaurantsApi {
     const fd = new FormData();
     fd.append('image', file, file.name);
     return this.http.form<RestaurantDish>('POST', `${this.base}/${id}/menu/${itemId}/image`, fd);
+  }
+
+  /** The icon one section shows in the customer app; null gives it back to the icon its name suggests. */
+  setSectionIcon(id: number, section: string, icon: string | null): Observable<unknown> {
+    return this.http.putEn<unknown>(`${this.base}/${id}/section-icons`, { sections: [{ section, icon }] });
   }
 
   /** «خصم القسم» for one section; null removes it (the dishes keep their prices). */

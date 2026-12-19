@@ -9,7 +9,7 @@ import { StaffDialogs } from '../ui/dialogs';
 import { mediaUrl } from '../core/staff-http';
 import { P, StaffSession } from '../core/session';
 import { fmtMoney2, fmtNum, parseAmount } from '../core/format';
-import { RestaurantDish, RestaurantsApi, StaffRestaurant, TripsFeeType, cuisineLabel, dishRequest, isFeatured, restaurantState, restaurantsBase, sectionTripsFee, tripsFeeOf } from './restaurants-api';
+import { RestaurantDish, RestaurantsApi, SECTION_ICONS, StaffRestaurant, TripsFeeType, cuisineLabel, dishRequest, isFeatured, restaurantState, restaurantsBase, sectionIconOf, sectionTripsFee, tripsFeeOf } from './restaurants-api';
 import { RESTAURANT_MANAGE, tripsPriceFor } from './restaurant-manage';
 import { mapLinkOf } from './map-link';
 import { HOW_RESTAURANT, HOW_RESTAURANTS, HowItWorksComponent } from '../ui/how-it-works';
@@ -282,6 +282,20 @@ export class RestaurantsComponent implements OnInit {
           <div *ngIf="!sections.length" class="ts-muted">{{ 'APP.restaurantNoMenu' | translate }}</div>
           <div *ngFor="let s of sections" class="ts-menu-section">
             <div class="ts-menu-section__title ts-spread">
+              <!-- 19 Dec 2026: the section's icon in the customer app; a writer changes it -->
+              <button
+                *ngIf="s.name"
+                type="button"
+                class="ts-section-icon"
+                [class.is-set]="sectionIcon(s.name).isSet"
+                [disabled]="!canWrite"
+                [attr.data-section-icon]="s.name"
+                [attr.aria-label]="'APP.rsSectionIcon' | translate"
+                [title]="'APP.rsSectionIcon' | translate"
+                (click)="iconFor = iconFor === s.name ? null : s.name"
+              >
+                <i class="ti" [ngClass]="iconClass(sectionIcon(s.name).icon)"></i>
+              </button>
               <span class="ts-grow">{{ s.name || ('APP.restaurantOtherDishes' | translate) }}</span>
               <ts-tag *ngIf="sectionDiscount(s.name) as d" tone="ok">{{ 'APP.rsSectionDiscountIs' | translate: { n: num(d) } }}</ts-tag>
               <!-- 17 Dec 2026: a section's own Trips fee (admins) -->
@@ -291,6 +305,29 @@ export class RestaurantsComponent implements OnInit {
                 <button *ngIf="s.name" type="button" class="btn btn-link btn-sm" (click)="editSectionDiscount(s.name)"><i class="ti ti-percentage"></i>{{ 'APP.rsSectionDiscount' | translate }}</button>
                 <button type="button" class="btn btn-link btn-sm" (click)="addDish(s.name)"><i class="ti ti-plus"></i>{{ 'APP.rsAddDish' | translate }}</button>
               </ng-container>
+            </div>
+            <div *ngIf="canWrite && s.name && iconFor === s.name" class="ts-icon-picker" [attr.data-icon-picker]="s.name">
+              <div class="ts-muted ts-icon-picker__hint">{{ 'APP.rsSectionIconHint' | translate }}</div>
+              <div class="ts-icon-picker__grid">
+                <button
+                  *ngFor="let c of sectionIcons"
+                  type="button"
+                  class="ts-icon-choice"
+                  [class.is-on]="c.key === sectionIcon(s.name).icon"
+                  [attr.data-icon]="c.key"
+                  [disabled]="busy"
+                  (click)="setSectionIcon(s.name, c.key)"
+                >
+                  <i class="ti" [ngClass]="c.icon"></i>
+                  <span>{{ iconLabel(c) }}</span>
+                </button>
+              </div>
+              <div class="ts-spread">
+                <button *ngIf="sectionIcon(s.name).isSet" type="button" class="btn btn-link btn-sm" data-icon-auto [disabled]="busy" (click)="setSectionIcon(s.name, null)">
+                  <i class="ti ti-sparkles"></i>{{ 'APP.rsSectionIconAuto' | translate }}
+                </button>
+                <button type="button" class="btn btn-link btn-sm" (click)="iconFor = null">{{ 'close' | translate }}</button>
+              </div>
             </div>
             <div *ngFor="let m of s.items" class="ts-dish" [class.is-off]="!m.isAvailable">
               <span class="ts-thumb" style="width: 48px; height: 48px">
@@ -391,6 +428,15 @@ export class RestaurantsComponent implements OnInit {
       .ts-thumb img { width: 100%; height: 100%; object-fit: cover; }
       .ts-menu-section + .ts-menu-section { margin-top: 14px; }
       .ts-menu-section__title { font-weight: 700; margin-bottom: 6px; }
+      .ts-section-icon { width: 38px; height: 38px; flex: none; border-radius: 50%; border: 2px solid #f26b1d; background: #fff0e5; color: #f26b1d; display: inline-flex; align-items: center; justify-content: center; font-size: 20px; padding: 0; margin-inline-end: 8px; }
+      .ts-section-icon:disabled { opacity: 1; cursor: default; }
+      .ts-section-icon:not(:disabled):hover { background: #f26b1d; color: #fff; }
+      .ts-icon-picker { border: 1px solid var(--ts-line, #eee); border-radius: 14px; padding: 10px 12px; margin-bottom: 8px; background: #fffaf6; }
+      .ts-icon-picker__hint { font-weight: 400; font-size: 13px; margin-bottom: 8px; }
+      .ts-icon-picker__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+      .ts-icon-choice { display: flex; flex-direction: column; align-items: center; gap: 4px; border: 1px solid var(--ts-line, #eee); border-radius: 12px; background: #fff; padding: 8px 4px; font-size: 12px; line-height: 1.3; }
+      .ts-icon-choice i { font-size: 24px; color: #f26b1d; }
+      .ts-icon-choice.is-on { border: 2px solid #f26b1d; background: #fff0e5; font-weight: 700; }
       .ts-dish { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid var(--ts-line, #eee); }
       .ts-dish.is-off { opacity: 0.55; }
       .ts-dish__tools { display: flex; align-items: center; gap: 2px; }
@@ -486,6 +532,39 @@ export class RestaurantComponent implements OnInit {
 
   dishFee(m: { tripsFeeType?: string | null; tripsFeeValue?: number | null }): string | null {
     return this.feeLine(tripsFeeOf(m));
+  }
+
+  readonly sectionIcons = SECTION_ICONS;
+  /** The section whose icon picker is open. */
+  iconFor: string | null = null;
+
+  sectionIcon(name: string): { icon: string; isSet: boolean } {
+    return sectionIconOf(this.r, name);
+  }
+
+  iconClass(key: string): string {
+    return SECTION_ICONS.find((c) => c.key === key)?.icon ?? 'ti-tools-kitchen-2';
+  }
+
+  iconLabel(c: { ar: string; en: string }): string {
+    return this.text.arabic ? c.ar : c.en;
+  }
+
+  /** Saves the section's icon (null: back to the one its name suggests) and reads the restaurant again. */
+  setSectionIcon(section: string, icon: string | null): void {
+    this.busy = true;
+    this.api.setSectionIcon(this.id, section, icon).subscribe({
+      next: () => {
+        this.busy = false;
+        this.iconFor = null;
+        this.text.showDone(this.text.tr('APP.rsSectionIconSaved'));
+        this.load();
+      },
+      error: (e) => {
+        this.busy = false;
+        this.text.showError(e);
+      }
+    });
   }
 
   sectionDiscount(name: string): number | null {
