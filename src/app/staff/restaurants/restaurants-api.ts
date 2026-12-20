@@ -29,6 +29,9 @@ export interface StaffRestaurant {
   maxDiscountPercent: number;
   dishesCount: number;
   hiddenDishesCount: number;
+  /** The customers' average rating of its orders and how many rated (20 Dec 2026). */
+  rating?: number;
+  ratingCount?: number;
   openingHours?: { dayOfWeek: number; opens: string; closes: string }[];
   menu?: {
     id: number;
@@ -203,6 +206,73 @@ export interface MenuDraft {
   warnings: string[];
 }
 
+/** RestaurantReportDto («تقرير المطاعم», 20 Dec 2026). */
+export interface RestaurantReport {
+  rows: RestaurantReportRow[];
+  /** The general restaurant fee of each market: rate % of the food, at least minimum. */
+  generalFees: { market: string; currency: string; rate: number; minimum: number }[];
+  minimumDiscountPercent: number;
+}
+
+/** A Trips fee on a section or a dish: «fixed» per piece or «percent» of the line. */
+export interface RestaurantReportFee {
+  name: string;
+  type: string;
+  value: number;
+}
+
+export interface RestaurantAgreement {
+  notes?: string | null;
+  startsAt?: string | null;
+  endsAt?: string | null;
+  fileUrl?: string | null;
+  /** Commercial register pages kept for the company. */
+  commercialDocuments?: number;
+}
+
+export type RestaurantAgreementSaved = Omit<RestaurantAgreement, 'commercialDocuments'>;
+
+/** RestaurantReportRowDto: one restaurant in the admins' report. */
+export interface RestaurantReportRow {
+  id: number;
+  name: string;
+  logoUrl?: string | null;
+  companyId: number;
+  companyName: string;
+  city?: string | null;
+  area: string;
+  /** EG / SA. */
+  markets: string[];
+  isPublished: boolean;
+  isBlocked: boolean;
+  isVisible: boolean;
+  featuredUntil?: string | null;
+  activatedAt?: string | null;
+  dineIn: boolean;
+  delivery: boolean;
+  pickup: boolean;
+  branchesCount: number;
+  deliveryBranchesCount: number;
+  /** legacy / discount / commission. */
+  partnerModel: string;
+  commissionRate?: number | null;
+  hasCommissionDeal: boolean;
+  minDiscountPercent?: number | null;
+  maxDiscountPercent?: number | null;
+  sectionDiscounts: { section: string; percent: number }[];
+  dishesCount: number;
+  /** null = the general fee; «fixed» per order; «percent» of the food. */
+  tripsFeeType?: string | null;
+  tripsFeeValue?: number | null;
+  sectionFees: RestaurantReportFee[];
+  dishFees: RestaurantReportFee[];
+  rating: number;
+  ratingCount: number;
+  ordersCount: number;
+  ordersLast30Days: number;
+  agreement: RestaurantAgreement;
+}
+
 /** The cuisine keys the customer search understands (SearchVocabulary), in Trips Partners' order. */
 export const CUISINE_KEYS = ['grill', 'home', 'seafood', 'cafe', 'desserts', 'oriental', 'pizza', 'burger'] as const;
 
@@ -365,6 +435,23 @@ export class RestaurantsApi {
     }
   ): Observable<{ created: number; skipped: unknown[] }> {
     return this.http.postEn<{ created: number; skipped: unknown[] }>(`${this.base}/${id}/menu/import/apply`, body);
+  }
+
+  /** «تقرير المطاعم» (20 Dec 2026, admins): every restaurant of the market with its systems, fees, deal and agreement. */
+  report(): Observable<RestaurantReport> {
+    return this.http.get<RestaurantReport>('/api/staff/admin/restaurants/report').pipe(map((d) => ({ rows: d?.rows ?? [], generalFees: d?.generalFees ?? [], minimumDiscountPercent: d?.minimumDiscountPercent ?? 0 })));
+  }
+
+  /** The agreement's notes and from / to (yyyy-MM-dd); null clears a field. 422 "endsAt" when it ends before it starts. */
+  setAgreement(id: number, body: { notes: string | null; startsAt: string | null; endsAt: string | null }): Observable<RestaurantAgreementSaved> {
+    return this.http.putEn<RestaurantAgreementSaved>(`/api/staff/admin/restaurants/${id}/agreement`, body);
+  }
+
+  /** The signed agreement (a picture or a PDF, 10 MB); no file removes the stored one. */
+  setAgreementFile(id: number, file: File | null): Observable<RestaurantAgreementSaved> {
+    const fd = new FormData();
+    if (file) fd.append('file', file, file.name);
+    return this.http.form<RestaurantAgreementSaved>('POST', `/api/staff/admin/restaurants/${id}/agreement/file`, fd);
   }
 
   /** The bookings and delivery orders of one day (yyyy-MM-dd). */

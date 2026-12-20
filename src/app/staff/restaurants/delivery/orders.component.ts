@@ -10,6 +10,7 @@ import { SheetComponent, StaffDialogs } from '../../ui/dialogs';
 import { FieldComponent } from '../../forms/form-kit';
 import { ApiError } from '../../core/staff-http';
 import { KpiTileComponent } from 'src/app/demo/pages/staff-analytics/staff-ui';
+import { StarsComponent } from '../../ui/stars';
 import {
   Branch,
   DeliveryApi,
@@ -18,6 +19,7 @@ import {
   OrderStatus,
   OrdersPage,
   OrdersQuery,
+  OrderRatingFilter,
   activeFilters,
   itemsCount,
   ordersQuery
@@ -174,7 +176,7 @@ export class RdRulesSheetComponent implements OnInit {
 @Component({
   selector: 'ts-rd-orders',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, ...KIT, ...LISTS, ...CONTROLS, SheetComponent, KpiTileComponent, ...RD_UI, RdRulesSheetComponent],
+  imports: [CommonModule, FormsModule, TranslateModule, ...KIT, ...LISTS, ...CONTROLS, SheetComponent, KpiTileComponent, StarsComponent, ...RD_UI, RdRulesSheetComponent],
   template: `
     <div class="ts-screen">
       <ts-appbar [title]="(admin && allRoute ? 'RD.restaurantsOrders' : 'RD.restaurantOrders') | translate" [subtitle]="subtitle()">
@@ -194,6 +196,8 @@ export class RdRulesSheetComponent implements OnInit {
           <button *ngIf="admin && allRoute" type="button" class="ts-chip" (click)="openFilters()">{{ 'RD.restaurantIs' | translate: { name: restaurantLabel() } }}</button>
           <button type="button" class="ts-chip" (click)="openFilters()">{{ 'RD.branchIs' | translate: { name: branchLabel() } }}</button>
           <button type="button" class="ts-chip" (click)="openFilters()">{{ 'RD.dateIs' | translate: { date: dateText() } }}</button>
+          <!-- «التقييم» (20 Dec 2026), shown here once it's on -->
+          <button *ngIf="q.rating" type="button" class="ts-chip is-selected" (click)="openFilters()" data-rating-chip><i class="ti ti-star" aria-hidden="true"></i>{{ ratingLabel(q.rating) }}</button>
         </div>
         <ts-pill-switch [items]="kindItems()" [selected]="q.kinds.length === 1 ? q.kinds[0] : ''" (selectedChange)="setKind($event)"></ts-pill-switch>
         <ts-chipbar [items]="statusItems()" [selected]="[shownStatus()]" (tap)="setStatus($event)"></ts-chipbar>
@@ -222,6 +226,11 @@ export class RdRulesSheetComponent implements OnInit {
               <span class="ts-muted ts-grow">{{ 'RD.itemsN' | translate: { n: num(items(o)) } }}</span>
               <span class="ts-muted">{{ 'RD.cash' | translate }}</span>
               <strong class="ts-num">{{ money(o.cash, o.currency) }}</strong>
+            </span>
+            <!-- the customer's rating (20 Dec 2026) -->
+            <span *ngIf="o.rating != null" class="rd-order-card__rating" data-order-rating>
+              <ts-stars [value]="o.rating"></ts-stars>
+              <small *ngIf="o.ratingNote" class="ts-muted">«{{ o.ratingNote }}»</small>
             </span>
             <span *ngIf="o.deliveredAutomatically" class="ts-wrap">
               <ts-tag tone="neutral" icon="ti ti-clock-check">{{ 'RD.deliveredAutoTag' | translate }}</ts-tag>
@@ -267,6 +276,10 @@ export class RdRulesSheetComponent implements OnInit {
         <h3>{{ 'RD.courier' | translate }}</h3>
         <ts-chipbar [wrap]="true" [items]="courierItems()" [selected]="[draft.courier ?? '']" (tap)="draft.courier = $event || null"></ts-chipbar>
       </div>
+      <div class="rd-filter-group" data-rating-filter>
+        <h3>{{ 'APP.rating' | translate }}</h3>
+        <ts-chipbar [wrap]="true" [items]="ratingItems()" [selected]="[draft.rating ?? '']" (tap)="draft.rating = $any($event) || null"></ts-chipbar>
+      </div>
       <div class="rd-filter-group">
         <h3>{{ 'RD.tripsFee' | translate }}</h3>
         <ts-chipbar [wrap]="true" [items]="feeItems()" [selected]="draft.tripsFee ? [draft.tripsFee] : []" (tap)="draft.tripsFee = draft.tripsFee === $event ? null : $event"></ts-chipbar>
@@ -288,6 +301,8 @@ export class RdRulesSheetComponent implements OnInit {
       .rd-order-card__cash { margin-top: 6px; gap: 6px; }
       .rd-order-card .ts-wrap { margin-top: 6px; }
       .rd-order-card small { margin-top: 6px; }
+      .rd-order-card__rating { display: flex; align-items: center; gap: 8px; margin-top: 6px; min-width: 0; }
+      .rd-order-card__rating small { margin-top: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
       .rd-danger-ink { color: var(--ts-danger-ink) !important; }
       .rd-filter-group { margin-bottom: 14px; }
       .rd-filter-group h3 { margin: 0 0 6px; font-size: 13px; font-weight: 700; color: var(--ts-ink); }
@@ -540,6 +555,19 @@ export class RdOrdersComponent extends RdScreen implements OnInit, OnDestroy {
 
   courierItems(): ChipItem[] {
     return [{ key: '', label: this.text.tr('RD.allCouriers') }, ...(this.page?.couriers ?? []).map((c) => ({ key: c, label: c }))];
+  }
+
+  /** «التقييم»: الكل / اتقيّمت / الأقل من 3 نجوم (20 Dec 2026). */
+  ratingItems(): ChipItem[] {
+    return [
+      { key: '', label: this.text.tr('RD.all') },
+      { key: 'rated', label: this.text.tr('RD.ratingRated') },
+      { key: 'low', label: this.text.tr('RD.ratingLow') }
+    ];
+  }
+
+  ratingLabel(r: OrderRatingFilter): string {
+    return this.text.tr(r === 'low' ? 'RD.ratingLow' : 'RD.ratingRated');
   }
 
   feeItems(): ChipItem[] {

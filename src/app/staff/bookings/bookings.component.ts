@@ -5,11 +5,11 @@ import { TranslateModule } from '@ngx-translate/core';
 import { KIT, StaffText } from '../ui/kit';
 import { FilterDrawerComponent, LISTS } from '../ui/lists';
 import { FilterCondition, FilterSchema, FiltersApi, PagedList } from '../core/query';
-import { BookingStatus, ITEM_TYPES } from '../core/enums';
+import { BookingStatus, ITEM_TYPES, RESTAURANT_TYPE } from '../core/enums';
 import { P, StaffSession } from '../core/session';
 import { fmtNum } from '../core/format';
 import { BookingRow, BookingsApi } from './bookings-api';
-import { BOOKING_PARTS } from './booking-parts';
+import { BOOKING_MODULES, BOOKING_PARTS } from './booking-parts';
 
 /** a-bookings and v-bookings: the same list; for a vendor the backend returns only their bookings. */
 @Component({
@@ -76,10 +76,12 @@ export class BookingsComponent implements OnInit, OnDestroy {
     return this.session.can(P.bookingCreate) && !this.vendor;
   }
 
+  /** الكل, the four modules, and «مطاعم» (module "5", 20 Dec 2026: restaurant orders had no tab here). */
   get moduleChips() {
     return [
       { key: '', label: this.text.tr('APP.all') },
-      ...[1, 2, 3, 4].map((v) => {
+      ...BOOKING_MODULES.map((v) => {
+        if (v === 5) return { key: '5', label: this.text.tr('APP.restaurantsChip'), dot: RESTAURANT_TYPE.color };
         const t = ITEM_TYPES.find((x) => x.value === v)!;
         return { key: String(v), label: this.text.tr(t.plural), dot: t.color };
       })

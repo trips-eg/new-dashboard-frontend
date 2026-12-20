@@ -652,10 +652,19 @@ export interface OrdersQuery {
   date: string;
   courier: string | null;
   tripsFee: string | null;
+  /** «التقييم» (20 Dec 2026): null = all, 'rated' = the orders the customer rated, 'low' = rated under 3 stars. */
+  rating?: OrderRatingFilter | null;
 }
 
+export type OrderRatingFilter = 'rated' | 'low';
+
 export function ordersQuery(p: Partial<OrdersQuery> = {}): OrdersQuery {
-  return { restaurantId: null, branchId: null, search: '', kinds: [], statuses: [], cancelledBy: [], cancelReasons: [], date: 'today', courier: null, tripsFee: null, ...p };
+  return { restaurantId: null, branchId: null, search: '', kinds: [], statuses: [], cancelledBy: [], cancelReasons: [], date: 'today', courier: null, tripsFee: null, rating: null, ...p };
+}
+
+/** The server's rated / maxStars of the «التقييم» filter: «اتقيّمت» rated=true, «الأقل من 3 نجوم» rated=true&maxStars=2. */
+export function ratingParams(r: OrderRatingFilter | null | undefined): { rated: boolean | null; maxStars: number | null } {
+  return { rated: r ? true : null, maxStars: r === 'low' ? 2 : null };
 }
 
 /** How many filters are on, for «فلاتر 2». */
@@ -668,6 +677,7 @@ export function activeFilters(q: OrdersQuery, admin: boolean): number {
     (q.cancelReasons.length ? 1 : 0) +
     (q.courier != null ? 1 : 0) +
     (q.tripsFee != null ? 1 : 0) +
+    (q.rating ? 1 : 0) +
     (admin && q.restaurantId != null ? 1 : 0)
   );
 }
@@ -917,7 +927,8 @@ export class DeliveryApi {
       cancelledBy: q.cancelledBy.length ? q.cancelledBy : null,
       cancelReason: q.cancelReasons.length ? q.cancelReasons : null,
       courier: q.courier,
-      tripsFee: q.tripsFee
+      tripsFee: q.tripsFee,
+      ...ratingParams(q.rating)
     };
     const path = q.restaurantId == null ? `${this.base}/orders` : `${this.base}/${q.restaurantId}/orders`;
     return this.http.get<any>(path, query).pipe(

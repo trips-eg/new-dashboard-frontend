@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
+import { Component, EventEmitter, Input, OnDestroy, OnInit, Output, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
@@ -6,6 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { KIT, StaffText } from '../ui/kit';
 import { SwitchRowComponent } from '../ui/controls';
 import { SheetComponent } from '../ui/dialogs';
+import { DraftAutosave, DraftBannerComponent, FormDraftStore, StoredDraft, draftKey } from '../ui/form-draft';
 import { ApiError, mediaUrl } from '../core/staff-http';
 import { apiDate, fmtNum, parseAmount } from '../core/format';
 import { FieldComponent, intOf } from '../forms/form-kit';
@@ -271,13 +272,25 @@ export function discountRule(text: StaffText, minimumPercent: number): string {
   return minimumPercent > 0.005 ? text.tr('APP.rsMinDiscountHint', { n: fmtNum(minimumPercent) }) : text.tr('APP.rsDiscountFreeRule');
 }
 
+/** What a new dish's draft keeps: the form as typed (not the photo). */
+export interface DishDraft {
+  section: string;
+  name: string;
+  description: string;
+  priceBefore: string;
+  price: string;
+  isAvailable: boolean;
+}
+
 /** A dish: its section, name, prices (at least the minimum discount), shown or not, and its photo. */
 @Component({
   selector: 'ts-restaurant-dish-sheet',
   standalone: true,
-  imports: [CommonModule, TranslateModule, SheetComponent, SwitchRowComponent, FieldComponent],
+  imports: [CommonModule, TranslateModule, SheetComponent, SwitchRowComponent, FieldComponent, DraftBannerComponent],
   template: `
     <ts-sheet [open]="true" (openChange)="closed.emit()" [title]="(dish ? 'APP.rsEditDish' : 'APP.rsAddDish') | translate">
+      <!-- a new dish kept as a draft on this browser (20 Dec 2026); the photo isn't kept -->
+      <ts-draft-banner *ngIf="stored" [at]="stored.at" (restore)="restoreDraft()" (discard)="discardDraft()"></ts-draft-banner>
       <ts-field name="section" [label]="'APP.rsSection' | translate" [hint]="'APP.rsSectionHint' | translate" [(value)]="f.section"></ts-field>
       <p *ngIf="sections.length" class="ts-wrap" style="margin: -4px 0 8px">
         <button *ngFor="let s of sections" type="button" class="ts-chip" [class.is-selected]="f.section === s" (click)="f.section = s">{{ s }}</button>
@@ -318,7 +331,7 @@ export function discountRule(text: StaffText, minimumPercent: number): string {
     </ts-sheet>
   `
 })
-export class RestaurantDishSheetComponent implements OnInit {
+export class RestaurantDishSheetComponent implements OnInit, OnDestroy {
   private readonly api = inject(RestaurantsApi);
   private readonly text = inject(StaffText);
   @Input({ required: true }) restaurantId!: number;
@@ -333,7 +346,10 @@ export class RestaurantDishSheetComponent implements OnInit {
   busy = false;
   photo: File | null = null;
   preview: string | null = null;
-  f = { section: '', name: '', description: '', priceBefore: '', price: '', isAvailable: true };
+  f: DishDraft = { section: '', name: '', description: '', priceBefore: '', price: '', isAvailable: true };
+  /** A new dish's draft left on this browser («عندك مسودة من …»), until it is continued or thrown away. */
+  stored: StoredDraft<DishDraft> | null = null;
+  private autosave: DraftAutosave<DishDraft> | null = null;
 
   get currentImage(): string | null {
     return mediaUrl(this.dish?.imageUrl);
@@ -344,6 +360,36 @@ export class RestaurantDishSheetComponent implements OnInit {
     this.f = d
       ? { section: d.section ?? '', name: d.name, description: d.description ?? '', priceBefore: String(d.priceBefore ?? ''), price: d.isDraft ? '' : String(d.price ?? ''), isAvailable: d.isAvailable }
       : { section: this.section, name: '', description: '', priceBefore: '', price: '', isAvailable: true };
+    // a new dish only (20 Dec 2026): saved every few seconds while it changes, offered again on the next open
+    if (!d) {
+      const key = draftKey('dish_draft', this.restaurantId);
+      this.stored = FormDraftStore.load<DishDraft>(key);
+      this.autosave = new DraftAutosave<DishDraft>(key, () => this.draftData());
+      this.autosave.start();
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.autosave?.dispose();
+  }
+
+  /** The form as a draft; null while nothing is typed (a section picked alone isn't worth keeping). */
+  draftData(): DishDraft | null {
+    const f = this.f;
+    const typed = [f.name, f.description, f.priceBefore, f.price].some((v) => String(v ?? '').trim() !== '');
+    return typed ? { ...f } : null;
+  }
+
+  restoreDraft(): void {
+    if (!this.stored) return;
+    this.f = { ...this.f, ...this.stored.data };
+    this.autosave?.seen(this.f);
+    this.stored = null;
+  }
+
+  discardDraft(): void {
+    this.stored = null;
+    this.autosave?.reset();
   }
 
   priceBeforeValue(): number | null {
@@ -405,11 +451,13 @@ export class RestaurantDishSheetComponent implements OnInit {
           dish = await firstValueFrom(this.api.uploadDishImage(this.restaurantId, dish.id, this.photo));
         } catch {
           // the dish is saved; only its photo failed (an older server has no dish photo upload)
+          this.autosave?.finish();
           this.text.showError(this.text.tr('APP.rsDishPhotoFailed'));
           this.saved.emit(dish);
           return;
         }
       }
+      this.autosave?.finish();
       this.text.showDone(this.text.tr('APP.rsDishSaved'));
       this.saved.emit(dish);
     } catch (e) {
@@ -461,6 +509,15 @@ function percentProblem(p: number, minimum: number): 'required' | 'range' | null
   return null;
 }
 
+/** What the menu's draft keeps: the menu as read and every edit on it (rows, prices, discounts, removed dishes). */
+export interface MenuImportDraft {
+  draft: MenuDraft;
+  rows: DraftRow[];
+  discount: string;
+  sectionPercent: Record<string, string>;
+  savedPercent: Record<string, number>;
+}
+
 /**
  * ارفع المنيو: a PDF or photos read by the server into a draft, checked here, then saved with one discount for every
  * section, a different one for a whole section, or a dish's own (17 Dec 2026, as in Trips Partners).
@@ -468,9 +525,11 @@ function percentProblem(p: number, minimum: number): 'required' | 'range' | null
 @Component({
   selector: 'ts-restaurant-menu-import-sheet',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, SheetComponent, FieldComponent],
+  imports: [CommonModule, FormsModule, TranslateModule, SheetComponent, FieldComponent, DraftBannerComponent],
   template: `
     <ts-sheet [open]="true" (openChange)="closed.emit()" [title]="'APP.rsImportTitle' | translate" [wide]="true">
+      <!-- the menu read before and the edits on it, kept on this browser (20 Dec 2026); the files aren't kept -->
+      <ts-draft-banner *ngIf="stored && !draft" [at]="stored.at" (restore)="restoreDraft()" (discard)="discardDraft()"></ts-draft-banner>
       <ng-container *ngIf="!draft">
         <p class="ts-muted">{{ 'APP.rsImportIntro' | translate }}</p>
         <div class="ts-import-files">
@@ -527,7 +586,7 @@ function percentProblem(p: number, minimum: number): 'required' | 'range' | null
       </ng-container>
 
       <div sheet-foot class="ts-wide-row">
-        <button *ngIf="draft" type="button" class="btn btn-secondary" [disabled]="busy" (click)="draft = null; rows = []">{{ 'APP.rsImportStartOver' | translate }}</button>
+        <button *ngIf="draft" type="button" class="btn btn-secondary" [disabled]="busy" (click)="startOver()">{{ 'APP.rsImportStartOver' | translate }}</button>
         <button *ngIf="!draft" type="button" class="btn btn-primary" [disabled]="busy || !files.length" (click)="read()">
           <i *ngIf="busy" class="pi pi-spin pi-spinner"></i>{{ 'APP.rsImportRead' | translate }}
         </button>
@@ -554,7 +613,7 @@ function percentProblem(p: number, minimum: number): 'required' | 'range' | null
     `
   ]
 })
-export class RestaurantMenuImportSheetComponent {
+export class RestaurantMenuImportSheetComponent implements OnInit, OnDestroy {
   private readonly api = inject(RestaurantsApi);
   private readonly text = inject(StaffText);
   @Input({ required: true }) restaurantId!: number;
@@ -570,6 +629,53 @@ export class RestaurantMenuImportSheetComponent {
   /** The sections' saved discounts, so an unchanged one is not sent again (that would reprice the section). */
   private savedPercent: Record<string, number> = {};
   busy = false;
+  /** The menu's draft left on this browser («عندك مسودة من …»), until it is continued or thrown away. */
+  stored: StoredDraft<MenuImportDraft> | null = null;
+  private autosave: DraftAutosave<MenuImportDraft> | null = null;
+
+  ngOnInit(): void {
+    const key = draftKey('menu_draft', this.restaurantId);
+    this.stored = FormDraftStore.load<MenuImportDraft>(key);
+    if (this.stored && !this.stored.data?.draft) this.stored = null;
+    this.autosave = new DraftAutosave<MenuImportDraft>(key, () => this.draftData());
+    this.autosave.start();
+  }
+
+  ngOnDestroy(): void {
+    this.autosave?.dispose();
+  }
+
+  /** The menu as read and the edits on it; null before a menu is read. */
+  draftData(): MenuImportDraft | null {
+    if (!this.draft) return null;
+    return { draft: this.draft, rows: this.rows, discount: this.discount, sectionPercent: this.sectionPercent, savedPercent: this.savedPercent };
+  }
+
+  /** «كمّل»: back to the menu as it was left. */
+  restoreDraft(): void {
+    const d = this.stored?.data;
+    if (!d) return;
+    this.draft = d.draft;
+    this.rows = (d.rows ?? []).map((r) => ({ ...r }));
+    this.discount = d.discount ?? '';
+    this.sectionPercent = { ...(d.sectionPercent ?? {}) };
+    this.savedPercent = { ...(d.savedPercent ?? {}) };
+    this.autosave?.seen(this.draftData()!);
+    this.stored = null;
+  }
+
+  /** «ابدأ من جديد»: the draft goes. */
+  discardDraft(): void {
+    this.stored = null;
+    this.autosave?.reset();
+  }
+
+  /** «ابدأ من الأول» under a read menu: back to picking files, and its draft goes. */
+  startOver(): void {
+    this.draft = null;
+    this.rows = [];
+    this.autosave?.reset();
+  }
 
   get minimum(): number {
     return this.draft?.minimumDiscountPercent ?? 0;
@@ -646,6 +752,7 @@ export class RestaurantMenuImportSheetComponent {
     this.api.readMenu(this.restaurantId, this.files).subscribe({
       next: (d) => {
         this.busy = false;
+        this.stored = null;
         this.draft = d;
         this.rows = draftRows(d);
         this.discount = String(d.discountAdvice?.[0] ?? d.minimumDiscountPercent ?? 20);
@@ -711,6 +818,7 @@ export class RestaurantMenuImportSheetComponent {
       .subscribe({
         next: (res) => {
           this.busy = false;
+          this.autosave?.finish();
           this.text.showDone(this.text.tr('APP.rsImportSaved', { n: fmtNum(res?.created ?? 0) }));
           this.saved.emit(res?.created ?? 0);
         },

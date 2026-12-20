@@ -37,6 +37,43 @@ export interface BookingItem {
   gatheringPoint?: { name?: string } | null;
   productPrice: number;
   clientPaid: number;
+  /**
+   * The time the customer goes, "HH:mm" (20 Dec 2026): an outing's picked time (or its slot's), a restaurant table's
+   * or a timed pickup's. Null: no time was picked.
+   */
+  startTime?: string | null;
+  /** An outing's end time, "HH:mm". */
+  endTime?: string | null;
+  /** A restaurant order (StaffRestaurantBookingDto). */
+  restaurant?: BookingRestaurant | null;
+}
+
+/** StaffRestaurantBookingDto: what Trips Staff shows of a restaurant order. */
+export interface BookingRestaurant {
+  /** «دليفري» / «استلام من الفرع» / «ترابيزة». */
+  kind: string;
+  /** How the rest is paid, in Arabic. */
+  payment?: string | null;
+  /** What the cashier or the courier collects. */
+  dueAtRestaurant?: number | null;
+  ticketCode?: string | null;
+  /** «شغّال», «اتستخدم» or «ملغي». */
+  state?: string | null;
+  redeemedAt?: string | null;
+  deliveryArea?: string | null;
+  deliveryAddress?: string | null;
+  /** No time picked: the ticket works any time until validUntil. */
+  anyTime?: boolean;
+  validUntil?: string | null;
+  notes?: string | null;
+  isTable?: boolean;
+  isPickup?: boolean;
+  /** «أول ما يجهز»: a pickup with no time picked. */
+  pickupAsap?: boolean;
+  /** The customer's rating, 1–5, and their note (20 Dec 2026). */
+  rating?: number | null;
+  ratingNote?: string | null;
+  ratedAt?: string | null;
 }
 
 /** StaffBookingRowDto (bookings list). */
@@ -54,6 +91,7 @@ export interface BookingRow {
   customer: BookingCustomer;
   items: BookingItem[];
   coupon?: { code?: string } | null;
+  /** The price before the coupon and the bonus (20 Dec 2026); the list strikes it when it is more than netTotal. */
   subtotal: number;
   couponDiscount: number;
   paidFromBonus: number;
@@ -74,6 +112,10 @@ export interface BookingDetails {
   instaPay?: { expectedAmount?: number; accountNumber?: string; waitingMinutes?: number } | null;
   customer: BookingCustomer;
   items: BookingItem[];
+  /**
+   * The bill (20 Dec 2026): lines + fees − coupon − paidFromBonus = netTotal. A line can be negative (a deposit
+   * booking's «الباقي بعد العربون»); paidFromWallet is the part of netTotal paid from the wallet, not a discount.
+   */
   money: {
     lines?: { label: string; amount: number }[];
     fees?: number;

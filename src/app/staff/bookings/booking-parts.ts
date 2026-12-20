@@ -4,8 +4,50 @@ import { TranslateModule } from '@ngx-translate/core';
 import { KIT, StaffText } from '../ui/kit';
 import { LISTS } from '../ui/lists';
 import { BookingStatus, PayMethod, Tone, itemType } from '../core/enums';
-import { BookingCustomer, BookingDetails, BookingItem, BookingRow } from './bookings-api';
-import { fmtDate, fmtNum } from '../core/format';
+import { StarsComponent } from '../ui/stars';
+import { BookingCustomer, BookingDetails, BookingItem, BookingRestaurant, BookingRow } from './bookings-api';
+import { fmtClock, fmtDate, fmtDay, fmtNum } from '../core/format';
+
+type Tr = (key: string, params?: Record<string, unknown>) => string;
+
+/** A bill line's amount: "− 64,000" for a negative line (a deposit's rest, paid later), not a broken "-64,000". */
+export function billAmount(v: number | null | undefined): string {
+  const n = v ?? 0;
+  return n < 0 ? `− ${fmtNum(-n)}` : fmtNum(n);
+}
+
+/** "7:00 م – 9:30 م" of an item, "7:00 م" without an end, «أول ما يجهز» of a pickup with no time; empty without one. */
+export function itemTime(i: BookingItem, ar: boolean, tr: Tr): string {
+  if (i.restaurant?.pickupAsap) return tr('APP.pickupAsap');
+  const start = fmtClock(i.startTime, ar);
+  if (!start) return '';
+  const end = fmtClock(i.endTime, ar);
+  return end ? `${start} – ${end}` : start;
+}
+
+/**
+ * When the customer goes (20 Dec 2026, the owner: admins and vendors see the day and the time): «الجمعة 5 أبريل · 7:00 م
+ * – 9:30 م». An open ticket (an outing without a date, a table «أي وقت») reads «تذكرة مفتوحة · صالحة لحد 30 أبريل 2027».
+ * [short]: the list card's shorter date ("5 Apr 2026") and «مفتوحة لحد …».
+ */
+export function itemWhen(i: BookingItem | null | undefined, ar: boolean, tr: Tr, short = false): string {
+  if (!i) return '';
+  const open = (until: string) => tr(short ? 'APP.openTicketUntil' : 'APP.openTicketValid', { date: fmtDate(until, ar) });
+  if (i.restaurant?.anyTime && i.restaurant.validUntil) return open(i.restaurant.validUntil);
+  const date = i.travelDate ?? i.from;
+  if (!date) return i.to ? open(i.to) : '';
+  return [short ? fmtDate(date, ar) : fmtDay(date, ar), itemTime(i, ar, tr)].filter((x) => !!x).join(' · ');
+}
+
+/** The label of an item's day and time: a table's time, a pickup's time, else «اليوم والميعاد». */
+export function itemWhenLabel(r: BookingRestaurant | null | undefined): string {
+  if (r?.isTable) return 'APP.bkTableTime';
+  if (r?.isPickup) return 'APP.bkPickupTime';
+  return 'APP.dayAndTime';
+}
+
+/** The booking list's module chips: الكل, then رحلات / خروجات / فنادق / حج وعمرة, then مطاعم ("5", 20 Dec 2026). */
+export const BOOKING_MODULES = [1, 2, 3, 4, 5] as const;
 
 /** BookingCard: one booking in the list, as in the design. */
 @Component({
@@ -38,6 +80,9 @@ import { fmtDate, fmtNum } from '../core/format';
         </div>
         <!-- One line of chips; what doesn't fit is counted in "+N" so every pass is the same height -->
         <div class="ts-chipline" tsOneLine>
+          <!-- a restaurant order (20 Dec 2026): its kind and ticket code first -->
+          <ts-tag *ngIf="restaurant?.kind" icon="ti ti-tools-kitchen-2" tone="neutral" data-rest-kind>{{ restaurant?.kind }}</ts-tag>
+          <ts-tag *ngIf="restaurant?.ticketCode" icon="ti ti-ticket" tone="neutral" data-rest-code><bdi class="ts-num">{{ restaurant?.ticketCode }}</bdi></ts-tag>
           <ts-tag [icon]="pay.icon" [tone]="pay.tone">{{ pay.label }}</ts-tag>
           <ts-tag *ngIf="payMethod" tone="info">{{ payMethod }}</ts-tag>
           <ts-tag *ngIf="item?.vendorName" icon="ti ti-building-store">{{ item?.vendorName }}</ts-tag>
@@ -89,6 +134,11 @@ export class BookingCardComponent {
     return itemType(this.item?.itemType);
   }
 
+  /** The first restaurant order of the booking, if it is one. */
+  get restaurant(): BookingRestaurant | null {
+    return (this.b.items ?? []).find((i) => !!i.restaurant)?.restaurant ?? null;
+  }
+
   /** Everyone on the booking: adults + children, else the tickets' counts (outings), else the quantity. */
   get people(): number {
     return (this.b.items ?? []).reduce((sum, i) => {
@@ -98,13 +148,12 @@ export class BookingCardComponent {
     }, 0);
   }
 
-  /** The travel or outing date of the first reservation. */
+  /**
+   * The travel or outing date of the first reservation, with the time the customer goes (20 Dec 2026). An open outing
+   * ticket: no date, usable until its last day.
+   */
   get date(): string {
-    const d = this.item?.travelDate ?? this.item?.from;
-    if (d) return fmtDate(d, this.text.arabic);
-    // An open outing ticket: no date, usable until its last day
-    const until = this.item?.to;
-    return until ? this.t('APP.openTicketUntil', { date: fmtDate(until, this.text.arabic) }) : '';
+    return itemWhen(this.item, this.text.arabic, this.t, true);
   }
 
   get waiting(): boolean {
@@ -192,7 +241,7 @@ export class CustomerCardComponent {
 @Component({
   selector: 'ts-item-card',
   standalone: true,
-  imports: [CommonModule, TranslateModule, ...KIT],
+  imports: [CommonModule, TranslateModule, ...KIT, StarsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ts-card>
@@ -204,7 +253,7 @@ export class CustomerCardComponent {
           <span *ngIf="item.vendorName" style="font-size: 12px; color: var(--ts-navy)">{{ 'APP.vendor' | translate }}: {{ item.vendorName }}</span>
         </div>
       </div>
-      <ts-info [label]="'APP.dayAndTime' | translate" [value]="(item.travelDate ?? item.from) | ts: 'day'" [numeric]="false"></ts-info>
+      <ts-info [label]="whenLabel | translate" [value]="when" [numeric]="false"></ts-info>
       <ts-info
         *ngIf="item.ticketName && !$any(item).tickets?.length"
         [label]="'APP.tickets' | translate"
@@ -216,8 +265,31 @@ export class CustomerCardComponent {
       </ng-container>
       <ts-info [label]="'APP.travellers' | translate" [value]="travellers" [numeric]="false"></ts-info>
       <ts-info *ngIf="item.gatheringPoint?.name" [label]="'APP.gatheringPoint' | translate" [value]="item.gatheringPoint?.name" [numeric]="false"></ts-info>
+      <!-- a restaurant order (20 Dec 2026): its kind, ticket, what is paid at the restaurant, and the customer's rating -->
+      <ng-container *ngIf="item.restaurant as r">
+        <ts-info [label]="'APP.bkRestKind' | translate" [value]="r.kind" [numeric]="false"></ts-info>
+        <ts-info *ngIf="r.ticketCode" [label]="'APP.rsTicketCode' | translate" [value]="r.ticketCode"></ts-info>
+        <ts-info *ngIf="r.payment" [label]="'APP.bkRestPayment' | translate" [value]="r.payment" [numeric]="false"></ts-info>
+        <ts-info *ngIf="(r.dueAtRestaurant ?? 0) > 0" [label]="'APP.rsCollect' | translate" [value]="r.dueAtRestaurant | ts"></ts-info>
+        <ts-info *ngIf="r.state" [label]="'APP.status' | translate" [value]="r.state" [numeric]="false"></ts-info>
+        <ts-info *ngIf="r.deliveryArea || r.deliveryAddress" [label]="'APP.bkRestAddress' | translate" [value]="address(r)" [numeric]="false"></ts-info>
+        <ts-info *ngIf="r.notes" [label]="'APP.notes' | translate" [value]="r.notes" [numeric]="false"></ts-info>
+        <div *ngIf="r.rating" class="ts-row ts-bk-rating" data-rest-rating>
+          <span class="ts-row__label">{{ 'APP.rating' | translate }}</span>
+          <span class="ts-row__value ts-row__value--text">
+            <ts-stars [value]="r.rating" [showValue]="true"></ts-stars>
+            <small *ngIf="r.ratingNote" class="ts-muted ts-bk-rating__note">«{{ r.ratingNote }}»</small>
+          </span>
+        </div>
+      </ng-container>
     </ts-card>
-  `
+  `,
+  styles: [
+    `
+      .ts-bk-rating .ts-row__value { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+      .ts-bk-rating__note { font-size: 12.5px; text-align: end; white-space: normal; }
+    `
+  ]
 })
 export class ItemCardComponent {
   @Input({ required: true }) item!: BookingItem;
@@ -226,6 +298,19 @@ export class ItemCardComponent {
 
   get type() {
     return itemType(this.item.itemType);
+  }
+
+  /** «الجمعة 5 أبريل · 7:00 م – 9:30 م» (20 Dec 2026), an open ticket's last day, «—» without a date. */
+  get when(): string {
+    return itemWhen(this.item, this.text.arabic, this.t) || '—';
+  }
+
+  get whenLabel(): string {
+    return itemWhenLabel(this.item.restaurant);
+  }
+
+  address(r: BookingRestaurant): string {
+    return [r.deliveryArea, r.deliveryAddress].filter((x) => !!x).join(' — ');
   }
 
   get travellers(): string {
@@ -246,8 +331,9 @@ export class ItemCardComponent {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ts-card [title]="'APP.theBill' | translate">
-      <div class="ts-money-row" *ngFor="let l of b.money.lines ?? []">
-        <span>{{ l.label }}</span><strong>{{ l.amount | ts }}</strong>
+      <!-- 20 Dec 2026: a deposit booking's «الباقي بعد العربون» is a negative line, shown muted as "− 64,000" -->
+      <div class="ts-money-row" *ngFor="let l of b.money.lines ?? []" [class.is-later]="l.amount < 0" [attr.data-later]="l.amount < 0 ? '' : null">
+        <span>{{ l.label }}</span><strong dir="ltr">{{ amount(l.amount) }}</strong>
       </div>
       <div class="ts-money-row" *ngIf="(b.money.fees ?? 0) > 0">
         <span>{{ 'APP.serviceFees' | translate }}</span><strong>{{ b.money.fees | ts }}</strong>
@@ -259,21 +345,33 @@ export class ItemCardComponent {
       <div class="ts-money-row" *ngIf="(b.money.paidFromBonus ?? 0) > 0">
         <span>{{ 'APP.paidFromBonus' | translate }}</span><strong style="color: var(--ts-ok-fg)">− {{ b.money.paidFromBonus | ts }}</strong>
       </div>
-      <div class="ts-money-row">
-        <span>{{ 'APP.fromWallet' | translate }}</span>
-        <strong [style.color]="(b.money.paidFromWallet ?? 0) > 0 ? 'var(--ts-ok-fg)' : null">
-          {{ (b.money.paidFromWallet ?? 0) > 0 ? '− ' : '' }}{{ b.money.paidFromWallet ?? 0 | ts }}
-        </strong>
-      </div>
       <div class="ts-money-row is-total">
         <span>{{ 'APP.totalAfterDiscounts' | translate }}</span>
         <strong>{{ b.money.netTotal ?? 0 | ts }} <small class="ts-muted">{{ 'APP.egp' | translate }}</small></strong>
       </div>
+      <!-- 20 Dec 2026: the wallet is not a discount but the part of the total paid from it ("of which"), so no minus -->
+      <div class="ts-money-row is-of" *ngIf="wallet > 0" data-of-wallet>
+        <span>{{ 'APP.ofWhichWallet' | translate }}</span><strong>{{ wallet | ts }}</strong>
+      </div>
     </ts-card>
-  `
+  `,
+  styles: [
+    `
+      .ts-money-row.is-later,
+      .ts-money-row.is-later strong { color: var(--ts-ink-faint, #9a98a3); }
+      .ts-money-row.is-later span { font-size: 13px; }
+      .ts-money-row.is-of { padding-top: 2px; color: var(--ts-ink-muted, #6e6c78); font-size: 13px; }
+    `
+  ]
 })
 export class MoneyCardComponent {
   @Input({ required: true }) b!: BookingDetails;
+  amount = billAmount;
+
+  /** What of the total was paid from the wallet. */
+  get wallet(): number {
+    return this.b.money.paidFromWallet ?? 0;
+  }
 }
 
 export const BOOKING_PARTS = [BookingCardComponent, CustomerCardComponent, ItemCardComponent, MoneyCardComponent] as const;

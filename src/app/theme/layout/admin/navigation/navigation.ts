@@ -404,7 +404,9 @@ const STAFF_RESTAURANTS = {
   children: [
     { id: 'rs-list', title: 'APP.restaurantsTitle', type: 'item', classes: 'nav-item', url: '/a/products/restaurants', icon: 'fas fa-utensils', breadcrumbs: false, permissions: [Permissions.BookingView] },
     { id: 'rs-orders', title: 'RD.restaurantsOrders', type: 'item', classes: 'nav-item', url: '/a/products/restaurants/orders', icon: 'fas fa-receipt', breadcrumbs: false, permissions: [Permissions.BookingView] },
-    { id: 'rs-complaints', title: 'RC.title', type: 'item', classes: 'nav-item', url: '/a/products/restaurants/complaints', icon: 'fas fa-comment-dots', breadcrumbs: false, permissions: [Permissions.BookingView] }
+    { id: 'rs-complaints', title: 'RC.title', type: 'item', classes: 'nav-item', url: '/a/products/restaurants/complaints', icon: 'fas fa-comment-dots', breadcrumbs: false, permissions: [Permissions.BookingView] },
+    // «تقرير المطاعم» (20 Dec 2026): admins with the company permission, as the screen itself
+    { id: 'rs-report', title: 'RREP.title', type: 'item', classes: 'nav-item', url: '/a/products/restaurants/report', icon: 'fas fa-table-list', breadcrumbs: false, permissions: [Permissions.CompanyCreate] }
   ]
 };
 

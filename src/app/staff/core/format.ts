@@ -65,6 +65,16 @@ export function fmtTime(d: Date | string | null | undefined, ar: boolean): strin
   return x ? new Intl.DateTimeFormat(ar ? 'ar-EG-u-nu-latn' : 'en-US', { hour: 'numeric', minute: '2-digit' }).format(x) : '—';
 }
 
+/**
+ * A time of day the server sends as "HH:mm" (or "HH:mm:ss"): "7:00 م" / "7:00 PM" (20 Dec 2026: the time the customer
+ * goes). Empty when there is none or it doesn't read as a time.
+ */
+export function fmtClock(hhmm: string | null | undefined, ar: boolean): string {
+  const m = /^(\d{1,2}):(\d{2})/.exec((hhmm ?? '').trim());
+  if (!m || +m[1] > 23 || +m[2] > 59) return '';
+  return fmtTime(new Date(2000, 0, 1, +m[1], +m[2]), ar);
+}
+
 export function fmtDateTime(d: Date | string | null | undefined, ar: boolean): string {
   const x = typeof d === 'string' ? parseDate(d) : d;
   return x ? `${fmtDate(x, ar)} · ${fmtTime(x, ar)}` : '—';

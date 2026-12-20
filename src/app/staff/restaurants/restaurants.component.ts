@@ -16,6 +16,7 @@ import { HOW_RESTAURANT, HOW_RESTAURANTS, HowItWorksComponent } from '../ui/how-
 import { RdHubComponent } from './delivery/delivery-hub.component';
 import { RdBranchSheetComponent, rdPath } from './delivery/delivery-ui';
 import { RestaurantTripsFeeComponent } from './trips-fee.component';
+import { ratingSummary } from '../ui/stars';
 
 // The model and the API moved to restaurants-api.ts (6 Dec 2026); the screens and specs still import them from here
 export * from './restaurants-api';
@@ -37,6 +38,8 @@ export * from './restaurants-api';
         <a *ngIf="!vendor" class="btn btn-secondary" [routerLink]="[base, 'orders']"><i class="ti ti-receipt"></i>{{ 'RD.restaurantsOrders' | translate }}</a>
         <!-- «شكاوى المطاعم» (11 Dec 2026) -->
         <a *ngIf="!vendor" class="btn btn-secondary" [routerLink]="[base, 'complaints']"><i class="ti ti-message-report"></i>{{ 'RC.title' | translate }}</a>
+        <!-- «تقرير المطاعم» (20 Dec 2026): admins with the company permission -->
+        <a *ngIf="canReport" class="btn btn-secondary" [routerLink]="[base, 'report']" data-report-link><i class="ti ti-table"></i>{{ 'RREP.title' | translate }}</a>
       </ts-appbar>
       <ts-how-it-works *ngIf="!embedded" key="restaurants" [steps]="how"></ts-how-it-works>
       <div class="ts-listbar">
@@ -59,6 +62,8 @@ export * from './restaurants-api';
               <span class="ts-card-title ts-clamp2">{{ r.name }}</span>
               <span class="ts-muted">{{ vendor ? '' : r.companyName }}<ng-container *ngIf="r.area">{{ vendor ? '' : ' · ' }}{{ r.area }}</ng-container></span>
               <span class="ts-muted">{{ 'APP.restaurantDishes' | translate: { n: num(r.dishesCount) } }}<ng-container *ngIf="r.maxDiscountPercent > 0"> · {{ 'APP.restaurantUpTo' | translate: { n: num(r.maxDiscountPercent) } }}</ng-container></span>
+              <!-- the customers' rating (20 Dec 2026) -->
+              <span *ngIf="rating(r) as x" class="ts-muted ts-num" data-rating-line>{{ x }}</span>
               <span class="ts-wrap" style="margin-top: 6px">
                 <ts-pill [tone]="state(r).tone">{{ state(r).label | translate }}</ts-pill>
                 <ts-pill *ngIf="featured(r)" tone="pending">{{ 'APP.restaurantFeatured' | translate }}</ts-pill>
@@ -126,6 +131,16 @@ export class RestaurantsComponent implements OnInit {
 
   get vendor(): boolean {
     return this.session.isVendor;
+  }
+
+  /** «تقرير المطاعم»: admins with the company permission (as the report's API). */
+  get canReport(): boolean {
+    return !this.vendor && this.session.can(P.companyCreate);
+  }
+
+  /** «⭐ 4.3 (12 تقييم)», empty before anyone rated it. */
+  rating(r: StaffRestaurant): string {
+    return ratingSummary(r.rating, r.ratingCount, (k, p) => this.text.tr(k, p));
   }
 
   /** /a/products/restaurants or, for a vendor, /v/products/restaurants. */
@@ -228,6 +243,8 @@ export class RestaurantsComponent implements OnInit {
             <ts-info *ngIf="r.phone" [label]="'APP.phone' | translate" [value]="r.phone"></ts-info>
             <ts-info [label]="'APP.restaurantServices' | translate" [value]="services()" [numeric]="false"></ts-info>
             <ts-info [label]="'APP.restaurantDiscount' | translate" [value]="r.maxDiscountPercent > 0 ? ('APP.restaurantUpTo' | translate: { n: num(r.maxDiscountPercent) }) : '—'" [numeric]="false"></ts-info>
+            <!-- the customers' rating (20 Dec 2026) -->
+            <ts-info *ngIf="ratingLine" [label]="'APP.rating' | translate" [value]="ratingLine" [numeric]="false" data-rating-line></ts-info>
             <ts-info *ngIf="featured" [label]="'APP.restaurantFeatured' | translate" [value]="'APP.restaurantFeaturedUntil' | translate: { d: (r.featuredUntil | date: 'yyyy-MM-dd') }" [numeric]="false"></ts-info>
             <ts-info *ngIf="mapLink" [label]="'APP.rsOnMap' | translate" [numeric]="false">
               <a [href]="mapLink" target="_blank" rel="noopener">{{ 'APP.rsOpenMap' | translate }} <i class="ti ti-external-link"></i></a>
@@ -545,6 +562,11 @@ export class RestaurantComponent implements OnInit {
 
   get ready(): boolean {
     return this.readyCount === 3;
+  }
+
+  /** «⭐ 4.3 (12 تقييم)», empty before anyone rated it. */
+  get ratingLine(): string {
+    return ratingSummary(this.r?.rating, this.r?.ratingCount, (k, p) => this.text.tr(k, p));
   }
 
   get mapLink(): string | null {
