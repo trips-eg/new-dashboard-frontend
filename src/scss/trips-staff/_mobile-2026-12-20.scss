@@ -202,4 +202,16 @@ body.dashboard-layout {
       text-overflow: clip;
     }
   }
+
+  // 20 Dec 2026: with the market switch in the header, the «حمّل تطبيق Trips Partners» label covered the language
+  // and account buttons between 768px and 1199px. Below 1200px the button is its icon (its name stays in the title).
+  @media (max-width: 1199.98px) {
+    .pc-header .app-download-label {
+      display: none;
+    }
+
+    .pc-header .header-wrapper .pc-head-link.app-download-control {
+      padding-inline: 10px;
+    }
+  }
 }

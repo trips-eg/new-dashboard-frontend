@@ -381,7 +381,8 @@ describe('restaurant menu discounts', () => {
       const el: HTMLElement = f.nativeElement;
       const text = el.textContent ?? '';
       const manage = Array.from(el.querySelectorAll('[data-manage]')).map((x) => x.getAttribute('data-manage'));
-      expect(manage).toEqual(['branches', 'shift', 'zones', 'settings']);
+      // 20 Dec 2026: «أول الوردية» sits over the menu, the branch screens in the «الفروع والتوصيل» tab
+      expect(manage).toEqual(['shift', 'branches', 'zones', 'settings']);
       expect(text).not.toContain('RD.setupTitle');
       expect(text).not.toContain('APP.rsDeliveryEdit');
       // nothing else went: the other chips, the delivery card's «تعديل» and the hub's switch and orders stay
@@ -392,6 +393,32 @@ describe('restaurant menu discounts', () => {
       await f.whenStable();
       // one branch would open at once; with three the picker asks which
       expect(el.querySelector('ts-rd-branch-sheet')).not.toBeNull();
+    });
+
+    it('20 Dec 2026: every dish button carries its name, and the tabs show one part of the page at a time', async () => {
+      const f = TestBed.createComponent(RestaurantComponent);
+      f.detectChanges();
+      await f.whenStable();
+      f.detectChanges();
+      const el: HTMLElement = f.nativeElement;
+      const tools = el.querySelector('.ts-rp-tools') as HTMLElement;
+      for (const k of ['APP.rsDishVisible', 'RSP.photo', 'RSP.discount', 'RD.feeTitle', 'APP.edit', 'APP.delete']) expect(tools.textContent).toContain(k);
+      // the legend explains the same buttons («رسوم Trips» is there for an admin)
+      expect(f.componentInstance.legend.map((x) => x.label)).toEqual(['APP.rsDishVisible', 'RSP.photo', 'RSP.style', 'RSP.discount', 'RD.feeTitle', 'APP.edit', 'APP.delete']);
+      const shown = () => Array.from(el.querySelectorAll('.ts-rp-main [data-panel]')).filter((x) => !(x as HTMLElement).hidden).map((x) => x.getAttribute('data-panel'));
+      expect(shown()).toEqual(['menu']);
+      (el.querySelector('[data-tab="delivery"]') as HTMLButtonElement).click();
+      f.detectChanges();
+      expect(shown()).toEqual(['delivery']);
+      (el.querySelector('[data-tab="bookings"]') as HTMLButtonElement).click();
+      f.detectChanges();
+      expect(shown()).toEqual(['bookings']);
+      // «نظرة عامة» (a tab on a phone or tablet) is the details column; on a wide screen the menu stays beside it
+      (el.querySelector('[data-tab="about"]') as HTMLButtonElement).click();
+      f.detectChanges();
+      expect(shown()).toEqual(['menu']);
+      expect(el.querySelector('.ts-rp')!.classList.contains('is-tab-about')).toBeTrue();
+      expect(el.querySelector('.ts-rp-side')!.textContent).toContain('RSP.about');
     });
   });
 

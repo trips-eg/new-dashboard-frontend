@@ -198,238 +198,287 @@ export class RestaurantsComponent implements OnInit {
   standalone: true,
   imports: [CommonModule, RouterModule, TranslateModule, ...KIT, ...RESTAURANT_MANAGE, HowItWorksComponent, RdHubComponent, RdBranchSheetComponent, RestaurantTripsFeeComponent],
   template: `
-    <div class="ts-screen ts-screen--narrow">
-      <ts-appbar [title]="r?.name || ('APP.restaurantsTitle' | translate)">
-        <a *ngIf="r && canWrite" class="btn btn-primary" [routerLink]="[base, id, 'edit']"><i class="ti ti-edit"></i>{{ 'APP.editData' | translate }}</a>
-      </ts-appbar>
+    <!-- 20 Dec 2026 (the owner: «خليها مفهومة والأيقونات يبان كل واحدة بتاعت إيه وضيف ألوان»): a header with the cover,
+         tabs (menu, branches and delivery, bookings), and every dish button with its name and colour. On a wide screen the
+         restaurant's details sit in a side column; on a phone or tablet they are the «نظرة عامة» tab. Nothing was removed. -->
+    <div class="ts-screen ts-rp" [class.is-tab-about]="tab === 'about'">
+      <ts-appbar [title]="'APP.restaurantsTitle' | translate"></ts-appbar>
       <ts-how-it-works key="restaurant" [steps]="how"></ts-how-it-works>
       <ts-loading *ngIf="loading"></ts-loading>
       <ts-error *ngIf="error" [error]="error" (retry)="load()"></ts-error>
       <ng-container *ngIf="r && !loading">
-        <img *ngIf="cover" class="ts-restaurant-cover" [src]="cover" alt="" />
-        <ts-card>
-          <div class="ts-person">
-            <span class="ts-thumb" style="width: 56px; height: 56px; background: var(--ts-selected)">
+        <div class="ts-rp-hero" [class.has-cover]="cover">
+          <img *ngIf="cover" class="ts-rp-cover" [src]="cover" alt="" />
+          <header class="ts-rp-head">
+            <span class="ts-rp-logo">
               <img *ngIf="logo; else noLogo" [src]="logo" alt="" />
-              <ng-template #noLogo><i class="ti ti-tools-kitchen-2 ts-thumb__icon"></i></ng-template>
+              <ng-template #noLogo><i class="ti ti-tools-kitchen-2" aria-hidden="true"></i></ng-template>
             </span>
-            <h2 class="ts-person__name ts-grow">{{ r.name }}</h2>
-            <ts-pill [tone]="state.tone">{{ state.label | translate }}</ts-pill>
-          </div>
-          <p *ngIf="r.description" class="ts-muted" style="margin: 8px 0 0">{{ r.description }}</p>
-          <div style="margin-top: 8px">
-            <ts-info [label]="'APP.company' | translate" [numeric]="false">
-              <a *ngIf="!vendor; else plainCompany" [routerLink]="['/a/more/vendors', r.companyId]">{{ r.companyName }}</a>
-              <ng-template #plainCompany>{{ r.companyName }}</ng-template>
-            </ts-info>
-            <ts-info *ngIf="r.cuisines?.length" [label]="'APP.restaurantCuisines' | translate" [value]="cuisinesLine()" [numeric]="false"></ts-info>
-            <ts-info *ngIf="r.area || r.city" [label]="'APP.restaurantArea' | translate" [value]="[r.area, r.city].filter(present).join('، ')" [numeric]="false"></ts-info>
-            <ts-info *ngIf="r.address" [label]="'APP.address' | translate" [value]="r.address" [numeric]="false"></ts-info>
-            <ts-info *ngIf="r.phone" [label]="'APP.phone' | translate" [value]="r.phone"></ts-info>
-            <ts-info [label]="'APP.restaurantServices' | translate" [value]="services()" [numeric]="false"></ts-info>
-            <ts-info [label]="'APP.restaurantDiscount' | translate" [value]="r.maxDiscountPercent > 0 ? ('APP.restaurantUpTo' | translate: { n: num(r.maxDiscountPercent) }) : '—'" [numeric]="false"></ts-info>
-            <ts-info *ngIf="featured" [label]="'APP.restaurantFeatured' | translate" [value]="'APP.restaurantFeaturedUntil' | translate: { d: (r.featuredUntil | date: 'yyyy-MM-dd') }" [numeric]="false"></ts-info>
-            <ts-info *ngIf="mapLink" [label]="'APP.rsOnMap' | translate" [numeric]="false">
-              <a [href]="mapLink" target="_blank" rel="noopener">{{ 'APP.rsOpenMap' | translate }} <i class="ti ti-external-link"></i></a>
-            </ts-info>
-            <ts-info *ngIf="r.commercialDocuments != null" [label]="'APP.commercialRegister' | translate" [value]="r.commercialDocuments ? ('APP.rsRegisterSaved' | translate: { n: num(r.commercialDocuments) }) : ('APP.notUploaded' | translate)" [numeric]="false"></ts-info>
-          </div>
-          <div *ngIf="r.images?.length" class="ts-restaurant-photos">
-            <a *ngFor="let p of r.images" [href]="img(p.url)" target="_blank" rel="noopener"><img [src]="img(p.url)" alt="" loading="lazy" /></a>
-          </div>
-        </ts-card>
-
-        <ts-card *ngIf="canWrite" [title]="'APP.rsManage' | translate">
-          <div *ngIf="!r.isPublished" class="ts-note" [class.ts-note--pending]="!ready" [class.ts-note--ok]="ready">
-            <i class="ti" [class.ti-checklist]="!ready" [class.ti-circle-check]="ready"></i>
-            <span>
-              <strong>{{ 'APP.rsReady' | translate: { n: num(readyCount) } }}</strong>
-              <p>{{ (ready ? 'APP.rsReadyHint' : 'APP.rsPublishNeeds') | translate }}</p>
-            </span>
-          </div>
-          <div class="ts-wrap">
-            <a class="ts-action-chip" [routerLink]="[base, id, 'edit']"><i class="ti ti-edit"></i>{{ 'APP.editData' | translate }}</a>
-            <button type="button" class="ts-action-chip" [class.is-danger]="r.isPublished" [disabled]="busy" (click)="togglePublished()">
-              <i class="ti" [class.ti-eye]="!r.isPublished" [class.ti-eye-off]="r.isPublished"></i>{{ (r.isPublished ? 'APP.rsUnpublish' : 'APP.rsPublish') | translate }}
-            </button>
-            <button type="button" class="ts-action-chip" (click)="sheet = 'hours'"><i class="ti ti-clock"></i>{{ 'APP.rsHoursEdit' | translate }}</button>
-            <button type="button" class="ts-action-chip" (click)="addDish('')"><i class="ti ti-plus"></i>{{ 'APP.rsAddDish' | translate }}</button>
-            <button type="button" class="ts-action-chip" (click)="sheet = 'import'"><i class="ti ti-file-upload"></i>{{ 'APP.rsImportTitle' | translate }}</button>
-            <!-- 17 Dec 2026, the owner: everything in one place: the delivery screens that were rows of «التوصيل من الفروع»
-                 are here (a branch's screen asks which branch). «عدّل التوصيل» left this card: the «التوصيل» card's
-                 «تعديل» opens the same sheet. -->
-            <a class="ts-action-chip" [routerLink]="branchesLink" data-manage="branches"><i class="ti ti-building-store"></i>{{ 'RD.branches' | translate }}</a>
-            <button type="button" class="ts-action-chip" (click)="branchSheet = 'shift'" data-manage="shift"><i class="ti ti-list-check"></i>{{ 'RD.shiftTitle' | translate }}</button>
-            <button type="button" class="ts-action-chip" (click)="branchSheet = 'delivery'" data-manage="zones"><i class="ti ti-map-2"></i>{{ 'RD.zonesYouDeliver' | translate }}</button>
-            <button type="button" class="ts-action-chip" (click)="branchSheet = 'settings'" data-manage="settings"><i class="ti ti-adjustments"></i>{{ 'RD.deliverySettings' | translate }}</button>
-          </div>
-        </ts-card>
-
-        <!-- «رسوم Trips» of this restaurant (11 Dec 2026): a fixed amount or a percent of every order; admins only -->
-        <ts-restaurant-trips-fee *ngIf="canAdmin" [r]="r" (saved)="load()"></ts-restaurant-trips-fee>
-
-        <!-- delivery from branches (10 Dec 2026): setup, branches, areas on the map, settings, shift, orders.
-             Right under «إدارة المطعم» (11 Dec 2026, the owner couldn't find it under a long menu). -->
-        <ts-rd-hub *ngIf="canWrite" [restaurantId]="id"></ts-rd-hub>
-
-        <ts-card [title]="'APP.restaurantHours' | translate" icon="ti ti-clock">
-          <button card-action *ngIf="canWrite" type="button" class="btn btn-link" (click)="sheet = 'hours'"><i class="ti ti-edit"></i>{{ 'APP.edit' | translate }}</button>
-          <ts-info *ngFor="let d of days" [label]="d.name" [value]="d.hours || ('APP.restaurantClosedDay' | translate)" [numeric]="false"></ts-info>
-        </ts-card>
-
-        <ts-card [title]="'APP.restaurantMenu' | translate: { n: num(r.dishesCount) }" icon="ti ti-tools-kitchen-2">
-          <button card-action *ngIf="canWrite" type="button" class="btn btn-link" (click)="addDish('')"><i class="ti ti-plus"></i>{{ 'APP.rsAddDish' | translate }}</button>
-          <div *ngIf="!sections.length" class="ts-muted">{{ 'APP.restaurantNoMenu' | translate }}</div>
-          <div *ngFor="let s of sections" class="ts-menu-section">
-            <div class="ts-menu-section__title ts-spread">
-              <!-- 19 Dec 2026: the section's icon in the customer app; a writer changes it -->
-              <button
-                *ngIf="s.name"
-                type="button"
-                class="ts-section-icon"
-                [class.is-set]="sectionIcon(s.name).isSet"
-                [disabled]="!canWrite"
-                [attr.data-section-icon]="s.name"
-                [attr.aria-label]="'APP.rsSectionIcon' | translate"
-                [title]="'APP.rsSectionIcon' | translate"
-                (click)="iconFor = iconFor === s.name ? null : s.name"
-              >
-                <i class="ti" [ngClass]="iconClass(sectionIcon(s.name).icon)"></i>
+            <div class="ts-rp-head__text">
+              <div class="ts-rp-head__name">
+                <h2>{{ r.name }}</h2>
+                <ts-pill [tone]="state.tone">{{ state.label | translate }}</ts-pill>
+                <ts-pill *ngIf="featured" tone="pending">{{ 'APP.restaurantFeatured' | translate }}</ts-pill>
+              </div>
+              <div class="ts-rp-meta">
+                <span *ngIf="r.cuisines?.length" class="ts-rp-chip is-blue"><i class="ti ti-chef-hat" aria-hidden="true"></i>{{ cuisinesLine() }}</span>
+                <span *ngIf="r.area || r.city" class="ts-rp-chip"><i class="ti ti-map-pin" aria-hidden="true"></i>{{ [r.area, r.city].filter(present).join('، ') }}</span>
+                <span class="ts-rp-chip"><i class="ti ti-armchair" aria-hidden="true"></i>{{ services() }}</span>
+                <span *ngIf="r.maxDiscountPercent > 0" class="ts-rp-chip is-green"><i class="ti ti-discount" aria-hidden="true"></i>{{ 'APP.restaurantUpTo' | translate: { n: num(r.maxDiscountPercent) } }}</span>
+              </div>
+            </div>
+            <div *ngIf="canWrite" class="ts-rp-head__actions">
+              <button type="button" class="btn" [class.btn-outline-danger]="r.isPublished" [class.btn-success]="!r.isPublished" [disabled]="busy" (click)="togglePublished()" data-publish>
+                <i class="ti" [class.ti-eye]="!r.isPublished" [class.ti-eye-off]="r.isPublished"></i>{{ (r.isPublished ? 'APP.rsUnpublish' : 'APP.rsPublish') | translate }}
               </button>
-              <span class="ts-grow">{{ s.name || ('APP.restaurantOtherDishes' | translate) }}</span>
-              <ts-tag *ngIf="sectionDiscount(s.name) as d" tone="ok">{{ 'APP.rsSectionDiscountIs' | translate: { n: num(d) } }}</ts-tag>
-              <!-- 17 Dec 2026: a section's own Trips fee (admins) -->
-              <ts-tag *ngIf="canAdmin && sectionFee(s.name) as f" [attr.data-section-fee-tag]="s.name">{{ 'RD.feeTitle' | translate }}: <bdi>{{ f }}</bdi></ts-tag>
-              <button *ngIf="canAdmin && s.name" type="button" class="btn btn-link btn-sm" (click)="feeCard?.openFor({ section: s.name, name: s.name })" [attr.data-section-fee]="s.name"><i class="ti ti-receipt-tax"></i>{{ 'RD.feeTitle' | translate }}</button>
-              <ng-container *ngIf="canWrite">
-                <button *ngIf="s.name" type="button" class="btn btn-link btn-sm" (click)="editSectionDiscount(s.name)"><i class="ti ti-percentage"></i>{{ 'APP.rsSectionDiscount' | translate }}</button>
-                <button type="button" class="btn btn-link btn-sm" (click)="addDish(s.name)"><i class="ti ti-plus"></i>{{ 'APP.rsAddDish' | translate }}</button>
-              </ng-container>
+              <a class="btn btn-primary" [routerLink]="[base, id, 'edit']"><i class="ti ti-edit"></i>{{ 'APP.editData' | translate }}</a>
             </div>
-            <div *ngIf="canWrite && s.name && iconFor === s.name" class="ts-icon-picker" [attr.data-icon-picker]="s.name">
-              <div class="ts-muted ts-icon-picker__hint">{{ 'APP.rsSectionIconHint' | translate }}</div>
-              <div class="ts-icon-picker__grid">
-                <button
-                  *ngFor="let c of sectionIcons"
-                  type="button"
-                  class="ts-icon-choice"
-                  [class.is-on]="c.key === sectionIcon(s.name).icon"
-                  [attr.data-icon]="c.key"
-                  [disabled]="busy"
-                  (click)="setSectionIcon(s.name, c.key)"
-                >
-                  <i class="ti" [ngClass]="c.icon"></i>
-                  <span>{{ iconLabel(c) }}</span>
-                </button>
-              </div>
-              <div class="ts-spread">
-                <button *ngIf="sectionIcon(s.name).isSet" type="button" class="btn btn-link btn-sm" data-icon-auto [disabled]="busy" (click)="setSectionIcon(s.name, null)">
-                  <i class="ti ti-sparkles"></i>{{ 'APP.rsSectionIconAuto' | translate }}
-                </button>
-                <button type="button" class="btn btn-link btn-sm" (click)="iconFor = null">{{ 'close' | translate }}</button>
-              </div>
+          </header>
+        </div>
+
+        <div *ngIf="canWrite && !r.isPublished" class="ts-rp-ready" [class.is-ok]="ready" data-ready>
+          <strong>{{ 'APP.rsReady' | translate: { n: num(readyCount) } }}</strong>
+          <span *ngFor="let c of readyChecks" class="ts-rp-ready__item" [class.is-done]="c.done">
+            <i class="ti" [class.ti-circle-check]="c.done" [class.ti-circle-dashed]="!c.done" aria-hidden="true"></i>{{ c.label | translate }}
+          </span>
+          <p>{{ (ready ? 'APP.rsReadyHint' : 'APP.rsPublishNeeds') | translate }}</p>
+        </div>
+
+        <nav class="ts-rp-tabs" role="tablist" [attr.aria-label]="'RSP.tabs' | translate">
+          <button *ngFor="let t of tabs" type="button" role="tab" class="ts-rp-tab" [class.ts-rp-tab--about]="t.key === 'about'" [class.is-on]="tab === t.key" [attr.aria-selected]="tab === t.key" [attr.data-tab]="t.key" (click)="tab = t.key">
+            <i class="ti" [ngClass]="t.icon" aria-hidden="true"></i>{{ t.label | translate: { n: num(r.dishesCount) } }}
+          </button>
+        </nav>
+
+        <div class="ts-rp-body">
+          <div class="ts-rp-main">
+            <!-- the menu -->
+            <div role="tabpanel" class="ts-rp-panel" [hidden]="mainTab !== 'menu'" data-panel="menu">
+              <details *ngIf="canWrite" class="ts-rp-legend" [open]="legendOpen" (toggle)="legendOpen = $any($event.target).open">
+                <summary><i class="ti ti-info-circle" aria-hidden="true"></i>{{ 'RSP.legendTitle' | translate }}</summary>
+                <div class="ts-rp-legend__grid">
+                  <div *ngFor="let t of legend" class="ts-rp-legend__item">
+                    <span class="ts-rp-legend__icon" [ngClass]="'is-' + t.tone"><i class="ti" [ngClass]="t.icon" aria-hidden="true"></i></span>
+                    <span><strong>{{ t.label | translate }}</strong><small>{{ t.hint | translate }}</small></span>
+                  </div>
+                </div>
+              </details>
+
+              <ts-card [title]="'APP.restaurantMenu' | translate: { n: num(r.dishesCount) }" icon="ti ti-tools-kitchen-2" iconBg="#ffefe2" iconColor="#b85a08">
+                <div *ngIf="canWrite" class="ts-rp-toolbar">
+                  <button type="button" class="btn btn-outline-secondary" (click)="branchSheet = 'shift'" data-manage="shift"><i class="ti ti-list-check"></i>{{ 'RD.shiftTitle' | translate }}</button>
+                  <button type="button" class="btn btn-outline-secondary" (click)="sheet = 'import'"><i class="ti ti-file-upload"></i>{{ 'APP.rsImportTitle' | translate }}</button>
+                  <button type="button" class="btn btn-primary" (click)="addDish('')"><i class="ti ti-plus"></i>{{ 'APP.rsAddDish' | translate }}</button>
+                </div>
+                <div *ngIf="!sections.length" class="ts-muted">{{ 'APP.restaurantNoMenu' | translate }}</div>
+                <div *ngFor="let s of sections" class="ts-menu-section">
+                  <div class="ts-menu-section__title ts-rp-section">
+                    <!-- 19 Dec 2026: the section's icon in the customer app; a writer changes it -->
+                    <button
+                      *ngIf="s.name"
+                      type="button"
+                      class="ts-section-icon"
+                      [class.is-set]="sectionIcon(s.name).isSet"
+                      [disabled]="!canWrite"
+                      [attr.data-section-icon]="s.name"
+                      [attr.aria-label]="'APP.rsSectionIcon' | translate"
+                      [title]="'APP.rsSectionIcon' | translate"
+                      (click)="iconFor = iconFor === s.name ? null : s.name"
+                    >
+                      <i class="ti" [ngClass]="iconClass(sectionIcon(s.name).icon)"></i>
+                    </button>
+                    <span class="ts-rp-section__name">
+                      <strong>{{ s.name || ('APP.restaurantOtherDishes' | translate) }}</strong>
+                      <small>{{ 'RSP.sectionCount' | translate: { n: num(s.items.length) } }}</small>
+                    </span>
+                    <ts-tag *ngIf="sectionDiscount(s.name) as d" tone="ok">{{ 'APP.rsSectionDiscountIs' | translate: { n: num(d) } }}</ts-tag>
+                    <!-- 17 Dec 2026: a section's own Trips fee (admins) -->
+                    <ts-tag *ngIf="canAdmin && sectionFee(s.name) as f" [attr.data-section-fee-tag]="s.name">{{ 'RD.feeTitle' | translate }}: <bdi>{{ f }}</bdi></ts-tag>
+                    <span *ngIf="canWrite" class="ts-rp-section__tools">
+                      <button *ngIf="s.name" type="button" class="ts-rp-tool is-green" (click)="editSectionDiscount(s.name)"><i class="ti ti-percentage"></i>{{ 'APP.rsSectionDiscount' | translate }}</button>
+                      <button *ngIf="canAdmin && s.name" type="button" class="ts-rp-tool is-orange" (click)="feeCard?.openFor({ section: s.name, name: s.name })" [attr.data-section-fee]="s.name"><i class="ti ti-receipt-tax"></i>{{ 'RD.feeTitle' | translate }}</button>
+                      <button type="button" class="ts-rp-tool is-plain" (click)="addDish(s.name)"><i class="ti ti-plus"></i>{{ 'RSP.sectionAdd' | translate }}</button>
+                    </span>
+                  </div>
+                  <div *ngIf="canWrite && s.name && iconFor === s.name" class="ts-icon-picker" [attr.data-icon-picker]="s.name">
+                    <div class="ts-muted ts-icon-picker__hint">{{ 'APP.rsSectionIconHint' | translate }}</div>
+                    <div class="ts-icon-picker__grid">
+                      <button
+                        *ngFor="let c of sectionIcons"
+                        type="button"
+                        class="ts-icon-choice"
+                        [class.is-on]="c.key === sectionIcon(s.name).icon"
+                        [attr.data-icon]="c.key"
+                        [disabled]="busy"
+                        (click)="setSectionIcon(s.name, c.key)"
+                      >
+                        <i class="ti" [ngClass]="c.icon"></i>
+                        <span>{{ iconLabel(c) }}</span>
+                      </button>
+                    </div>
+                    <div class="ts-spread">
+                      <button *ngIf="sectionIcon(s.name).isSet" type="button" class="btn btn-link btn-sm" data-icon-auto [disabled]="busy" (click)="setSectionIcon(s.name, null)">
+                        <i class="ti ti-sparkles"></i>{{ 'APP.rsSectionIconAuto' | translate }}
+                      </button>
+                      <button type="button" class="btn btn-link btn-sm" (click)="iconFor = null">{{ 'close' | translate }}</button>
+                    </div>
+                  </div>
+                  <ng-container *ngFor="let m of s.items">
+                    <div class="ts-dish ts-rp-dish" [class.is-off]="!m.isAvailable">
+                      <span class="ts-thumb ts-rp-dish__img">
+                        <img *ngIf="img(m.imageUrl) as src; else noImg" [src]="src" alt="" />
+                        <ng-template #noImg><i class="ti ti-bowl ts-thumb__icon"></i></ng-template>
+                      </span>
+                      <span class="ts-rp-dish__text">
+                        <span class="ts-rp-dish__name">{{ m.name }}</span>
+                        <span *ngIf="!m.isAvailable" class="ts-rp-hidden-tag"><i class="ti ti-eye-off" aria-hidden="true"></i>{{ 'APP.hidden' | translate }}</span>
+                        <span *ngIf="m.description" class="ts-muted ts-clamp2" style="display: block">{{ m.description }}</span>
+                      </span>
+                      <span class="ts-end-col ts-rp-dish__price">
+                        <strong class="ts-num">{{ m.price | ts }}</strong>
+                        <small *ngIf="m.priceBefore > m.price" class="ts-num"><s class="ts-muted">{{ m.priceBefore | ts }}</s> <span class="ts-rp-off" dir="ltr">−{{ num(m.discountPercent) }}%</span></small>
+                        <small *ngIf="!(m.priceBefore > m.price)" class="ts-muted">{{ 'APP.rsNoDiscount' | translate }}</small>
+                        <small *ngIf="canAdmin && dishFee(m) as f" class="ts-muted" [attr.data-dish-fee-line]="m.id">{{ 'RD.feeTitle' | translate }}: <bdi>{{ f }}</bdi></small>
+                      </span>
+                      <span *ngIf="canWrite" class="ts-dish__tools ts-rp-tools">
+                        <label class="ts-rp-switch" [class.is-off]="!m.isAvailable" [title]="'RSP.visibleHint' | translate">
+                          <input type="checkbox" role="switch" class="form-check-input" [checked]="m.isAvailable" [disabled]="busy" (change)="toggleDish(m)" [attr.aria-label]="'APP.rsDishVisible' | translate" />
+                          <span>{{ (m.isAvailable ? 'APP.rsDishVisible' : 'RSP.hiddenFromCustomers') | translate }}</span>
+                        </label>
+                        <label class="ts-rp-tool is-blue" [title]="'RSP.photoHint' | translate">
+                          <i class="ti ti-camera" aria-hidden="true"></i>{{ 'RSP.photo' | translate }}
+                          <input type="file" hidden accept="image/png,image/jpeg,image/webp" (change)="uploadDishPhoto(m, $any($event.target).files); $any($event.target).value = ''" />
+                        </label>
+                        <button *ngIf="m.imageUrl" type="button" class="ts-rp-tool is-purple" [class.is-on]="styleFor === m.id" (click)="styleFor = styleFor === m.id ? null : m.id" [title]="'RSP.styleHint' | translate" [attr.data-dish-photo-style]="m.id"><i class="ti ti-photo-cog" aria-hidden="true"></i>{{ 'RSP.style' | translate }}</button>
+                        <button type="button" class="ts-rp-tool is-green" [disabled]="busy" (click)="editDishDiscount(m)" [title]="'RSP.discountHint' | translate" [attr.data-dish-discount]="m.id"><i class="ti ti-percentage" aria-hidden="true"></i>{{ 'RSP.discount' | translate }}</button>
+                        <button *ngIf="canAdmin" type="button" class="ts-rp-tool is-orange" (click)="feeCard?.openFor({ menuItemId: m.id, name: m.name })" [title]="'RSP.feeHint' | translate" [attr.data-dish-fee]="m.id"><i class="ti ti-receipt-tax" aria-hidden="true"></i>{{ 'RD.feeTitle' | translate }}</button>
+                        <button type="button" class="ts-rp-tool is-grey" (click)="editDish(m)" [title]="'RSP.editHint' | translate"><i class="ti ti-edit" aria-hidden="true"></i>{{ 'APP.edit' | translate }}</button>
+                        <button type="button" class="ts-rp-tool is-red" (click)="deleteDish(m)" [title]="'RSP.deleteHint' | translate"><i class="ti ti-trash" aria-hidden="true"></i>{{ 'APP.delete' | translate }}</button>
+                      </span>
+                    </div>
+                    <!-- 19 Dec 2026: how the app shows the photo: cut out on a circle, or whole (writing, a scene) -->
+                    <div *ngIf="canWrite && styleFor === m.id" class="ts-icon-picker" [attr.data-photo-style-picker]="m.id">
+                      <div class="ts-muted ts-icon-picker__hint" data-photo-style-now>
+                        {{ (m.imageCutoutUrl ? 'APP.rsPhotoStyleNowCutout' : 'APP.rsPhotoStyleNowWhole') | translate }}
+                      </div>
+                      <div class="ts-icon-picker__grid">
+                        <button
+                          *ngFor="let c of photoStyles"
+                          type="button"
+                          class="ts-icon-choice"
+                          style="width: auto; min-width: 120px"
+                          [class.is-on]="c.key === (m.photoStyle || 'auto')"
+                          [attr.data-photo-style]="c.key"
+                          [disabled]="busy"
+                          [title]="c.hint | translate"
+                          (click)="setPhotoStyle(m, c.key)"
+                        >
+                          <i class="ti" [ngClass]="c.icon"></i>
+                          <span>{{ c.label | translate }}</span>
+                        </button>
+                      </div>
+                      <div class="ts-spread">
+                        <span class="ts-muted" style="font-size: 12px">{{ 'APP.rsPhotoStyleAutoHint' | translate }}</span>
+                        <button type="button" class="btn btn-link btn-sm" (click)="styleFor = null">{{ 'close' | translate }}</button>
+                      </div>
+                    </div>
+                  </ng-container>
+                </div>
+                <div *ngIf="canWrite && drafts.length" class="ts-menu-section">
+                  <div class="ts-menu-section__title ts-rp-section is-draft">
+                    <span class="ts-rp-section__name"><strong>{{ 'APP.rsDrafts' | translate: { n: num(drafts.length) } }}</strong><small>{{ 'APP.rsDraftsHint' | translate }}</small></span>
+                  </div>
+                  <div *ngFor="let m of drafts" class="ts-dish ts-rp-dish is-off">
+                    <span class="ts-rp-dish__text">
+                      <span class="ts-rp-dish__name">{{ m.name }}</span>
+                      <span *ngIf="m.section" class="ts-muted"> · {{ m.section }}</span>
+                    </span>
+                    <span class="ts-num ts-muted ts-rp-dish__price">{{ m.priceBefore | ts }}</span>
+                    <span class="ts-dish__tools ts-rp-tools">
+                      <button type="button" class="ts-rp-tool is-grey" (click)="editDish(m)" [title]="'RSP.editHint' | translate"><i class="ti ti-edit" aria-hidden="true"></i>{{ 'APP.edit' | translate }}</button>
+                      <button type="button" class="ts-rp-tool is-red" (click)="deleteDish(m)" [title]="'RSP.deleteHint' | translate"><i class="ti ti-trash" aria-hidden="true"></i>{{ 'APP.delete' | translate }}</button>
+                    </span>
+                  </div>
+                </div>
+              </ts-card>
             </div>
-            <ng-container *ngFor="let m of s.items">
-            <div class="ts-dish" [class.is-off]="!m.isAvailable">
-              <span class="ts-thumb" style="width: 48px; height: 48px">
-                <img *ngIf="img(m.imageUrl) as src; else noImg" [src]="src" alt="" />
-                <ng-template #noImg><i class="ti ti-bowl ts-thumb__icon"></i></ng-template>
-              </span>
-              <span class="ts-grow">
-                <span class="ts-card-title">{{ m.name }}</span>
-                <span *ngIf="!m.isAvailable" class="ts-muted"> · {{ 'APP.hidden' | translate }}</span>
-                <span *ngIf="m.description" class="ts-muted ts-clamp2" style="display: block">{{ m.description }}</span>
-              </span>
-              <span class="ts-end-col">
-                <strong class="ts-num">{{ m.price | ts }}</strong>
-                <small *ngIf="m.priceBefore > m.price" class="ts-muted ts-num"><s>{{ m.priceBefore | ts }}</s> −{{ num(m.discountPercent) }}%</small>
-                <small *ngIf="!(m.priceBefore > m.price)" class="ts-muted">{{ 'APP.rsNoDiscount' | translate }}</small>
-                <small *ngIf="canAdmin && dishFee(m) as f" class="ts-muted" [attr.data-dish-fee-line]="m.id">{{ 'RD.feeTitle' | translate }}: <bdi>{{ f }}</bdi></small>
-              </span>
-              <span *ngIf="canWrite" class="ts-dish__tools">
-                <input type="checkbox" role="switch" class="form-check-input" [checked]="m.isAvailable" [disabled]="busy" (change)="toggleDish(m)" [title]="'APP.rsDishVisible' | translate" [attr.aria-label]="'APP.rsDishVisible' | translate" />
-                <label class="ts-icon-btn" [title]="'APP.rsDishPhoto' | translate">
-                  <i class="ti ti-camera"></i>
-                  <input type="file" hidden accept="image/png,image/jpeg,image/webp" (change)="uploadDishPhoto(m, $any($event.target).files); $any($event.target).value = ''" />
-                </label>
-                <button *ngIf="m.imageUrl" type="button" class="ts-icon-btn" [class.is-on]="styleFor === m.id" (click)="styleFor = styleFor === m.id ? null : m.id" [title]="'APP.rsPhotoStyle' | translate" [attr.aria-label]="'APP.rsPhotoStyle' | translate" [attr.data-dish-photo-style]="m.id"><i class="ti ti-photo-cog"></i></button>
-                <button type="button" class="ts-icon-btn" [disabled]="busy" (click)="editDishDiscount(m)" [title]="'APP.rsChangeDishDiscount' | translate" [attr.aria-label]="'APP.rsChangeDishDiscount' | translate" [attr.data-dish-discount]="m.id"><i class="ti ti-percentage"></i></button>
-                <button *ngIf="canAdmin" type="button" class="ts-icon-btn" (click)="feeCard?.openFor({ menuItemId: m.id, name: m.name })" [title]="'RD.feeTitle' | translate" [attr.aria-label]="'RD.feeTitle' | translate" [attr.data-dish-fee]="m.id"><i class="ti ti-receipt-tax"></i></button>
-                <button type="button" class="ts-icon-btn" (click)="editDish(m)" [title]="'APP.edit' | translate"><i class="ti ti-edit"></i></button>
-                <button type="button" class="ts-icon-btn" (click)="deleteDish(m)" [title]="'APP.delete' | translate"><i class="ti ti-trash"></i></button>
-              </span>
+
+            <!-- branches and delivery: the screens that were chips of «إدارة المطعم», the hub and the delivery areas -->
+            <div role="tabpanel" class="ts-rp-panel" [hidden]="mainTab !== 'delivery'" data-panel="delivery">
+              <ts-card *ngIf="canWrite" [title]="'RSP.tabDelivery' | translate" icon="ti ti-motorbike" iconBg="#e0eef9" iconColor="#2b5e91">
+                <div class="ts-rp-links">
+                  <a class="ts-rp-link" [routerLink]="branchesLink" data-manage="branches"><i class="ti ti-building-store" aria-hidden="true"></i><span><strong>{{ 'RD.branches' | translate }}</strong><small>{{ 'RD.hubBranchesHint' | translate }}</small></span></a>
+                  <button type="button" class="ts-rp-link" (click)="branchSheet = 'delivery'" data-manage="zones"><i class="ti ti-map-2" aria-hidden="true"></i><span><strong>{{ 'RD.zonesYouDeliver' | translate }}</strong><small>{{ 'RD.hubZonesHint' | translate }}</small></span></button>
+                  <button type="button" class="ts-rp-link" (click)="branchSheet = 'settings'" data-manage="settings"><i class="ti ti-adjustments" aria-hidden="true"></i><span><strong>{{ 'RD.deliverySettings' | translate }}</strong><small>{{ 'RD.hubSettingsHint' | translate }}</small></span></button>
+                </div>
+              </ts-card>
+              <!-- delivery from branches (10 Dec 2026): setup, branches, areas on the map, settings, shift, orders -->
+              <ts-rd-hub *ngIf="canWrite" [restaurantId]="id"></ts-rd-hub>
+              <ts-card *ngIf="r.deliveryEnabled || canWrite" [title]="'APP.restaurantDelivery' | translate" icon="ti ti-motorbike" iconBg="#e0eef9" iconColor="#2b5e91">
+                <button card-action *ngIf="canWrite" type="button" class="btn btn-link" (click)="sheet = 'delivery'"><i class="ti ti-edit"></i>{{ 'APP.edit' | translate }}</button>
+                <div *ngIf="!r.deliveryEnabled" class="ts-muted">{{ 'APP.rsDeliveryOff' | translate }}</div>
+                <ng-container *ngIf="r.deliveryEnabled">
+                  <div *ngIf="!r.deliveryZones?.length" class="ts-muted">{{ 'APP.restaurantNoZones' | translate }}</div>
+                  <ts-info *ngFor="let z of r.deliveryZones" [label]="z.area" [numeric]="false">
+                    <span class="ts-num">{{ z.fee | ts }}</span>
+                    <span class="ts-muted"> · {{ 'APP.restaurantEta' | translate: { a: z.etaMinMinutes, b: z.etaMaxMinutes } }}</span>
+                    <span *ngIf="!z.isActive" class="ts-muted"> · {{ 'APP.hidden' | translate }}</span>
+                  </ts-info>
+                </ng-container>
+              </ts-card>
             </div>
-            <!-- 19 Dec 2026: how the app shows the photo: cut out on a circle, or whole (writing, a scene) -->
-            <div *ngIf="canWrite && styleFor === m.id" class="ts-icon-picker" [attr.data-photo-style-picker]="m.id">
-              <div class="ts-muted ts-icon-picker__hint" data-photo-style-now>
-                {{ (m.imageCutoutUrl ? 'APP.rsPhotoStyleNowCutout' : 'APP.rsPhotoStyleNowWhole') | translate }}
-              </div>
-              <div class="ts-icon-picker__grid">
-                <button
-                  *ngFor="let c of photoStyles"
-                  type="button"
-                  class="ts-icon-choice"
-                  style="width: auto; min-width: 120px"
-                  [class.is-on]="c.key === (m.photoStyle || 'auto')"
-                  [attr.data-photo-style]="c.key"
-                  [disabled]="busy"
-                  [title]="c.hint | translate"
-                  (click)="setPhotoStyle(m, c.key)"
-                >
-                  <i class="ti" [ngClass]="c.icon"></i>
-                  <span>{{ c.label | translate }}</span>
-                </button>
-              </div>
-              <div class="ts-spread">
-                <span class="ts-muted" style="font-size: 12px">{{ 'APP.rsPhotoStyleAutoHint' | translate }}</span>
-                <button type="button" class="btn btn-link btn-sm" (click)="styleFor = null">{{ 'close' | translate }}</button>
-              </div>
+
+            <div role="tabpanel" class="ts-rp-panel" [hidden]="mainTab !== 'bookings'" data-panel="bookings">
+              <ts-restaurant-bookings [restaurantId]="id"></ts-restaurant-bookings>
             </div>
-            </ng-container>
           </div>
-          <div *ngIf="canWrite && drafts.length" class="ts-menu-section">
-            <div class="ts-menu-section__title">{{ 'APP.rsDrafts' | translate: { n: num(drafts.length) } }}</div>
-            <p class="ts-muted" style="font-size: 12px">{{ 'APP.rsDraftsHint' | translate }}</p>
-            <div *ngFor="let m of drafts" class="ts-dish is-off">
-              <span class="ts-grow">
-                <span class="ts-card-title">{{ m.name }}</span>
-                <span *ngIf="m.section" class="ts-muted"> · {{ m.section }}</span>
-              </span>
-              <span class="ts-num ts-muted">{{ m.priceBefore | ts }}</span>
-              <span class="ts-dish__tools">
-                <button type="button" class="ts-icon-btn" (click)="editDish(m)" [title]="'APP.edit' | translate"><i class="ti ti-edit"></i></button>
-                <button type="button" class="ts-icon-btn" (click)="deleteDish(m)" [title]="'APP.delete' | translate"><i class="ti ti-trash"></i></button>
-              </span>
-            </div>
-          </div>
-        </ts-card>
 
-        <ts-card *ngIf="r.deliveryEnabled || canWrite" [title]="'APP.restaurantDelivery' | translate" icon="ti ti-motorbike">
-          <button card-action *ngIf="canWrite" type="button" class="btn btn-link" (click)="sheet = 'delivery'"><i class="ti ti-edit"></i>{{ 'APP.edit' | translate }}</button>
-          <div *ngIf="!r.deliveryEnabled" class="ts-muted">{{ 'APP.rsDeliveryOff' | translate }}</div>
-          <ng-container *ngIf="r.deliveryEnabled">
-            <div *ngIf="!r.deliveryZones?.length" class="ts-muted">{{ 'APP.restaurantNoZones' | translate }}</div>
-            <ts-info *ngFor="let z of r.deliveryZones" [label]="z.area" [numeric]="false">
-              <span class="ts-num">{{ z.fee | ts }}</span>
-              <span class="ts-muted"> · {{ 'APP.restaurantEta' | translate: { a: z.etaMinMinutes, b: z.etaMaxMinutes } }}</span>
-              <span *ngIf="!z.isActive" class="ts-muted"> · {{ 'APP.hidden' | translate }}</span>
-            </ts-info>
-          </ng-container>
-        </ts-card>
+          <!-- the restaurant's details: beside the tabs on a wide screen, the «نظرة عامة» tab on a phone or tablet -->
+          <aside class="ts-rp-side" data-panel="about">
+            <ts-card [title]="'RSP.about' | translate" icon="ti ti-info-circle" iconBg="#f3f2f6" iconColor="#3d3c46">
+              <p *ngIf="r.description" class="ts-muted" style="margin: 0 0 8px">{{ r.description }}</p>
+              <ts-info [label]="'APP.company' | translate" [numeric]="false">
+                <a *ngIf="!vendor; else plainCompany" [routerLink]="['/a/more/vendors', r.companyId]">{{ r.companyName }}</a>
+                <ng-template #plainCompany>{{ r.companyName }}</ng-template>
+              </ts-info>
+              <ts-info *ngIf="r.cuisines?.length" [label]="'APP.restaurantCuisines' | translate" [value]="cuisinesLine()" [numeric]="false"></ts-info>
+              <ts-info *ngIf="r.area || r.city" [label]="'APP.restaurantArea' | translate" [value]="[r.area, r.city].filter(present).join('، ')" [numeric]="false"></ts-info>
+              <ts-info *ngIf="r.address" [label]="'APP.address' | translate" [value]="r.address" [numeric]="false"></ts-info>
+              <ts-info *ngIf="r.phone" [label]="'APP.phone' | translate" [value]="r.phone"></ts-info>
+              <ts-info [label]="'APP.restaurantServices' | translate" [value]="services()" [numeric]="false"></ts-info>
+              <ts-info [label]="'APP.restaurantDiscount' | translate" [value]="r.maxDiscountPercent > 0 ? ('APP.restaurantUpTo' | translate: { n: num(r.maxDiscountPercent) }) : '—'" [numeric]="false"></ts-info>
+              <ts-info *ngIf="featured" [label]="'APP.restaurantFeatured' | translate" [value]="'APP.restaurantFeaturedUntil' | translate: { d: (r.featuredUntil | date: 'yyyy-MM-dd') }" [numeric]="false"></ts-info>
+              <ts-info *ngIf="mapLink" [label]="'APP.rsOnMap' | translate" [numeric]="false">
+                <a [href]="mapLink" target="_blank" rel="noopener">{{ 'APP.rsOpenMap' | translate }} <i class="ti ti-external-link"></i></a>
+              </ts-info>
+              <ts-info *ngIf="r.commercialDocuments != null" [label]="'APP.commercialRegister' | translate" [value]="r.commercialDocuments ? ('APP.rsRegisterSaved' | translate: { n: num(r.commercialDocuments) }) : ('APP.notUploaded' | translate)" [numeric]="false"></ts-info>
+              <div *ngIf="r.images?.length" class="ts-restaurant-photos">
+                <a *ngFor="let p of r.images" [href]="img(p.url)" target="_blank" rel="noopener"><img [src]="img(p.url)" alt="" loading="lazy" /></a>
+              </div>
+            </ts-card>
 
-        <ts-restaurant-bookings [restaurantId]="id"></ts-restaurant-bookings>
+            <ts-card [title]="'APP.restaurantHours' | translate" icon="ti ti-clock" iconBg="#fff1c2" iconColor="#7a5600">
+              <ts-info *ngFor="let d of days" [label]="d.name" [value]="d.hours || ('APP.restaurantClosedDay' | translate)" [numeric]="false"></ts-info>
+              <button *ngIf="canWrite" type="button" class="btn btn-outline-secondary ts-wide-btn" style="margin-top: 10px" (click)="sheet = 'hours'"><i class="ti ti-clock-edit"></i>{{ 'APP.rsHoursEdit' | translate }}</button>
+            </ts-card>
 
-        <ng-container *ngIf="canAdmin">
-          <button type="button" class="btn ts-wide-btn" [class.btn-primary]="!featured" [class.btn-secondary]="featured" [disabled]="busy" (click)="feature()">
-            <i class="ti ti-star"></i>{{ (featured ? 'APP.restaurantFeatureMore' : 'APP.restaurantFeature') | translate }}
-          </button>
-          <button *ngIf="featured" type="button" class="btn btn-outline-secondary ts-wide-btn" [disabled]="busy" (click)="unfeature()" style="margin-top: 10px">
-            <i class="ti ti-star-off"></i>{{ 'APP.restaurantUnfeature' | translate }}
-          </button>
-          <button type="button" class="btn ts-wide-btn" [class.btn-outline-danger]="!r.isBlocked" [class.btn-secondary]="r.isBlocked" [disabled]="busy" (click)="toggleBlocked()" style="margin-top: 10px">
-            <i class="ti" [class.ti-eye-off]="!r.isBlocked" [class.ti-eye]="r.isBlocked"></i>{{ (r.isBlocked ? 'APP.restaurantShow' : 'APP.restaurantHide') | translate }}
-          </button>
-        </ng-container>
+            <!-- «رسوم Trips» of this restaurant (11 Dec 2026): a fixed amount or a percent of every order; admins only -->
+            <ts-restaurant-trips-fee *ngIf="canAdmin" [r]="r" (saved)="load()"></ts-restaurant-trips-fee>
+
+            <ts-card *ngIf="canAdmin" [title]="'RSP.visibility' | translate" icon="ti ti-star" iconBg="#ffefe2" iconColor="#b85a08">
+              <button type="button" class="btn ts-wide-btn" [class.btn-primary]="!featured" [class.btn-secondary]="featured" [disabled]="busy" (click)="feature()">
+                <i class="ti ti-star"></i>{{ (featured ? 'APP.restaurantFeatureMore' : 'APP.restaurantFeature') | translate }}
+              </button>
+              <button *ngIf="featured" type="button" class="btn btn-outline-secondary ts-wide-btn" [disabled]="busy" (click)="unfeature()" style="margin-top: 10px">
+                <i class="ti ti-star-off"></i>{{ 'APP.restaurantUnfeature' | translate }}
+              </button>
+              <button type="button" class="btn ts-wide-btn" [class.btn-outline-danger]="!r.isBlocked" [class.btn-secondary]="r.isBlocked" [disabled]="busy" (click)="toggleBlocked()" style="margin-top: 10px">
+                <i class="ti" [class.ti-eye-off]="!r.isBlocked" [class.ti-eye]="r.isBlocked"></i>{{ (r.isBlocked ? 'APP.restaurantShow' : 'APP.restaurantHide') | translate }}
+              </button>
+              <p class="ts-muted" style="margin-top: 8px; font-size: 12px">{{ 'RSP.hideHint' | translate }}</p>
+            </ts-card>
+          </aside>
+        </div>
       </ng-container>
     </div>
 
@@ -453,34 +502,145 @@ export class RestaurantsComponent implements OnInit {
   `,
   styles: [
     `
-      .ts-restaurant-cover { width: 100%; max-height: 220px; object-fit: cover; border-radius: 16px; display: block; margin-bottom: 12px; }
       .ts-thumb img { width: 100%; height: 100%; object-fit: cover; }
-      .ts-menu-section + .ts-menu-section { margin-top: 14px; }
-      .ts-menu-section__title { font-weight: 700; margin-bottom: 6px; }
-      .ts-section-icon { width: 38px; height: 38px; flex: none; border-radius: 50%; border: 2px solid #f26b1d; background: #fff0e5; color: #f26b1d; display: inline-flex; align-items: center; justify-content: center; font-size: 20px; padding: 0; margin-inline-end: 8px; }
+      .ts-restaurant-photos { display: flex; gap: 8px; overflow-x: auto; margin-top: 10px; padding-bottom: 4px; }
+      .ts-restaurant-photos img { width: 96px; height: 72px; object-fit: cover; border-radius: 10px; display: block; }
+
+      /* the header: the cover, and over its lower edge a card with the logo, the name, the state and the main buttons */
+      .ts-rp-cover { width: 100%; height: 200px; object-fit: cover; border-radius: 22px; display: block; }
+      .ts-rp-head { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; padding: 18px 20px; background: #fff; border: 1px solid #ece4d6; border-radius: 20px; box-shadow: 0 2px 10px rgba(58, 31, 16, 0.06); }
+      .ts-rp-hero.has-cover .ts-rp-head { margin: -60px 20px 0; }
+      .ts-rp-logo { width: 72px; height: 72px; flex: none; border-radius: 18px; overflow: hidden; background: #ffefe2; color: #e8740f; display: inline-flex; align-items: center; justify-content: center; font-size: 32px; border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); }
+      .ts-rp-logo img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
+      .ts-rp-head__text { flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+      .ts-rp-head__name { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+      .ts-rp-head__name h2 { margin: 0; font-size: 24px; font-weight: 700; color: #22222a; overflow-wrap: anywhere; }
+      .ts-rp-meta { display: flex; flex-wrap: wrap; gap: 6px; }
+      .ts-rp-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 8px; background: #f3f2f6; color: #3d3c46; font-size: 13px; }
+      .ts-rp-chip i { font-size: 16px; }
+      .ts-rp-chip.is-blue { background: #e0eef9; color: #2b5e91; }
+      .ts-rp-chip.is-green { background: #e3f2e2; color: #2e6b3f; }
+      .ts-rp-head__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+      .ts-rp-head__actions .btn { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; }
+
+      /* «جاهز للنشر؟»: what publishing needs, each with a tick */
+      .ts-rp-ready { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 12px 18px; border-radius: 16px; background: #fff1c2; color: #7a5600; font-size: 14px; }
+      .ts-rp-ready.is-ok { background: #e3f2e2; color: #2e6b3f; }
+      .ts-rp-ready__item { display: inline-flex; align-items: center; gap: 6px; opacity: 0.75; }
+      .ts-rp-ready__item.is-done { opacity: 1; font-weight: 600; }
+      .ts-rp-ready p { flex: 1 1 100%; margin: 0; font-size: 13px; }
+
+      /* the tabs */
+      .ts-rp-tabs { display: flex; gap: 4px; padding: 6px; background: #fff; border: 1px solid #ece4d6; border-radius: 16px; overflow-x: auto; scrollbar-width: none; }
+      .ts-rp-tab { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: transparent; color: #55535e; font-weight: 600; font-size: 14px; white-space: nowrap; }
+      .ts-rp-tab:hover { background: #f3f2f6; }
+      .ts-rp-tab.is-on { background: #ffefe2; color: #b85a08; }
+
+      .ts-rp-body { display: flex; align-items: flex-start; gap: 16px; }
+      .ts-rp-main { flex: 1 1 0; min-width: 0; }
+      .ts-rp-panel { display: flex; flex-direction: column; gap: 14px; }
+      .ts-rp-side { flex: 0 0 320px; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+      /* a phone or a tablet: one column, the details are the «نظرة عامة» tab */
+      @media (max-width: 1279.98px) {
+        .ts-rp-side { display: none; flex: 1 1 auto; }
+        .ts-rp.is-tab-about .ts-rp-side { display: flex; }
+        .ts-rp.is-tab-about .ts-rp-main { display: none; }
+      }
+      @media (min-width: 1280px) {
+        .ts-rp-tab--about { display: none; }
+      }
+
+      /* what each dish button does */
+      .ts-rp-legend { background: #fff; border: 1px solid #ece4d6; border-radius: 16px; padding: 0 16px; }
+      .ts-rp-legend summary { display: flex; align-items: center; gap: 8px; min-height: 48px; cursor: pointer; font-weight: 700; color: #b85a08; }
+      .ts-rp-legend summary i { font-size: 20px; }
+      .ts-rp-legend__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 12px; padding: 4px 0 16px; }
+      .ts-rp-legend__item { display: flex; gap: 10px; align-items: flex-start; }
+      .ts-rp-legend__item strong { display: block; font-size: 14px; }
+      .ts-rp-legend__item small { display: block; font-size: 12px; color: #6e6c78; line-height: 1.5; }
+      .ts-rp-legend__icon { width: 36px; height: 36px; flex: none; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; font-size: 19px; }
+
+      /* the colours of the buttons: the same in the legend, on a section and on a dish */
+      .is-blue.ts-rp-tool, .is-blue.ts-rp-legend__icon { background: #e0eef9; color: #2b5e91; }
+      .is-purple.ts-rp-tool, .is-purple.ts-rp-legend__icon { background: #efe7fb; color: #5b33a0; }
+      .is-green.ts-rp-tool, .is-green.ts-rp-legend__icon { background: #e3f2e2; color: #2e6b3f; }
+      .is-orange.ts-rp-tool, .is-orange.ts-rp-legend__icon { background: #ffefe2; color: #b85a08; }
+      .is-grey.ts-rp-tool, .is-grey.ts-rp-legend__icon { background: #f3f2f6; color: #3d3c46; }
+      .is-red.ts-rp-tool, .is-red.ts-rp-legend__icon { background: #fef3f2; color: #b42318; }
+      .is-plain.ts-rp-tool { background: #fff; color: #3d3c46; border: 1px solid #e3dccf; }
+
+      .ts-rp-toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+      .ts-rp-toolbar .btn { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; }
+      .ts-rp-toolbar .btn-primary { margin-inline-start: auto; }
+
+      /* a section: a peach band with its icon, its name and its buttons */
+      .ts-menu-section + .ts-menu-section { margin-top: 16px; }
+      .ts-rp-section { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 14px; background: #fff6ee; margin-bottom: 4px; }
+      .ts-rp-section.is-draft { background: #fff1c2; }
+      .ts-rp-section__name { flex: 1 1 140px; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+      .ts-rp-section__name strong { font-size: 16px; }
+      .ts-rp-section__name small { font-size: 12px; color: #6e6c78; font-weight: 400; }
+      .ts-rp-section__tools { display: flex; flex-wrap: wrap; gap: 6px; }
+      .ts-section-icon { width: 40px; height: 40px; flex: none; border-radius: 50%; border: 2px solid #e8740f; background: #fff; color: #e8740f; display: inline-flex; align-items: center; justify-content: center; font-size: 20px; padding: 0; }
       .ts-section-icon:disabled { opacity: 1; cursor: default; }
-      .ts-section-icon:not(:disabled):hover { background: #f26b1d; color: #fff; }
-      .ts-icon-picker { border: 1px solid var(--ts-line, #eee); border-radius: 14px; padding: 10px 12px; margin-bottom: 8px; background: #fffaf6; }
+      .ts-section-icon:not(:disabled):hover { background: #e8740f; color: #fff; }
+
+      /* a button with its name: an icon alone left people guessing (20 Dec 2026) */
+      .ts-rp-tool { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 0; border-radius: 10px; font-size: 13px; font-weight: 600; line-height: 1.2; cursor: pointer; white-space: nowrap; margin: 0; }
+      .ts-rp-tool i { font-size: 17px; }
+      .ts-rp-tool:hover:not(:disabled) { filter: brightness(0.95); }
+      .ts-rp-tool.is-on { box-shadow: inset 0 0 0 2px currentColor; }
+      .ts-rp-tool:disabled { opacity: 0.6; cursor: default; }
+
+      /* a dish: its picture, name, price, and under them its buttons */
+      .ts-rp-dish { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 14px; padding: 14px 4px; border-top: 1px solid #f0e9dc; }
+      .ts-rp-dish.is-off { opacity: 1; background: #faf9fb; }
+      .ts-rp-dish.is-off .ts-rp-dish__img, .ts-rp-dish.is-off .ts-rp-dish__text { opacity: 0.6; }
+      .ts-rp-dish__img { width: 64px; height: 64px; flex: none; border-radius: 14px; overflow: hidden; }
+      .ts-rp-dish__text { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+      .ts-rp-dish__name { display: block; font-weight: 700; font-size: 15px; color: #22222a; }
+      .ts-rp-hidden-tag { display: inline-flex; align-items: center; gap: 4px; margin-top: 2px; padding: 1px 8px; border-radius: 999px; background: #f3f2f6; color: #6e6c78; font-size: 12px; }
+      .ts-rp-dish__price { min-width: 96px; }
+      .ts-rp-dish__price strong { font-size: 17px; }
+      .ts-rp-off { display: inline-block; padding: 1px 7px; border-radius: 999px; background: #e3f2e2; color: #2e6b3f; font-weight: 700; }
+      .ts-rp-tools { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+      .ts-rp-switch { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; margin: 0; border-radius: 10px; background: #e3f2e2; color: #2e6b3f; font-size: 13px; font-weight: 600; cursor: pointer; }
+      .ts-rp-switch.is-off { background: #f3f2f6; color: #6e6c78; }
+      .ts-rp-switch .form-check-input { margin: 0; cursor: pointer; float: none; }
+
+      /* branches and delivery: each screen a row with a line on what it is for */
+      .ts-rp-links { display: flex; flex-direction: column; gap: 8px; }
+      .ts-rp-link { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px; border: 1px solid #e9e6ee; border-radius: 12px; background: #fff; color: #22222a; text-align: start; text-decoration: none; width: 100%; }
+      .ts-rp-link:hover { background: #f5f9fd; border-color: #b9d3ea; color: #22222a; }
+      .ts-rp-link i { width: 38px; height: 38px; flex: none; border-radius: 10px; background: #e0eef9; color: #2b5e91; display: inline-flex; align-items: center; justify-content: center; font-size: 20px; }
+      .ts-rp-link span { display: flex; flex-direction: column; min-width: 0; }
+      .ts-rp-link small { color: #6e6c78; font-size: 12px; }
+
+      .ts-icon-picker { border: 1px solid var(--ts-line, #eee); border-radius: 14px; padding: 10px 12px; margin: 6px 0 8px; background: #fffaf6; }
       .ts-icon-picker__hint { font-weight: 400; font-size: 13px; margin-bottom: 8px; }
       .ts-icon-picker__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
       .ts-icon-choice { display: flex; flex-direction: column; align-items: center; gap: 4px; border: 1px solid var(--ts-line, #eee); border-radius: 12px; background: #fff; padding: 8px 4px; font-size: 12px; line-height: 1.3; }
-      .ts-icon-choice i { font-size: 24px; color: #f26b1d; }
-      .ts-icon-choice.is-on { border: 2px solid #f26b1d; background: #fff0e5; font-weight: 700; }
-      .ts-dish { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid var(--ts-line, #eee); }
-      .ts-dish.is-off { opacity: 0.55; }
-      .ts-dish__tools { display: flex; align-items: center; gap: 2px; }
-      .ts-dish__tools .form-check-input { margin: 0 6px; cursor: pointer; }
-      .ts-restaurant-photos { display: flex; gap: 8px; overflow-x: auto; margin-top: 10px; padding-bottom: 4px; }
-      .ts-restaurant-photos img { width: 96px; height: 72px; object-fit: cover; border-radius: 10px; display: block; }
-      .ts-dish > .ts-grow { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
-      .ts-menu-section__title { flex-wrap: wrap; row-gap: 4px; }
-      .ts-menu-section__title > .ts-grow { min-width: 0; overflow-wrap: anywhere; }
-      /* A phone: a section's buttons wrap under its name, a dish's buttons go to their own row under it */
-      @media (max-width: 575px) {
-        .ts-menu-section__title > .ts-grow { flex: 1 1 calc(100% - 64px); }
-        .ts-menu-section__title > .btn { padding-inline: 6px; }
-        .ts-dish { flex-wrap: wrap; row-gap: 4px; }
-        .ts-dish__tools { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-end; }
+      .ts-icon-choice i { font-size: 24px; color: #e8740f; }
+      .ts-icon-choice.is-on { border: 2px solid #e8740f; background: #fff0e5; font-weight: 700; }
+
+      /* a phone: a smaller header, the main buttons full width, and a dish's buttons in a grid of three */
+      @media (max-width: 575.98px) {
+        .ts-rp-cover { height: 130px; border-radius: 16px; }
+        .ts-rp-hero.has-cover .ts-rp-head { margin: -36px 10px 0; }
+        .ts-rp-head { padding: 14px; gap: 12px; }
+        .ts-rp-logo { width: 56px; height: 56px; font-size: 26px; }
+        .ts-rp-head__text { flex: 1 1 0; }
+        .ts-rp-head__name h2 { font-size: 20px; }
+        .ts-rp-head__actions { flex: 1 1 100%; }
+        .ts-rp-head__actions .btn { flex: 1 1 0; justify-content: center; padding-inline: 8px; font-size: 13px; white-space: nowrap; }
+        .ts-rp-toolbar .btn { flex: 1 1 calc(50% - 4px); justify-content: center; padding-inline: 8px; font-size: 13px; }
+        .ts-rp-toolbar .btn-primary { order: -1; flex-basis: 100%; }
+        .ts-rp-section__tools { flex: 1 1 100%; }
+        .ts-rp-section__tools .ts-rp-tool { flex: 1 1 0; justify-content: center; padding-inline: 6px; }
+        .ts-rp-dish__price { min-width: 0; flex: 1 1 100%; flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+        .ts-rp-tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .ts-rp-tools .ts-rp-switch { grid-column: 1 / -1; min-height: 44px; justify-content: space-between; }
+        .ts-rp-tools .ts-rp-tool { flex-direction: column; justify-content: center; gap: 2px; min-height: 52px; padding: 4px; white-space: normal; text-align: center; }
         .ts-icon-picker__grid { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }
         .ts-icon-choice[style] { min-width: 0 !important; }
       }
@@ -534,6 +694,46 @@ export class RestaurantComponent implements OnInit {
 
   get base(): string {
     return restaurantsBase(this.vendor);
+  }
+
+  /** The page's tab (20 Dec 2026). «نظرة عامة» is the details column, a tab only on a phone or a tablet. */
+  tab: 'about' | 'menu' | 'delivery' | 'bookings' = 'menu';
+  readonly tabs: { key: 'about' | 'menu' | 'delivery' | 'bookings'; label: string; icon: string }[] = [
+    { key: 'about', label: 'RSP.tabAbout', icon: 'ti-info-circle' },
+    { key: 'menu', label: 'APP.restaurantMenu', icon: 'ti-tools-kitchen-2' },
+    { key: 'delivery', label: 'RSP.tabDelivery', icon: 'ti-motorbike' },
+    { key: 'bookings', label: 'RSP.tabBookings', icon: 'ti-calendar-event' }
+  ];
+
+  /** The tab of the main column: on a wide screen the details stay beside it, so «نظرة عامة» shows the menu. */
+  get mainTab(): string {
+    return this.tab === 'about' ? 'menu' : this.tab;
+  }
+
+  /** «كل زرار جنب الصنف بيعمل إيه»: open on a computer, folded on a phone. */
+  legendOpen = typeof window === 'undefined' || window.innerWidth >= 768;
+
+  /** The dish buttons, in their order and colours, with a line on what each does («رسوم Trips» for admins). */
+  get legend(): { label: string; hint: string; icon: string; tone: string }[] {
+    return [
+      { label: 'APP.rsDishVisible', hint: 'RSP.visibleHint', icon: 'ti-eye', tone: 'green' },
+      { label: 'RSP.photo', hint: 'RSP.photoHint', icon: 'ti-camera', tone: 'blue' },
+      { label: 'RSP.style', hint: 'RSP.styleHint', icon: 'ti-photo-cog', tone: 'purple' },
+      { label: 'RSP.discount', hint: 'RSP.discountHint', icon: 'ti-percentage', tone: 'green' },
+      ...(this.canAdmin ? [{ label: 'RD.feeTitle', hint: 'RSP.feeHint', icon: 'ti-receipt-tax', tone: 'orange' }] : []),
+      { label: 'APP.edit', hint: 'RSP.editHint', icon: 'ti-edit', tone: 'grey' },
+      { label: 'APP.delete', hint: 'RSP.deleteHint', icon: 'ti-trash', tone: 'red' }
+    ];
+  }
+
+  /** «جاهز للنشر؟»: each thing publishing needs, ticked when it is there. */
+  get readyChecks(): { label: string; done: boolean }[] {
+    const r = this.r;
+    return [
+      { label: 'RSP.readyData', done: !!r },
+      { label: 'RSP.readyHours', done: !!(r?.openingHours ?? []).length },
+      { label: 'RSP.readyDish', done: !!(r?.menu ?? []).some((m) => m.isAvailable && !m.isDraft) }
+    ];
   }
 
   /** What publishing needs (SetPublishedAsync): opening hours and a dish customers can order; the data is there. */
