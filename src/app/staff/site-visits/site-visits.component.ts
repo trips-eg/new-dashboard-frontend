@@ -106,6 +106,7 @@ type Grain = 'days' | 'weeks' | 'months';
   styles: [
     `
       .ts-sv-table {
+        overflow-x: auto;
         display: grid;
         gap: 2px;
         font-size: 13.5px;

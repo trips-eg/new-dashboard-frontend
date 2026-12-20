@@ -225,7 +225,7 @@ const CYCLES = ['monthly', 'yearly', 'usage', 'prepaid', 'oneTime'];
     `
       .ts-sub-bar { display: flex; gap: 8px; align-items: center; margin: 12px 0; flex-wrap: wrap; }
       .ts-sub-filter { max-width: 240px; }
-      .ts-sub-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+      .ts-sub-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 10px; }
       .ts-sub-card { text-align: start; border: 0; border-radius: 16px; background: var(--ts-surface, #fff); padding: 14px; display: flex; flex-direction: column; gap: 4px; box-shadow: 0 2px 10px rgba(58, 31, 16, 0.06); }
       .ts-sub-card__top { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
       .ts-sub-month { font-size: 13px; font-weight: 600; }
@@ -234,7 +234,7 @@ const CYCLES = ['monthly', 'yearly', 'usage', 'prepaid', 'oneTime'];
       .ts-sub-pill.is-pending { background: #fff1c2; color: #8a5300; }
       .ts-sub-pill.is-ok { background: #e3f2e2; color: #2e6b3f; }
       .ts-sub-pill.is-neutral { background: #f3eee8; color: #6b5242; }
-      .ts-sub-details { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 16px; }
+      .ts-sub-details { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 8px 16px; }
       .ts-sub-details div { display: flex; flex-direction: column; }
       .ts-sub-details span { font-size: 12px; color: #7a6556; }
       .ts-sub-h { margin: 16px 0 6px; }

@@ -566,7 +566,7 @@ export function waDigits(phone: string | null | undefined): string | null {
       }
       .ts-launch-stats {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
         gap: 14px;
       }
       .ts-launch-stat {

@@ -1,0 +1,153 @@
+// ---------- Phones and tablets (20 Dec 2026) ----------
+// Loaded last from styles.scss. Every screen fits the phone's width: the side menu hides completely, headers and
+// toolbars wrap, wide tables scroll inside their card, grids fall to one or two columns and sheets fill the screen.
+
+body.dashboard-layout {
+  // The side menu on a phone or tablet: a drawer that is fully off screen until opened. The theme moved it by its old
+  // 264px width while the menu is now 300px wide, so a 36px strip of it stayed over the page.
+  @media (max-width: 1024px) {
+    .pc-sidebar {
+      width: min(var(--ts-sidebar-width, 300px), 86vw) !important;
+    }
+
+    .pc-sidebar .navbar-wrapper {
+      width: 100% !important;
+    }
+
+    .pc-sidebar.pc-sidebar-rtl:not(.mob-open) {
+      left: auto !important;
+      right: -110% !important;
+      box-shadow: none !important;
+    }
+
+    .pc-sidebar:not(.pc-sidebar-rtl):not(.mob-open) {
+      right: auto !important;
+      left: -110% !important;
+      box-shadow: none !important;
+    }
+
+    .pc-sidebar.pc-sidebar-rtl.mob-open {
+      right: 0 !important;
+      left: auto !important;
+    }
+
+    .pc-sidebar:not(.pc-sidebar-rtl).mob-open {
+      left: 0 !important;
+      right: auto !important;
+    }
+
+    .pc-container,
+    .pc-footer {
+      margin-inline: 0 !important;
+    }
+  }
+
+  // Every screen's title card: on a phone the buttons go to their own row under the title, so the title is never
+  // squeezed out by them (the restaurants title disappeared behind « طلبات المطاعم » and « شكاوى المطاعم »).
+  @media (max-width: 767px) {
+    .ts-appbar {
+      flex-wrap: wrap;
+      row-gap: 10px;
+    }
+
+    .ts-appbar__title {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+
+    .ts-appbar__actions {
+      flex: 1 1 100%;
+      min-width: 0;
+      flex-wrap: wrap;
+      justify-content: flex-start;
+    }
+
+    .ts-appbar__actions:not(:has(> :not(.ts-fab--float):not(.ts-icon-btn))) {
+      // only icon buttons (or only the floating button): keep them beside the title
+      flex: 0 0 auto;
+    }
+
+    .ts-appbar__actions > :is(.btn, a.btn, button.btn) {
+      flex: 1 1 auto;
+      justify-content: center;
+      min-height: 42px;
+      white-space: nowrap;
+    }
+
+    .ts-appbar__title p {
+      overflow-wrap: anywhere;
+    }
+
+    // Titles wrap to a second line instead of being cut with «…»
+    .ts-appbar__title h1 {
+      white-space: normal;
+      overflow-wrap: anywhere;
+      line-height: 1.3;
+    }
+
+    // Segmented choices (« الكل / جديد / … ») wrap inside the card instead of running off the screen
+    .ts-pills {
+      display: inline-flex;
+      flex-wrap: wrap;
+      max-width: 100%;
+    }
+
+    .ts-pills button {
+      padding-inline: 12px;
+    }
+
+    // The older (PrimeFlex) screens: a label and its control share a line only when both fit
+    .pc-container .flex.justify-content-between {
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pc-container :is(.p-togglebutton, .p-selectbutton) {
+      max-width: 100%;
+    }
+
+    // Room under the last card for the orange button that floats at the bottom of a phone
+    .ts-screen:has(.ts-fab--float),
+    .page-wrapper:has(.ts-fab--float) {
+      padding-bottom: 84px;
+    }
+  }
+
+  // A small phone: the older screens' half-width columns take the whole width
+  @media (max-width: 575px) {
+    .pc-container .grid > .col-6 {
+      width: 100%;
+    }
+  }
+
+  // A narrow phone (320–400px): the top bar keeps every button on screen (the account button was pushed off the
+  // edge): the logo stays without the word « Trips », the language button shows only EN / AR.
+  @media (max-width: 400px) {
+    .pc-header .header-wrapper {
+      padding-inline: 8px;
+      gap: 4px;
+    }
+
+    .pc-header .mobile-brand strong,
+    .pc-header .language-control i {
+      display: none !important;
+    }
+
+    .pc-header .pc-head-link {
+      margin-inline: 1px;
+      min-width: 40px;
+    }
+
+    .pc-header :is(.nav-left-content, .nav-right-content) {
+      gap: 2px;
+      min-width: 0;
+    }
+
+    // Number tiles: a long label wraps instead of ending in «…»
+    .ts-lux .ts-rq-tile small {
+      white-space: normal;
+      overflow: visible;
+      text-overflow: clip;
+    }
+  }
+}

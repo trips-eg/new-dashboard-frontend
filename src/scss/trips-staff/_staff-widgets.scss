@@ -391,7 +391,7 @@
 // KpiGrid / KpiTile
 .ts-kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr));
   gap: 12px;
 }
 
@@ -1317,7 +1317,7 @@ a.ts-action-row:hover {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 12px;
   padding: 2px; border-radius: var(--ts-radius-card); transition: background .15s;
   &.is-dragging { background: var(--ts-info-bg); outline: 2px dashed var(--ts-accent); outline-offset: 4px; }
-  &--wide { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+  &--wide { grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); }
   &--single { grid-template-columns: minmax(0, 360px); }
   &--wide.ts-images--single { grid-template-columns: minmax(0, 520px); }
   &__tile, &__add { position: relative; aspect-ratio: 1 / 1; border-radius: var(--ts-radius-field); overflow: hidden; }
@@ -1367,7 +1367,7 @@ a.ts-action-row:hover {
     h2 { margin: 0; font-size: 18px; font-weight: 800; color: var(--ts-ink); }
     p { margin: 2px 0 0; font-size: 13px; color: var(--ts-ink-muted); } }
   &__icon { flex: 0 0 44px; height: 44px; display: grid; place-items: center; border-radius: 14px; background: var(--ts-pend-bg); color: var(--ts-gold, #b7791f); font-size: 24px; }
-  &__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin-top: 12px; }
+  &__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); gap: 12px; margin-top: 12px; }
   &__rules { margin-top: 12px; font-size: 13px; color: var(--ts-ink-muted); summary { cursor: pointer; color: var(--ts-ink); font-weight: 600; } p { margin: 6px 0 0; } }
 }
 .ts-reco-card {

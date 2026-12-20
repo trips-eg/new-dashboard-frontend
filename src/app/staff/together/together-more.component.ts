@@ -255,7 +255,7 @@ type DayMetric = 'groups' | 'joined' | 'bookings' | 'revenue';
   styles: [
     SHARED_STYLES,
     `
-      .tg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 0 16px; }
+      .tg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 0 16px; }
       .ts-kpi-grid { margin-bottom: 14px; }
       .tg-funnel { display: flex; flex-direction: column; gap: 12px; }
       .tg-funnel__row { display: grid; grid-template-columns: minmax(110px, 30%) 1fr auto 52px; gap: 10px; align-items: center; font-size: 13.5px; }

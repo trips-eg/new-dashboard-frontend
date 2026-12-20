@@ -79,7 +79,7 @@ export * from './restaurants-api';
   `,
   styles: [
     `
-      .ts-restaurant-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 10px; }
+      .ts-restaurant-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 10px; }
       .ts-thumb img { width: 100%; height: 100%; object-fit: cover; }
     `
   ]
@@ -472,6 +472,18 @@ export class RestaurantsComponent implements OnInit {
       .ts-dish__tools .form-check-input { margin: 0 6px; cursor: pointer; }
       .ts-restaurant-photos { display: flex; gap: 8px; overflow-x: auto; margin-top: 10px; padding-bottom: 4px; }
       .ts-restaurant-photos img { width: 96px; height: 72px; object-fit: cover; border-radius: 10px; display: block; }
+      .ts-dish > .ts-grow { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+      .ts-menu-section__title { flex-wrap: wrap; row-gap: 4px; }
+      .ts-menu-section__title > .ts-grow { min-width: 0; overflow-wrap: anywhere; }
+      /* A phone: a section's buttons wrap under its name, a dish's buttons go to their own row under it */
+      @media (max-width: 575px) {
+        .ts-menu-section__title > .ts-grow { flex: 1 1 calc(100% - 64px); }
+        .ts-menu-section__title > .btn { padding-inline: 6px; }
+        .ts-dish { flex-wrap: wrap; row-gap: 4px; }
+        .ts-dish__tools { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-end; }
+        .ts-icon-picker__grid { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }
+        .ts-icon-choice[style] { min-width: 0 !important; }
+      }
     `
   ]
 })

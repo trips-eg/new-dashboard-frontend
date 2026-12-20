@@ -766,7 +766,7 @@ export class TogetherGroupsComponent implements OnInit, OnDestroy {
     SHARED_STYLES,
     `
       .tg-head { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
-      .tg-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px 18px; }
+      .tg-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); gap: 10px 18px; }
       .tg-facts div { display: flex; flex-direction: column; gap: 2px; }
       .tg-facts span { font-size: 12px; color: var(--ts-ink-faint); }
       .tg-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }

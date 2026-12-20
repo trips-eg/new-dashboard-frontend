@@ -281,7 +281,7 @@ interface VendorProducts {
       .ts-vendor-logo { flex: none; width: 56px; height: 56px; border-radius: 14px; overflow: hidden; border: 1px solid var(--ts-line, #e5e7eb); background: #fff; display: block; }
       .ts-vendor-logo img { width: 100%; height: 100%; object-fit: contain; display: block; }
       .ts-paper-group + .ts-paper-group { margin-top: 12px; }
-      .ts-vendor-products { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px; margin-top: 10px; }
+      .ts-vendor-products { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 8px; margin-top: 10px; }
       .ts-paper-group__label { font-weight: 600; margin-bottom: 6px; }
       .ts-paper-row { display: flex; flex-wrap: wrap; gap: 8px; }
       .ts-paper { width: 96px; height: 96px; border-radius: 10px; overflow: hidden; border: 1px solid var(--ts-line, #e5e7eb); background: #fff; display: flex; align-items: center; justify-content: center; }

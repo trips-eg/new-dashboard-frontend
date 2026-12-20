@@ -281,7 +281,7 @@ export function ideasBody(f: IdeasForm): { body: Partial<TogetherSettings>; prob
       .tg-idea__switch { flex: 1; min-width: 0; display: block; }
       .tg-idea__switch ::ng-deep small { line-height: 1.7; white-space: normal; }
       .tg-idea__body { padding: 4px 0 10px; padding-inline-start: 34px; }
-      .tg-idea__fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+      .tg-idea__fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); gap: 10px; }
       .tg-days { margin-bottom: 10px; }
       .tg-days__label { display: block; font-size: 12.5px; font-weight: 600; color: var(--ts-ink-muted); margin-bottom: 6px; }
       .tg-days .ts-chip { cursor: pointer; }

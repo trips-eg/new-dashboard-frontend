@@ -405,7 +405,7 @@ function isoDay(d: Date): string {
     `
       .mi-small { font-size: 12.5px; }
       .mi-note { margin: 4px 2px 12px; }
-      .mi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; align-items: start; }
+      .mi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 16px; align-items: start; }
       .mi-wide { grid-column: 1 / -1; }
       .mi-sources { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
       .mi-source { border: 1px solid var(--ts-line); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; background: var(--ts-subtle, #fff9f0); }
