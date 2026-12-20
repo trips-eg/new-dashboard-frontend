@@ -106,6 +106,19 @@ body.dashboard-layout {
       max-width: 100%;
     }
 
+    // Home rankings: the product and its company on two lines instead of the company cut off
+    .ts-rank__name {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      white-space: normal;
+      line-height: 1.35;
+    }
+
+    .ts-rank__name .ts-rank__vendor {
+      white-space: normal;
+    }
+
     // Room under the last card for the orange button that floats at the bottom of a phone
     .ts-screen:has(.ts-fab--float),
     .page-wrapper:has(.ts-fab--float) {
@@ -113,10 +126,40 @@ body.dashboard-layout {
     }
   }
 
+  // Info rows (label, then value): a long text value (an address, a company) wraps in its part of the line instead of
+  // pushing past the card and squeezing the label away
+  .ts-row__value--text {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 65%;
+    overflow-wrap: anywhere;
+  }
+
+  // Number cards: the small chart takes what the change badge leaves (side by side they were wider than a half-width
+  // card on a phone and pushed the whole home page sideways)
+  .ts-kpi__foot > ts-sparkline {
+    display: block;
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .ts-kpi__foot > ts-sparkline .ts-spark {
+    width: 100%;
+  }
+
   // A small phone: the older screens' half-width columns take the whole width
   @media (max-width: 575px) {
     .pc-container .grid > .col-6 {
       width: 100%;
+    }
+
+    // The Egypt / Saudi switch needs the room of the word next to the logo
+    .pc-header .nav-left-content:has(.market-switch) .mobile-brand strong {
+      display: none !important;
+    }
+
+    .pc-header .nav-left-content:has(.market-switch) {
+      min-width: 0;
     }
   }
 
@@ -134,8 +177,17 @@ body.dashboard-layout {
     }
 
     .pc-header .pc-head-link {
-      margin-inline: 1px;
-      min-width: 40px;
+      margin-inline: 0;
+      min-width: 38px;
+    }
+
+    .pc-header .header-mobile-collapse {
+      gap: 4px;
+    }
+
+    .pc-header .mobile-brand .brand-mark {
+      width: 40px;
+      height: 40px;
     }
 
     .pc-header :is(.nav-left-content, .nav-right-content) {

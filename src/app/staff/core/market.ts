@@ -87,9 +87,10 @@ export class MarketService {
         [class.active]="m.code === market.current()"
         [class.sa]="m.code === 'SA'"
         [attr.aria-checked]="m.code === market.current()"
+        [attr.aria-label]="ar() ? m.name : m.enName"
         (click)="market.choose(m.code)"
       >
-        <span class="market-code" aria-hidden="true">{{ m.code }}</span>{{ ar() ? m.name : m.enName }}
+        <span class="market-code" aria-hidden="true">{{ m.code }}</span><span class="market-name">{{ ar() ? m.name : m.enName }}</span>
       </button>
     </div>
   `,
@@ -131,6 +132,34 @@ export class MarketService {
       .market-option:focus-visible {
         outline: 2px solid #1e4fa3;
         outline-offset: 2px;
+      }
+      /* phones: the header also holds the menu, the logo, notifications and the account button */
+      @media (max-width: 575px) {
+        .market-switch {
+          gap: 2px;
+          padding: 3px;
+          margin-inline-start: 4px;
+          border-radius: 12px;
+        }
+        .market-option {
+          height: 32px;
+          padding: 0 8px;
+          font-size: 13px;
+          white-space: nowrap;
+        }
+        .market-code {
+          display: none;
+        }
+      }
+      @media (max-width: 400px) {
+        .market-code {
+          display: inline;
+          font-size: 12px;
+          opacity: 1;
+        }
+        .market-name {
+          display: none;
+        }
       }
     `
   ]

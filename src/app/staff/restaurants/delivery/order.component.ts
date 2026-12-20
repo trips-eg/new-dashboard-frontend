@@ -548,7 +548,7 @@ export class RdSwapComponent extends RdOrderScreen {
         </ts-rd-note>
         <a *ngIf="routeLink(o) as link" class="btn btn-primary ts-wide-btn rd-route" [href]="link" target="_blank" rel="noopener"><i class="ti ti-navigation"></i>{{ 'RD.openRoute' | translate }}</a>
         <ts-card>
-          <div class="ts-spread" style="gap: 10px">
+          <div class="ts-spread rd-customer" style="gap: 10px">
             <ts-avatar [name]="o.customerName" [size]="40"></ts-avatar>
             <h2 class="ts-grow rd-title">{{ o.customerName }}</h2>
             <a *ngIf="o.customerPhone" class="btn btn-secondary" [href]="'tel:' + o.customerPhone"><i class="ti ti-phone"></i><bdi dir="ltr">{{ o.customerPhone }}</bdi></a>
@@ -585,6 +585,11 @@ export class RdSwapComponent extends RdOrderScreen {
   styles: [
     `
       .rd-title { margin: 0; font-size: 17px; font-weight: 700; }
+      .rd-customer .rd-title { min-width: 0; overflow-wrap: anywhere; }
+      @media (max-width: 400px) {
+        .rd-customer { flex-wrap: wrap; row-gap: 8px; }
+        .rd-customer > .btn { flex: 1 1 100%; justify-content: center; }
+      }
       .rd-route { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 10px 0 12px; }
       .rd-cash { border: 1px solid var(--ts-ok-line); }
       .rd-cash__value { font-size: 20px; color: var(--ts-ok-fg); }

@@ -441,6 +441,7 @@ $l-line: #e3dee8;
 .login-wrapper {
   position: relative;
   isolation: isolate;
+  overflow: hidden; // the blurred photo below reaches 40px past every edge
   background: #1c1230;
 }
 
@@ -712,6 +713,12 @@ $l-line: #e3dee8;
 }
 
 @media (max-width: 991px) {
+  // one column, as above: the card rule of this design comes later and would bring the two columns back
+  .login-layout {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 520px;
+  }
+
   .login-brand {
     padding: 28px 24px 56px;
   }
@@ -731,5 +738,28 @@ $l-line: #e3dee8;
 
   .login-content::before {
     display: none;
+  }
+}
+
+@media (max-width: 575px) {
+  .login-layout {
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .login-brand {
+    padding: 28px 20px 40px;
+  }
+
+  .brand-slogan {
+    font-size: 30px;
+  }
+
+  .brand-hand {
+    font-size: 34px;
+  }
+
+  .login-title {
+    font-size: 26px;
   }
 }
