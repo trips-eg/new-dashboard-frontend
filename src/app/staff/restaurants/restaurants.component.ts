@@ -2,7 +2,7 @@ import { Component, Input, OnInit, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
-import { Observable } from 'rxjs';
+import { Observable, concat, toArray } from 'rxjs';
 import { KIT, StaffText } from '../ui/kit';
 import { LISTS } from '../ui/lists';
 import { StaffDialogs } from '../ui/dialogs';
@@ -284,11 +284,32 @@ export class RestaurantsComponent implements OnInit {
                 <div *ngIf="canWrite" class="ts-rp-toolbar">
                   <button type="button" class="btn btn-outline-secondary" (click)="branchSheet = 'shift'" data-manage="shift"><i class="ti ti-list-check"></i>{{ 'RD.shiftTitle' | translate }}</button>
                   <button type="button" class="btn btn-outline-secondary" (click)="sheet = 'import'"><i class="ti ti-file-upload"></i>{{ 'APP.rsImportTitle' | translate }}</button>
+                  <!-- 21 Dec 2026: one discount for the whole menu (every section and the dishes without one) -->
+                  <button type="button" class="btn btn-outline-success" [disabled]="busy || !sections.length" (click)="editMenuDiscount()" data-menu-discount>
+                    <i class="ti ti-percentage"></i>{{ 'RSP.menuDiscount' | translate }}<ng-container *ngIf="menuDiscount() as d"> · <bdi class="ts-num">{{ num(d.percent) }}%</bdi></ng-container>
+                  </button>
                   <button type="button" class="btn btn-primary" (click)="addDish('')"><i class="ti ti-plus"></i>{{ 'APP.rsAddDish' | translate }}</button>
+                </div>
+                <!-- 21 Dec 2026: a long menu folds; each section opens on its arrow -->
+                <div *ngIf="sections.length > 1" class="ts-rp-fold-all">
+                  <button type="button" class="btn btn-link btn-sm" (click)="setAllOpen(true)" data-open-all><i class="ti ti-chevrons-down"></i>{{ 'RSP.openAll' | translate }}</button>
+                  <button type="button" class="btn btn-link btn-sm" (click)="setAllOpen(false)" data-close-all><i class="ti ti-chevrons-up"></i>{{ 'RSP.closeAll' | translate }}</button>
                 </div>
                 <div *ngIf="!sections.length" class="ts-muted">{{ 'APP.restaurantNoMenu' | translate }}</div>
                 <div *ngFor="let s of sections" class="ts-menu-section">
-                  <div class="ts-menu-section__title ts-rp-section">
+                  <div class="ts-menu-section__title ts-rp-section" [class.is-closed]="isClosed(s.name)">
+                    <button
+                      type="button"
+                      class="ts-rp-fold"
+                      [class.is-closed]="isClosed(s.name)"
+                      [attr.aria-expanded]="!isClosed(s.name)"
+                      [attr.aria-label]="(isClosed(s.name) ? 'RSP.sectionOpen' : 'RSP.sectionClose') | translate"
+                      [title]="(isClosed(s.name) ? 'RSP.sectionOpen' : 'RSP.sectionClose') | translate"
+                      [attr.data-section-fold]="s.name"
+                      (click)="toggleSection(s.name)"
+                    >
+                      <i class="ti ti-chevron-down" aria-hidden="true"></i>
+                    </button>
                     <!-- 19 Dec 2026: the section's icon in the customer app; a writer changes it -->
                     <button
                       *ngIf="s.name"
@@ -303,7 +324,7 @@ export class RestaurantsComponent implements OnInit {
                     >
                       <i class="ti" [ngClass]="iconClass(sectionIcon(s.name).icon)"></i>
                     </button>
-                    <span class="ts-rp-section__name">
+                    <span class="ts-rp-section__name is-clickable" (click)="toggleSection(s.name)">
                       <strong>{{ s.name || ('APP.restaurantOtherDishes' | translate) }}</strong>
                       <small>{{ 'RSP.sectionCount' | translate: { n: num(s.items.length) } }}</small>
                     </span>
@@ -313,7 +334,7 @@ export class RestaurantsComponent implements OnInit {
                     <span *ngIf="canWrite" class="ts-rp-section__tools">
                       <button *ngIf="s.name" type="button" class="ts-rp-tool is-green" (click)="editSectionDiscount(s.name)"><i class="ti ti-percentage"></i>{{ 'APP.rsSectionDiscount' | translate }}</button>
                       <button *ngIf="canAdmin && s.name" type="button" class="ts-rp-tool is-orange" (click)="feeCard?.openFor({ section: s.name, name: s.name })" [attr.data-section-fee]="s.name"><i class="ti ti-receipt-tax"></i>{{ 'RD.feeTitle' | translate }}</button>
-                      <button type="button" class="ts-rp-tool is-plain" (click)="addDish(s.name)"><i class="ti ti-plus"></i>{{ 'RSP.sectionAdd' | translate }}</button>
+                      <button type="button" class="ts-rp-tool is-plain" (click)="openSection(s.name); addDish(s.name)"><i class="ti ti-plus"></i>{{ 'RSP.sectionAdd' | translate }}</button>
                     </span>
                   </div>
                   <div *ngIf="canWrite && s.name && iconFor === s.name" class="ts-icon-picker" [attr.data-icon-picker]="s.name">
@@ -339,7 +360,7 @@ export class RestaurantsComponent implements OnInit {
                       <button type="button" class="btn btn-link btn-sm" (click)="iconFor = null">{{ 'close' | translate }}</button>
                     </div>
                   </div>
-                  <ng-container *ngFor="let m of s.items">
+                  <ng-container *ngFor="let m of isClosed(s.name) ? [] : s.items">
                     <div class="ts-dish ts-rp-dish" [class.is-off]="!m.isAvailable">
                       <span class="ts-thumb ts-rp-dish__img">
                         <img *ngIf="img(m.imageUrl) as src; else noImg" [src]="src" alt="" />
@@ -599,6 +620,13 @@ export class RestaurantsComponent implements OnInit {
       .ts-rp-section__name strong { font-size: 16px; }
       .ts-rp-section__name small { font-size: 12px; color: #6e6c78; font-weight: 400; }
       .ts-rp-section__tools { display: flex; flex-wrap: wrap; gap: 6px; }
+      .ts-rp-section__name.is-clickable { cursor: pointer; }
+      .ts-rp-fold { width: 36px; height: 36px; flex: none; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #f0dcc8; border-radius: 10px; background: #fff; color: #b85a08; font-size: 20px; cursor: pointer; }
+      .ts-rp-fold i { transition: transform 0.15s; }
+      .ts-rp-fold.is-closed i { transform: rotate(90deg); }
+      .ts-rp-fold:hover { background: #ffefe2; }
+      .ts-rp-fold-all { display: flex; justify-content: flex-end; gap: 4px; margin: -6px 0 6px; }
+      .ts-rp-fold-all .btn { display: inline-flex; align-items: center; gap: 4px; }
       .ts-section-icon { width: 40px; height: 40px; flex: none; border-radius: 50%; border: 2px solid #e8740f; background: #fff; color: #e8740f; display: inline-flex; align-items: center; justify-content: center; font-size: 20px; padding: 0; }
       .ts-section-icon:disabled { opacity: 1; cursor: default; }
       .ts-section-icon:not(:disabled):hover { background: #e8740f; color: #fff; }
@@ -684,6 +712,12 @@ export class RestaurantComponent implements OnInit {
   days: { name: string; hours: string }[] = [];
   /** Imported dishes still without a Trips price (hidden from the menu above; the writer prices them). */
   drafts: RestaurantDish[] = [];
+
+  /** Sections folded on this page (by name; '' is «أصناف تانية»); a long menu starts folded. */
+  private closed = new Set<string>();
+  private foldedFor: number | null = null;
+  /** A menu with more dishes than this starts with every section closed. */
+  static readonly FOLD_ABOVE = 12;
   /** The open sheet of the managing. */
   sheet: 'hours' | 'delivery' | 'dish' | 'import' | null = null;
   /** A branch's delivery screen asked from «إدارة المطعم» ('shift', 'delivery', 'settings'): the branch picker opens it. */
@@ -912,6 +946,12 @@ export class RestaurantComponent implements OnInit {
     }
     this.sections = [...groups.entries()].map(([name, items]) => ({ name, items }));
     this.drafts = (r.menu ?? []).filter((x) => x.isDraft);
+    if (this.foldedFor !== this.id) {
+      // first look at this restaurant: a long menu shows its sections only
+      this.foldedFor = this.id;
+      const dishes = this.sections.reduce((n, s) => n + s.items.length, 0);
+      this.closed = new Set(this.sections.length > 1 && dishes > RestaurantComponent.FOLD_ABOVE ? this.sections.map((s) => s.name) : []);
+    }
     // Saturday first, as the week reads in Egypt; DayOfWeek is .NET's (0 Sunday … 6 Saturday)
     const names = new Intl.DateTimeFormat(this.text.arabic ? 'ar-EG' : 'en', { weekday: 'long' });
     this.days = [6, 0, 1, 2, 3, 4, 5].map((d) => ({
@@ -1092,5 +1132,84 @@ export class RestaurantComponent implements OnInit {
         this.text.showError(e);
       }
     });
+  }
+
+  isClosed(section: string): boolean {
+    return this.closed.has(section);
+  }
+
+  toggleSection(section: string): void {
+    if (this.closed.has(section)) this.closed.delete(section);
+    else this.closed.add(section);
+  }
+
+  openSection(section: string): void {
+    this.closed.delete(section);
+  }
+
+  setAllOpen(open: boolean): void {
+    this.closed = new Set(open ? [] : this.sections.map((s) => s.name));
+  }
+
+  /**
+   * The discount the whole menu has: every section has the same «خصم القسم» and every dish without a section has that
+   * discount; null otherwise.
+   */
+  menuDiscount(): { percent: number } | null {
+    const named = this.sections.filter((s) => s.name);
+    const loose = this.sections.find((s) => !s.name)?.items ?? [];
+    if (!named.length && !loose.length) return null;
+    const percents = new Set<number>([
+      ...named.map((s) => this.sectionDiscount(s.name) ?? -1),
+      ...loose.map((m) => (m.priceBefore > m.price ? m.discountPercent : 0))
+    ]);
+    if (percents.size !== 1) return null;
+    const [p] = [...percents];
+    return p < 0 ? null : { percent: p };
+  }
+
+  /**
+   * «خصم المنيو كله» (owner, 21 Dec 2026): one discount on every dish of the menu. Every section gets it as its «خصم القسم»
+   * (one call; the server reprices the section's dishes) and each dish without a section gets that price. It replaces
+   * the section and dish discounts set before.
+   */
+  async editMenuDiscount(): Promise<void> {
+    const minimum = this.r?.minimumDiscountPercent ?? 20;
+    const current = this.menuDiscount();
+    const v = await this.dialogs.ask({
+      title: this.text.tr('RSP.menuDiscountTitle'),
+      label: this.text.tr('RSP.menuDiscountLabel', { n: fmtNum(minimum) }),
+      initial: current == null ? '' : String(current.percent),
+      lines: 1,
+      number: true
+    });
+    if (v == null) return;
+    const percent = parseAmount(v);
+    if (percent == null || percent < 0 || percent + 0.005 < minimum || percent > 90) {
+      this.text.showError(this.text.tr('RSP.menuDiscountRange', { n: fmtNum(minimum) }));
+      return;
+    }
+    const named = this.sections.filter((s) => s.name).map((s) => s.name);
+    const loose = (this.sections.find((s) => !s.name)?.items ?? []).filter((m) => m.priceBefore > 0);
+    const calls: Observable<unknown>[] = [
+      ...(named.length ? [this.api.setSectionDiscounts(this.id, named.map((section) => ({ section, discountPercent: percent })))] : []),
+      ...loose.map((m) => this.api.updateDish(this.id, m.id, { ...dishRequest(m), price: tripsPriceFor(m.priceBefore, percent, minimum) }))
+    ];
+    if (!calls.length) return;
+    this.busy = true;
+    concat(...calls)
+      .pipe(toArray())
+      .subscribe({
+        next: () => {
+          this.busy = false;
+          this.text.showDone(this.text.tr('RSP.menuDiscountDone', { n: fmtNum(percent) }));
+          this.load();
+        },
+        error: (e) => {
+          this.busy = false;
+          this.text.showError(e);
+          this.load();
+        }
+      });
   }
 }

@@ -414,6 +414,11 @@ export class RestaurantsApi {
     return this.http.putEn<{ dishesRepriced: number }>(`${this.base}/${id}/section-discounts`, { sections: [{ section, discountPercent }] });
   }
 
+  /** «خصم القسم» for several sections in one call (21 Dec 2026: «خصم المنيو كله» sends every section). */
+  setSectionDiscounts(id: number, sections: { section: string; discountPercent: number | null }[]): Observable<{ dishesRepriced: number }> {
+    return this.http.putEn<{ dishesRepriced: number }>(`${this.base}/${id}/section-discounts`, { sections });
+  }
+
   /** One PDF or 1–10 photos, read into a draft; nothing is saved. 503 MENU_IMPORT_UNAVAILABLE, 502 MENU_READ_FAILED. */
   readMenu(id: number, files: File[]): Observable<MenuDraft> {
     const fd = new FormData();
