@@ -2,7 +2,9 @@ export enum TripStarEntityType {
   Trip = 1,
   Outing = 2,
   Room = 3,
-  HajjUmrah = 4
+  HajjUmrah = 4,
+  /** 21 Dec 2026: restaurants (the app shows them on the restaurants tab only) */
+  Restaurant = 7
 }
 
 export interface ApiEnvelope<T> {

@@ -51,7 +51,8 @@ export class TripStarEditorComponent implements OnInit {
     [TripStarEntityType.Trip]: 'TripStar.trip',
     [TripStarEntityType.Outing]: 'TripStar.outing',
     [TripStarEntityType.Room]: 'TripStar.room',
-    [TripStarEntityType.HajjUmrah]: 'TripStar.hajj'
+    [TripStarEntityType.HajjUmrah]: 'TripStar.hajj',
+    [TripStarEntityType.Restaurant]: 'APP.moduleRestaurant'
   };
 
   private catalogSequence = 0;
@@ -138,6 +139,7 @@ export class TripStarEditorComponent implements OnInit {
         return [item.fromLocation, item.toLocation].filter(Boolean).join(' — ') || null;
       case TripStarEntityType.Outing: return item.location || null;
       case TripStarEntityType.Room: return this.relatedName(item.hotel);
+      default: return null;
     }
   }
 
@@ -181,6 +183,7 @@ export class TripStarEditorComponent implements OnInit {
       case TripStarEntityType.Outing: return 'pi pi-sun';
       case TripStarEntityType.Room: return 'pi pi-building';
       case TripStarEntityType.HajjUmrah: return 'pi pi-star';
+      default: return 'pi pi-shop';
     }
   }
 
@@ -220,6 +223,7 @@ export class TripStarEditorComponent implements OnInit {
           this.hajj.getAllManasik({ isPagingEnabled: false, search: criteria.search, Type: 1 }),
           this.hajj.getAllManasik({ isPagingEnabled: false, search: criteria.search, Type: 2 })
         ]);
+      default: return this.trips.getAllTravels(criteria);
     }
   }
 

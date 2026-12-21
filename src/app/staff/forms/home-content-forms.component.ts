@@ -1,5 +1,6 @@
 import { Component, EventEmitter, Input, OnDestroy, OnInit, Output, inject } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { Subject, Subscription, debounceTime, firstValueFrom } from 'rxjs';
@@ -17,7 +18,7 @@ import { FORM_KIT, FormsApi, intOf } from './form-kit';
  * What a home card can point at. Rooms and vendors can't be searched from the trip-star checklist (there is no
  * staff list for rooms), so they are kept when already there and can be removed, but not added.
  */
-export type CatalogKind = 'trip' | 'outing' | 'hajj' | 'room' | 'vendor';
+export type CatalogKind = 'trip' | 'outing' | 'hajj' | 'room' | 'vendor' | 'restaurant';
 
 /** One product (or vendor) inside a trip star or a sidebar. [rowId] is the saved row's id, when it has one. */
 export interface CatalogItem {
@@ -32,7 +33,8 @@ const KIND_LABEL: Record<CatalogKind, string> = {
   outing: 'APP.moduleOuting',
   hajj: 'APP.hajjPackage',
   room: 'APP.room',
-  vendor: 'APP.vendor'
+  vendor: 'APP.vendor',
+  restaurant: 'APP.moduleRestaurant'
 };
 
 const KIND_ICON: Record<CatalogKind, string> = {
@@ -40,7 +42,8 @@ const KIND_ICON: Record<CatalogKind, string> = {
   outing: 'ti ti-compass',
   hajj: 'ti ti-moon',
   room: 'ti ti-bed',
-  vendor: 'ti ti-building-store'
+  vendor: 'ti ti-building-store',
+  restaurant: 'ti ti-tools-kitchen-2'
 };
 
 const KIND_LIST: Partial<Record<CatalogKind, string>> = { trip: 'trips', outing: 'outings', hajj: 'hajj' };
@@ -64,7 +67,7 @@ const keyOf = (k: CatalogKind, id: number) => `${k}:${id}`;
       </label>
       <ts-chipbar *ngIf="kinds.length > 1" [items]="kindChips()" [selected]="[kind]" (tap)="setKind($any($event))"></ts-chipbar>
       <div class="ts-picker-tools">
-        <button *ngIf="kind !== 'vendor'" type="button" class="ts-chip" [class.is-selected]="activeOnly" (click)="activeOnly = !activeOnly">
+        <button *ngIf="kind !== 'vendor' && kind !== 'restaurant'" type="button" class="ts-chip" [class.is-selected]="activeOnly" (click)="activeOnly = !activeOnly">
           {{ 'APP.activeOnly' | translate }}
         </button>
         <button type="button" class="btn btn-link" [disabled]="!visible().length" (click)="toggleVisible()">
@@ -105,6 +108,7 @@ export class CatalogPickerComponent implements OnDestroy {
   private readonly products = inject(ProductsApi);
   private readonly filters = inject(FiltersApi);
   private readonly text = inject(StaffText);
+  private readonly http = inject(HttpClient);
   @Output() picked$ = new EventEmitter<CatalogItem[]>();
   num = fmtNum;
 
@@ -116,6 +120,8 @@ export class CatalogPickerComponent implements OnDestroy {
   rows: ProductRow[] = [];
   rowsById = new Map<number, ProductRow>();
   vendors: CatalogItem[] = [];
+  /** GET api/staff/restaurants (21 Dec 2026): all of them at once, searched here. */
+  private restaurants: (CatalogItem & { area: string })[] | null = null;
   loading = false;
   error: unknown = null;
   hasNext = false;
@@ -178,6 +184,25 @@ export class CatalogPickerComponent implements OnDestroy {
       this.vendors = [];
       this.hasNext = false;
     }
+    if (this.kind === 'restaurant') {
+      if (this.restaurants) {
+        this.vendors = this.searchedRestaurants();
+        this.loading = false;
+        return;
+      }
+      this.req = this.http.get<any[]>('/api/staff/restaurants').subscribe({
+        next: (rows) => {
+          this.restaurants = (rows ?? []).map((r) => ({ kind: 'restaurant' as const, id: r.id, name: r.name ?? `#${r.id}`, area: r.area ?? '' }));
+          this.vendors = this.searchedRestaurants();
+          this.loading = false;
+        },
+        error: (e) => {
+          this.error = e;
+          this.loading = false;
+        }
+      });
+      return;
+    }
     if (this.kind === 'vendor') {
       this.req = this.filters.options('vendors', this.searchText).subscribe({
         next: (o) => {
@@ -206,13 +231,20 @@ export class CatalogPickerComponent implements OnDestroy {
     });
   }
 
+  private searchedRestaurants(): CatalogItem[] {
+    const needle = this.searchText.toLowerCase();
+    return (this.restaurants ?? [])
+      .filter((r) => !needle || `${r.name} ${r.area}`.toLowerCase().includes(needle))
+      .map(({ kind, id, name }) => ({ kind, id, name }));
+  }
+
   loadMore(): void {
     this.page++;
     this.load();
   }
 
   visible(): CatalogItem[] {
-    if (this.kind === 'vendor') return this.vendors;
+    if (this.kind === 'vendor' || this.kind === 'restaurant') return this.vendors;
     return this.rows.filter((r) => !this.activeOnly || r.isActive).map((r) => ({ kind: this.kind, id: r.id, name: r.name }));
   }
 
@@ -320,7 +352,7 @@ export class CatalogItemsComponent {
 
 /**
  * a-tripstar-editor: a "Trip Star" card of the customer app. POST /api/TripStar/AddTripStar/ or PUT UpdateTripStar/{id},
- * multipart TripStarCreateDto. The item lists (TripIds, OutingIds, HajjIds, RoomIds) are each one form field holding
+ * multipart TripStarCreateDto. The item lists (TripIds, OutingIds, HajjIds, RoomIds, RestaurantIds since 21 Dec 2026) are each one form field holding
  * a JSON array of {id, order}, and the update replaces all the card's items with what is sent.
  */
 @Component({
@@ -371,7 +403,8 @@ export class CatalogItemsComponent {
         </ts-form-section>
 
         <ts-form-section [title]="'APP.cardItems' | translate" [subtitle]="'APP.cardItemsHint' | translate" icon="ti ti-package">
-          <ts-catalog-items [(items)]="items" [kinds]="['trip', 'outing', 'hajj']"></ts-catalog-items>
+          <ts-catalog-items [(items)]="items" [kinds]="['trip', 'outing', 'hajj', 'restaurant']"></ts-catalog-items>
+          <p class="ts-muted ts-small" style="margin: 8px 0 0"><i class="ti ti-tools-kitchen-2"></i> {{ 'APP.starRestaurantsHint' | translate }}</p>
         </ts-form-section>
         <p class="ts-form-error" *ngIf="tried && !items.length" role="alert"><i class="ti ti-alert-circle"></i>{{ 'APP.itemsRequired' | translate }}</p>
         <div class="ts-sticky-foot ts-wide-row">
@@ -423,7 +456,7 @@ export class TripStarFormComponent implements OnInit, OnDestroy {
       this.previewUrl = mediaUrl(this.imageUrl);
       const rows = [...(d.items ?? [])].sort((a: any, b: any) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
       this.items = rows.map((i: any) => ({
-        kind: ({ 2: 'outing', 3: 'room', 4: 'hajj' } as Record<number, CatalogKind>)[i.entityType] ?? 'trip',
+        kind: ({ 2: 'outing', 3: 'room', 4: 'hajj', 7: 'restaurant' } as Record<number, CatalogKind>)[i.entityType] ?? 'trip',
         id: i.entityId,
         name: i.title || `#${i.entityId}`,
         rowId: i.id
@@ -490,7 +523,8 @@ export class TripStarFormComponent implements OnInit, OnDestroy {
       TripIds: this.idsOf('trip'),
       OutingIds: this.idsOf('outing'),
       HajjIds: this.idsOf('hajj'),
-      RoomIds: this.idsOf('room')
+      RoomIds: this.idsOf('room'),
+      RestaurantIds: this.idsOf('restaurant')
     };
     try {
       await firstValueFrom(
@@ -511,8 +545,8 @@ export class TripStarFormComponent implements OnInit, OnDestroy {
 }
 
 const SIDEBAR_COLORS = ['#E8590C', '#0B5C8A', '#0E7C80', '#8A6100', '#C2187A', '#344054'];
-const SIDEBAR_TYPE: Record<CatalogKind, number> = { room: 1, outing: 2, hajj: 3, trip: 4, vendor: 5 };
-const SIDEBAR_KEY: Record<CatalogKind, string> = { room: 'roomId', outing: 'outingId', hajj: 'hajjId', trip: 'tripId', vendor: 'companyId' };
+const SIDEBAR_TYPE: Record<Exclude<CatalogKind, 'restaurant'>, number> = { room: 1, outing: 2, hajj: 3, trip: 4, vendor: 5 };
+const SIDEBAR_KEY: Record<Exclude<CatalogKind, 'restaurant'>, string> = { room: 'roomId', outing: 'outingId', hajj: 'hajjId', trip: 'tripId', vendor: 'companyId' };
 
 /**
  * a-sidebar-form: a strip of the customer app's home. POST /api/SideBars/AddSideBar/ or PUT UpdateSideBar/ (JSON).

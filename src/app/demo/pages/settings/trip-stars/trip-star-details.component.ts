@@ -26,7 +26,8 @@ export class TripStarDetailsComponent implements OnInit {
     [TripStarEntityType.Trip]: 'TripStar.trip',
     [TripStarEntityType.Outing]: 'TripStar.outing',
     [TripStarEntityType.Room]: 'TripStar.room',
-    [TripStarEntityType.HajjUmrah]: 'TripStar.hajj'
+    [TripStarEntityType.HajjUmrah]: 'TripStar.hajj',
+    [TripStarEntityType.Restaurant]: 'APP.moduleRestaurant'
   };
   card: TripStarDto | null = null;
   items: SelectedTripStarItem[] = [];

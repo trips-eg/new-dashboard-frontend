@@ -2820,6 +2820,7 @@
     "expiryDate": "Hide after",
     "cardItems": "Products in the card",
     "cardItemsHint": "In the order they show; drag to reorder",
+    "starRestaurantsHint": "Restaurants in the card show on the app's restaurants tab only, under the restaurants list; trips, outings and Hajj show on their own tabs.",
     "newSidebar": "New strip",
     "sidebarItemsN": "Strip · {{n}} items",
     "sidebar": "Strip",

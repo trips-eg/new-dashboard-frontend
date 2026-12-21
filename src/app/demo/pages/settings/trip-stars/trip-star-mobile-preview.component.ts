@@ -56,7 +56,8 @@ export class TripStarMobilePreviewComponent {
     [TripStarEntityType.Trip]: 'TripStar.trip',
     [TripStarEntityType.Outing]: 'TripStar.outing',
     [TripStarEntityType.Room]: 'TripStar.room',
-    [TripStarEntityType.HajjUmrah]: 'TripStar.hajj'
+    [TripStarEntityType.HajjUmrah]: 'TripStar.hajj',
+    [TripStarEntityType.Restaurant]: 'APP.moduleRestaurant'
   };
 
   setLanguage(language: 'en' | 'ar'): void { this.language.set(language); }

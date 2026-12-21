@@ -76,13 +76,15 @@ export function buildTripStarFormData(value: TripStarFormValue, items: SelectedT
     [TripStarEntityType.Trip]: [],
     [TripStarEntityType.Outing]: [],
     [TripStarEntityType.Room]: [],
-    [TripStarEntityType.HajjUmrah]: []
+    [TripStarEntityType.HajjUmrah]: [],
+    [TripStarEntityType.Restaurant]: []
   };
   items.forEach((item, order) => byType[item.type].push({ id: item.entityId, order }));
   form.append('TripIds', JSON.stringify(byType[TripStarEntityType.Trip]));
   form.append('RoomIds', JSON.stringify(byType[TripStarEntityType.Room]));
   form.append('OutingIds', JSON.stringify(byType[TripStarEntityType.Outing]));
   form.append('HajjIds', JSON.stringify(byType[TripStarEntityType.HajjUmrah]));
+  form.append('RestaurantIds', JSON.stringify(byType[TripStarEntityType.Restaurant]));
   return form;
 }
 
