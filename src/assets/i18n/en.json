@@ -3226,6 +3226,7 @@
     "rsImportUnavailable": "Menu reading is not available now. Add the dishes by hand or try later.",
     "rsImportFailed": "The menu could not be read. Try clearer photos, or add the dishes by hand.",
     "rsImportPdfTooBig": "This file is {{size}} MB and the limit is {{max}} MB. Compress it, or upload the menu's pages as photos.",
+    "rsImportBigPdf": "The file is {{size}} MB: we make it smaller before reading it. Uploading and reading take a little longer; stay on the page.",
     "rsImportPhotoTooBig": "The photo \"{{name}}\" is {{size}} MB and the limit is {{max}} MB a photo. Make it smaller and add it again.",
     "rsImportTooBig": "The files are bigger than we can take. Make them smaller, or upload fewer photos.",
     "rsImportEmpty": "No dishes found in the file. Try clearer photos or add them by hand.",

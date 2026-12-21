@@ -5,7 +5,7 @@ import { Observable, of, throwError } from 'rxjs';
 import { ApiError } from '../core/staff-http';
 import { StaffSession } from '../core/session';
 import { MenuDraft, RestaurantsApi } from './restaurants-api';
-import { MENU_MAX_PDF_BYTES, MENU_MAX_PHOTO_BYTES, RestaurantMenuImportSheetComponent, menuFileMb } from './restaurant-manage';
+import { MENU_BIG_PDF_BYTES, MENU_MAX_PDF_BYTES, MENU_MAX_PHOTO_BYTES, MENU_MAX_REQUEST_BYTES, RestaurantMenuImportSheetComponent, menuFileMb } from './restaurant-manage';
 
 /**
  * «ارفع المنيو» and a file over what the server takes (21 Dec 2026): «منيو كاردو» was 52.9 MB (8 scanned pages), the
@@ -50,23 +50,38 @@ describe('menu import: file sizes (21 Dec 2026)', () => {
 
   it('reads a size without rounding it down under the limit', () => {
     expect(menuFileMb(55469670)).toBe('52.9');
-    expect(menuFileMb(MENU_MAX_PDF_BYTES + 1)).toBe('20.1');
+    expect(menuFileMb(MENU_BIG_PDF_BYTES + 1)).toBe('20.1');
     expect(menuFileMb(8850000)).toBe('8.5');
   });
 
-  it('refuses a PDF over 20 MB when picked, with its size, and keeps the files already picked', () => {
+  // since the server makes a heavy PDF smaller itself, it takes up to 100 MB
+  it('refuses a PDF over 100 MB when picked, with its size, and keeps the files already picked', () => {
     const words = spyOn(TestBed.inject(TranslateService), 'instant').and.callThrough();
     const c = sheet();
     c.add(list(file('p1.jpg', 'image/jpeg', 900_000)));
-    c.add(list(file('big.pdf', 'application/pdf', 55469670)));
+    c.add(list(file('huge.pdf', 'application/pdf', 110 * 1024 * 1024)));
     expect(toasts).toEqual(['APP.rsImportPdfTooBig']);
-    expect(words).toHaveBeenCalledWith('APP.rsImportPdfTooBig', jasmine.objectContaining({ size: '52.9', max: '20' }));
+    expect(words).toHaveBeenCalledWith('APP.rsImportPdfTooBig', jasmine.objectContaining({ size: '110.0', max: '100' }));
     expect(c.files.map((f) => f.name)).toEqual(['p1.jpg']);
+    expect(c.bigPdfMb).toBeNull();
 
     // exactly the limit is taken, and replaces the photos
     c.add(list(file('menu.pdf', 'application/pdf', MENU_MAX_PDF_BYTES)));
     expect(c.files.map((f) => f.name)).toEqual(['menu.pdf']);
     expect(toasts.length).toBe(1);
+  });
+
+  it('takes the 52.9 MB scan and says it will take longer; a light PDF has no such word', () => {
+    const c = sheet();
+    c.add(list(file('scan.pdf', 'application/pdf', 55469670)));
+    expect(toasts).toEqual([]);
+    expect(c.files.map((f) => f.name)).toEqual(['scan.pdf']);
+    expect(c.bigPdfMb).toBe('52.9');
+
+    c.add(list(file('menu.pdf', 'application/pdf', MENU_BIG_PDF_BYTES)));
+    expect(c.bigPdfMb).toBeNull();
+    c.add(list(file('p1.jpg', 'image/jpeg', 9_000_000)));
+    expect(c.bigPdfMb).toBeNull();
   });
 
   it('leaves out a photo over 10 MB and takes the others', () => {
@@ -86,16 +101,19 @@ describe('menu import: file sizes (21 Dec 2026)', () => {
     expect(sent.length).toBe(1);
     expect(toasts).toEqual(['APP.rsImportTooBig']);
 
-    // four photos of 8 MB: each within its limit, together more than the server takes
-    c.files = [1, 2, 3, 4].map((i) => file(`p${i}.jpg`, 'image/jpeg', 8_000_000));
+    // more than the server takes in all, cut without an answer
+    c.files = [file('a.pdf', 'application/pdf', MENU_MAX_REQUEST_BYTES + 1)];
     answer = () => throwError(() => new ApiError(0, 'NETWORK', null));
     c.read();
     expect(toasts).toEqual(['APP.rsImportTooBig', 'APP.rsImportTooBig']);
 
-    // a small upload that fails the same way is the network
+    // an upload the server takes that fails the same way is the network: a small one, and the 52.9 MB scan
     c.files = [file('menu.pdf', 'application/pdf', 5_000_000)];
     c.read();
     expect(toasts[2]).toBe('APP.errNetwork');
+    c.files = [file('scan.pdf', 'application/pdf', 55469670)];
+    c.read();
+    expect(toasts[3]).toBe('APP.errNetwork');
     expect(c.busy).toBeFalse();
   });
 });

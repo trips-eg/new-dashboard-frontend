@@ -509,9 +509,14 @@ function percentProblem(p: number, minimum: number): 'required' | 'range' | null
   return null;
 }
 
-/** What the server takes for a menu (RestaurantMenuImportService): a PDF up to 20 MB, a photo up to 10 MB. */
-export const MENU_MAX_PDF_BYTES = 20 * 1024 * 1024;
+/**
+ * What the server takes for a menu (RestaurantMenuImportService): a PDF up to 100 MB, a photo up to 10 MB, 105 MB in
+ * all. A PDF over 20 MB is made smaller by the server before the reading (21 Dec 2026): it takes longer.
+ */
+export const MENU_MAX_PDF_BYTES = 100 * 1024 * 1024;
 export const MENU_MAX_PHOTO_BYTES = 10 * 1024 * 1024;
+export const MENU_MAX_REQUEST_BYTES = 105 * 1024 * 1024;
+export const MENU_BIG_PDF_BYTES = 20 * 1024 * 1024;
 
 export function menuFileLimit(f: { type: string }): number {
   return f.type === 'application/pdf' ? MENU_MAX_PDF_BYTES : MENU_MAX_PHOTO_BYTES;
@@ -556,6 +561,7 @@ export interface MenuImportDraft {
           <i class="ti ti-upload"></i>{{ 'APP.rsImportPick' | translate }}
           <input type="file" hidden accept="application/pdf,image/png,image/jpeg,image/webp" multiple (change)="add($any($event.target).files); $any($event.target).value = ''" />
         </label>
+        <p *ngIf="bigPdfMb as size" class="ts-muted ts-import-big" style="font-size: 12px; margin-top: 8px"><i class="ti ti-hourglass"></i> {{ 'APP.rsImportBigPdf' | translate: { size: size } }}</p>
         <p class="ts-muted" style="font-size: 12px; margin-top: 8px">{{ 'APP.rsImportTip' | translate }}</p>
         <p *ngIf="busy" class="ts-muted"><i class="pi pi-spin pi-spinner"></i> {{ 'APP.rsImportReading' | translate }}</p>
       </ng-container>
@@ -753,6 +759,12 @@ export class RestaurantMenuImportSheetComponent implements OnInit, OnDestroy {
     return { price, percent: price >= before ? 0 : p };
   }
 
+  /** The picked PDF's size in MB when the server will make it smaller first (over 20 MB), else null. */
+  get bigPdfMb(): string | null {
+    const pdf = this.files.find((f) => f.type === 'application/pdf');
+    return pdf && pdf.size > MENU_BIG_PDF_BYTES ? menuFileMb(pdf.size) : null;
+  }
+
   add(list: FileList | null): void {
     const picked = Array.from(list ?? []).filter((f) => /^(application\/pdf|image\/(png|jpe?g|webp))$/.test(f.type));
     // A file over the server's limit is refused here, with its size (21 Dec 2026, a 52.9 MB menu of 8 scanned pages):
@@ -794,10 +806,10 @@ export class RestaurantMenuImportSheetComponent implements OnInit, OnDestroy {
       error: (e) => {
         this.busy = false;
         const code = e instanceof ApiError ? e.code : null;
-        // The server refused the size (413), or cut a big upload before answering (photos within their own limit can
-        // still add up to more than it takes): a size problem, not the network.
+        // The server refused the size (413), or cut an upload over all it takes before answering (the browser then
+        // reports no answer at all): a size problem, not the network.
         const sent = this.files.reduce((sum, f) => sum + f.size, 0);
-        const tooBig = e instanceof ApiError && (e.status === 413 || (code === 'NETWORK' && sent > MENU_MAX_PDF_BYTES));
+        const tooBig = e instanceof ApiError && (e.status === 413 || (code === 'NETWORK' && sent > MENU_MAX_REQUEST_BYTES));
         this.text.showError(
           tooBig ? this.text.tr('APP.rsImportTooBig') : code === 'MENU_IMPORT_UNAVAILABLE' ? this.text.tr('APP.rsImportUnavailable') : code === 'MENU_READ_FAILED' ? this.text.tr('APP.rsImportFailed') : e
         );
