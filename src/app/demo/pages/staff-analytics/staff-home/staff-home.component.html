@@ -99,6 +99,26 @@
         <app-staff-logins-card class="ts-kpi-grid__wide"></app-staff-logins-card>
       </div>
 
+      <!-- 21 Dec 2026: «فيديو شرح المطاعم», the admin's walkthrough video (as on the Partners admin home) -->
+      <section class="ts-section ts-section--flush">
+        <a
+          class="ts-action-row"
+          data-guide-video
+          [href]="guideVideoUrl"
+          target="_blank"
+          rel="noopener"
+        >
+          <span class="ts-action-row__icon" style="background: var(--ts-marketing-bg); color: var(--ts-marketing)">
+            <i class="ti ti-player-play" aria-hidden="true"></i>
+          </span>
+          <span class="ts-action-row__text">
+            <strong>{{ 'STAFF_UI.GUIDE_VIDEO_TITLE' | translate }}</strong>
+            <small>{{ 'STAFF_UI.GUIDE_VIDEO_HINT' | translate }}</small>
+          </span>
+          <i class="ti ti-external-link ts-action-row__chev" aria-hidden="true"></i>
+        </a>
+      </section>
+
       <div class="ts-grid-2">
         <section class="ts-section ts-section--flush">
           <div class="ts-section__head">

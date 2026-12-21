@@ -5,6 +5,8 @@
   "STAFF_UI": {
     "ACTIVE_USERS": "Active users",
     "ADMIN_ONLY": "Only admins can see this screen.",
+    "GUIDE_VIDEO_TITLE": "Restaurants guide video",
+    "GUIDE_VIDEO_HINT": "Adding a restaurant, the menu, delivery and orders, step by step",
     "ALL_CAUGHT_UP": "Nothing is waiting for you",
     "ANALYTICS": "Analytics",
     "ANALYTICS_HINT": "The same numbers as the TRIPS Staff app.",

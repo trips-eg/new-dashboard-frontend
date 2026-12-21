@@ -5,6 +5,8 @@
   "STAFF_UI": {
     "ACTIVE_USERS": "مستخدمين نشطين",
     "ADMIN_ONLY": "الشاشة دي للأدمن بس.",
+    "GUIDE_VIDEO_TITLE": "فيديو شرح المطاعم",
+    "GUIDE_VIDEO_HINT": "إضافة مطعم، والمنيو، والتوصيل، والطلبات، خطوة بخطوة",
     "ALL_CAUGHT_UP": "مفيش حاجة مستنياك دلوقتي",
     "ANALYTICS": "التحليلات",
     "ANALYTICS_HINT": "نفس أرقام تطبيق TRIPS Staff.",

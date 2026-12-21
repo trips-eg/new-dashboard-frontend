@@ -53,6 +53,8 @@ export class StaffHomeComponent implements OnInit {
   readonly canScan = this.config.userPermissions().includes('Permissions.Scanner.View');
   readonly companyId = this.config.vendorId();
   readonly username = this.config.UserName() ?? '';
+  /** 21 Dec 2026: the restaurants walkthrough video for the admin, on the Partners site. */
+  readonly guideVideoUrl = 'https://partners.trips.eg/guide/restaurants-admin.mp4';
 
   period: RangeKey = 'month';
   loading = true;
