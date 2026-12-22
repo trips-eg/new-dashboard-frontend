@@ -125,7 +125,7 @@ const STATUS_TONE = { visible: 'ok', hidden: 'neutral', blocked: 'danger' } as c
                       <div class="rr-name">
                         <i class="ti rr-chev" [class.ti-chevron-down]="openId === r.id" [class.ti-chevron-left]="openId !== r.id" aria-hidden="true"></i>
                         <span class="rr-logo">
-                          <img *ngIf="logo(r) as src; else noLogo" [src]="src" alt="" />
+                          <img *ngIf="logo(r) as src; else noLogo" [src]="src" alt="" (error)="brokenImages.add(src)" />
                           <ng-template #noLogo><i class="ti ti-tools-kitchen-2"></i></ng-template>
                         </span>
                         <span class="rr-name__text">
@@ -381,8 +381,12 @@ export class RestaurantsReportComponent implements OnInit {
     this.openId = this.openId === r.id ? null : r.id;
   }
 
+  /** Logos that did not open: the restaurant icon shows in their place. */
+  readonly brokenImages = new Set<string>();
+
   logo(r: RestaurantReportRow): string | null {
-    return mediaUrl(r.logoUrl);
+    const src = mediaUrl(r.logoUrl);
+    return src && !this.brokenImages.has(src) ? src : null;
   }
 
   fileUrl(r: RestaurantReportRow): string | null {

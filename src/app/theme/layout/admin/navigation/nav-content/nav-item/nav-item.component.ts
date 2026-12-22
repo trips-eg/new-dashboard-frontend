@@ -1,9 +1,12 @@
 // Angular import
-import { Component, Input, OnInit, OnDestroy } from '@angular/core';
-import { Subscription } from 'rxjs';
+import { Component, DestroyRef, Input, OnInit, OnDestroy, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router } from '@angular/router';
+import { Subscription, filter } from 'rxjs';
 
 // Project import
-import { NavigationItem } from '../../navigation';
+import { MENU_URLS, NavigationItem } from '../../navigation';
+import { isMenuUrlActive } from '../../active-menu-url';
 import { ConfigureService } from 'src/app/theme/shared/services/configure.service';
 import { Role } from 'src/app/shared/Enums/roles';
 
@@ -16,7 +19,11 @@ export class NavItemComponent implements OnInit, OnDestroy {
   @Input() item!: NavigationItem;
   userId: string;
   isVisible: boolean = true; // Controls whether the item is shown
+  /** The open screen is this item's (22 Dec 2026: the closest item only, «المطاعم» no longer lights with its report). */
+  active = false;
   private userStateSubscription: Subscription;
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
   constructor(private configService: ConfigureService) {
     this.userId = this.configService.UserId();
@@ -29,10 +36,22 @@ export class NavItemComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit() {
+    this.updateActive();
+    this.router.events
+      .pipe(
+        filter((event) => event instanceof NavigationEnd),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(() => this.updateActive());
+
     // Add a small delay to ensure the component is fully initialized
     setTimeout(() => {
       this.refreshUserData();
     }, 0);
+  }
+
+  private updateActive(): void {
+    this.active = !!this.item?.url && !this.item.external && isMenuUrlActive(this.router.url, this.item.url, MENU_URLS);
   }
 
   ngOnDestroy(): void {

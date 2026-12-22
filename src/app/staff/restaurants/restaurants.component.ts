@@ -55,7 +55,7 @@ export * from './restaurants-api';
         <div class="ts-restaurant-grid">
           <a *ngFor="let r of shown()" class="ts-list-card" [routerLink]="[base, r.id]">
             <span class="ts-thumb" style="background: var(--ts-selected)">
-              <img *ngIf="logo(r) as src; else noLogo" [src]="src" alt="" />
+              <img *ngIf="logo(r) as src; else noLogo" [src]="src" alt="" (error)="brokenImages.add(src)" />
               <ng-template #noLogo><i class="ti ti-tools-kitchen-2 ts-thumb__icon" style="color: var(--ts-main-ink, var(--ts-navy))"></i></ng-template>
             </span>
             <span class="ts-card-row__main">
@@ -125,8 +125,11 @@ export class RestaurantsComponent implements OnInit {
     });
   }
 
+  /** Pictures that did not open: the cover, else the restaurant icon, shows in their place. */
+  readonly brokenImages = new Set<string>();
+
   logo(r: StaffRestaurant): string | null {
-    return mediaUrl(r.logoUrl) ?? mediaUrl(r.coverImageUrl);
+    return [mediaUrl(r.logoUrl), mediaUrl(r.coverImageUrl)].find((src) => !!src && !this.brokenImages.has(src)) ?? null;
   }
 
   get vendor(): boolean {
@@ -226,7 +229,7 @@ export class RestaurantsComponent implements OnInit {
           <img *ngIf="cover" class="ts-rp-cover" [src]="cover" alt="" />
           <header class="ts-rp-head">
             <span class="ts-rp-logo">
-              <img *ngIf="logo; else noLogo" [src]="logo" alt="" />
+              <img *ngIf="logo as src; else noLogo" [src]="src" alt="" (error)="brokenImages.add(src)" />
               <ng-template #noLogo><i class="ti ti-tools-kitchen-2" aria-hidden="true"></i></ng-template>
             </span>
             <div class="ts-rp-head__text">
@@ -903,8 +906,12 @@ export class RestaurantComponent implements OnInit {
     return !!this.r && isFeatured(this.r);
   }
 
+  /** A logo that did not open: the restaurant icon shows in its place. */
+  readonly brokenImages = new Set<string>();
+
   get logo(): string | null {
-    return mediaUrl(this.r?.logoUrl);
+    const src = mediaUrl(this.r?.logoUrl);
+    return src && !this.brokenImages.has(src) ? src : null;
   }
 
   get cover(): string | null {

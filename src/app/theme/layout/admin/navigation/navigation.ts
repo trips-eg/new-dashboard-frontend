@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { ConfigureService } from 'src/app/theme/shared/services/configure.service';
 import { BehaviorSubject } from 'rxjs';
 import { REVIEW_ADMIN_ROLES } from 'src/app/shared/model/review.model';
+import { menuUrls } from './active-menu-url';
 
 export interface NavigationItem {
   id: string;
@@ -1222,6 +1223,9 @@ const NavigationItems = [
     vendorOnly: true
   }
 ];
+
+/** Every address in the menu, so an item can tell when a closer one is open. */
+export const MENU_URLS: readonly string[] = menuUrls(NavigationItems as any[]);
 
 @Injectable()
 export class NavigationItem {
