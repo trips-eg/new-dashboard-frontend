@@ -26,6 +26,8 @@ import {
   TogetherDiscountTier,
   TogetherAiUsage,
   TOGETHER_AI_MODELS,
+  TOGETHER_CARD_PLACES,
+  TogetherCardPlace,
   TogetherStats
 } from './together-api';
 import { IdeasForm, TogetherIdeasComponent, ideasBody, ideasForm } from './together-ideas';
@@ -1125,6 +1127,21 @@ export class TogetherReportsComponent implements OnInit {
           </div>
         </ts-card>
 
+        <ts-card [title]="'TOGETHER.cardPlaces' | translate" [subtitle]="'TOGETHER.cardPlacesNote' | translate" icon="ti ti-layout-bottombar">
+          <div class="ts-chips ts-chips--wrap">
+            <button
+              *ngFor="let p of places"
+              type="button"
+              class="ts-chip"
+              [class.is-selected]="cardPlaces.includes(p)"
+              [attr.aria-pressed]="cardPlaces.includes(p)"
+              [disabled]="!canEdit"
+              (click)="togglePlace(p)"
+            >{{ 'TOGETHER.cardPlace_' + p | translate }}</button>
+          </div>
+          <p *ngIf="!cardPlaces.length" class="tg-note">{{ 'TOGETHER.cardPlacesNone' | translate }}</p>
+        </ts-card>
+
         <ts-card [title]="'TOGETHER.limits' | translate" icon="ti ti-adjustments">
           <div class="ts-two">
             <ts-field name="MaxMembers" [label]="'TOGETHER.maxMembers' | translate" [number]="true" [readonly]="!canEdit" [(value)]="f.maxMembers"></ts-field>
@@ -1368,6 +1385,12 @@ export class TogetherSettingsComponent implements OnInit {
   }
   /** «أفكار زيادة للجروبات» (6 Dec 2026): the twelve ideas' switches and numbers as typed. */
   ideas: IdeasForm | null = null;
+  /** The app pages «خطط مع أصحابك» shows on (22 Dec 2026). */
+  cardPlaces: TogetherCardPlace[] = ['trip'];
+  readonly places = TOGETHER_CARD_PLACES;
+  togglePlace(p: TogetherCardPlace): void {
+    this.cardPlaces = this.places.filter((x) => (x === p) !== this.cardPlaces.includes(x));
+  }
   /** One adult free on cheap outings. */
   freeOuting: { on: boolean; people: string; max: string } | null = null;
   /** A level worth less than this many pounds per person isn't offered (4 Dec 2026). */
@@ -1403,6 +1426,7 @@ export class TogetherSettingsComponent implements OnInit {
   private fill(s: TogetherSettings): void {
     this.wasEnabled = !!s.enabled;
     this.hasKey = s.aiHasKey !== false;
+    this.cardPlaces = this.places.filter((p) => (s.cardPlaces ?? ['trip']).includes(p));
     this.f = {
       enabled: !!s.enabled,
       maxMembers: String(s.maxMembers ?? 20),
@@ -1557,6 +1581,7 @@ export class TogetherSettingsComponent implements OnInit {
       holdMinPeople: this.int(g.holdMinPeople),
       holdReminderHours: this.int(g.holdReminderHours)
     };
+    body.cardPlaces = [...this.cardPlaces];
     const ideaFields = ideasBody(ideas);
     Object.assign(body, ideaFields.body);
     const more = [body.discountMinPerPerson, body.nudgeQuietHours, body.giftPeople, body.giftAmount, body.giftPercent, body.giftMax, body.giftAfterDays, body.giftMaxPerMonth,

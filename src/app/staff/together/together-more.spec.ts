@@ -134,6 +134,20 @@ describe('Trips Together: more ideas, analytics, company requests', () => {
     expect(c.ideas!.walletSplitPercent).toBe('30');
   });
 
+  it('saves the pages the plan card shows on; trips until chosen', async () => {
+    const c = TestBed.runInInjectionContext(() => new TogetherSettingsComponent());
+    c.ngOnInit();
+    expect(c.cardPlaces).toEqual(['trip']);
+    c.togglePlace('religion');
+    c.togglePlace('trip');
+    await c.save();
+    expect(saved[0].cardPlaces).toEqual(['religion']);
+    expect(c.cardPlaces).toEqual(['religion']);
+    c.togglePlace('religion');
+    await c.save();
+    expect(saved[1].cardPlaces).toEqual([]);
+  });
+
   it('does not save an idea number out of range and says which', async () => {
     const c = TestBed.runInInjectionContext(() => new TogetherSettingsComponent());
     c.ngOnInit();

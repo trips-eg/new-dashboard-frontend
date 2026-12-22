@@ -109,7 +109,13 @@ export interface TogetherSettings {
   companyMinPeople?: number;
   assistantOffersOn?: boolean;
   oneMoreOn?: boolean;
+  /** The app pages «خطط مع أصحابك» shows on (22 Dec 2026): TOGETHER_CARD_PLACES; empty = none, trips until chosen. */
+  cardPlaces?: TogetherCardPlace[];
 }
+
+/** Trips, outings, Hajj and Umrah: the item types the server uses. */
+export const TOGETHER_CARD_PLACES = ['trip', 'picnic', 'religion'] as const;
+export type TogetherCardPlace = (typeof TOGETHER_CARD_PLACES)[number];
 
 /** TogetherAnalyticsDto (6 Dec 2026): groups made and bookings in the range; money in pounds. */
 export interface TogetherAnalytics {
