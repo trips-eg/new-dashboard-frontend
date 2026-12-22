@@ -10,6 +10,7 @@ import { SheetComponent, StaffDialogs } from '../ui/dialogs';
 import { StaffHttp, mediaUrl } from '../core/staff-http';
 import { FilterSchema, FiltersApi, ListResult, PagedList, StaffQuery, asPage, queryJson } from '../core/query';
 import { P, StaffSession } from '../core/session';
+import { RestaurantsApi, StaffRestaurant } from '../restaurants/restaurants-api';
 import { fmtNum } from '../core/format';
 import { FORM_KIT } from '../forms/form-kit';
 import { CatalogItem, CatalogItemsComponent } from '../forms/home-content-forms.component';
@@ -18,6 +19,7 @@ import { KpiTileComponent } from 'src/app/demo/pages/staff-analytics/staff-ui';
 @Injectable({ providedIn: 'root' })
 export class MessagingApi {
   private readonly http = inject(StaffHttp);
+  private readonly restaurants = inject(RestaurantsApi);
 
   /** { summary, page } (StaffEmailPageDto). */
   emails(q: StaffQuery): Observable<ListResult<any>> {
@@ -47,7 +49,7 @@ export class MessagingApi {
 
   /**
    * POST /api/Notification/SendNotification (multipart NotificationRequest), answered unwrapped. ItemType / ItemId:
-   * the trip, outing or Hajj package the customer app opens when the notification is tapped.
+   * the trip, outing, Hajj package or restaurant the customer app opens when the notification is tapped.
    */
   send(o: { title: string; body: string; image: File | null; segments: Record<string, boolean>; item?: NotifyItem | null }): Observable<unknown> {
     const form = new FormData();
@@ -82,15 +84,23 @@ export class MessagingApi {
       );
   }
 
+  /** The restaurants customers see now (a hidden one can't be opened), for "opens a restaurant". */
+  searchRestaurants(q: string): Observable<StaffRestaurant[]> {
+    const term = q.trim().toLowerCase();
+    return this.restaurants
+      .list()
+      .pipe(map((rows) => rows.filter((r) => r.isVisible && (!term || `${r.name} ${r.area ?? ''} ${r.city ?? ''}`.toLowerCase().includes(term)))));
+  }
+
   /**
    * POST /api/Notification/Suggest: title and body ideas from the item picked and the day (the weekend, the month),
    * written by Claude when the server has an Anthropic key, else templates. Sends nothing.
    */
   suggest(o: { item?: NotifyItem | null; idea?: string }): Observable<{ title: string; body: string; source: string }[]> {
     return this.http.post<any[]>('/api/Notification/Suggest', {
-      // ideas are written for the three listings only
-      itemType: o.item && ['trip', 'picnic', 'religion'].includes(o.item.itemType) ? o.item.itemType : null,
-      itemId: o.item && ['trip', 'picnic', 'religion'].includes(o.item.itemType) ? o.item.itemId : null,
+      // ideas are written for the three listings and the restaurants only
+      itemType: o.item && IDEA_TYPES.includes(o.item.itemType) ? o.item.itemType : null,
+      itemId: o.item && IDEA_TYPES.includes(o.item.itemType) ? o.item.itemId : null,
       idea: o.idea?.trim() || null
     });
   }
@@ -98,17 +108,20 @@ export class MessagingApi {
 
 /**
  * What a notification opens (NotificationItemLink.LinkTypes): "trip", "picnic" (outing), "religion" (Hajj / Umrah),
- * a "coupon", an "ad" (one of the home's Trips Star cards) or the "wallet" (no id).
+ * a "restaurant", a "coupon", an "ad" (one of the home's Trips Star cards) or the "wallet" (no id).
  */
 export interface NotifyItem {
-  itemType: 'trip' | 'picnic' | 'religion' | 'coupon' | 'ad' | 'wallet';
+  itemType: 'trip' | 'picnic' | 'religion' | 'restaurant' | 'coupon' | 'ad' | 'wallet';
   itemId: number;
 }
 
-/** The choices of "الإشعار يفتح على": none, the three listings (a catalog picker), a coupon, a Trips Star card, the wallet. */
-export type NotifyTarget = 'none' | 'trip' | 'outing' | 'hajj' | 'coupon' | 'ad' | 'wallet';
+/** The choices of "الإشعار يفتح على": none, the three listings (a catalog picker), a restaurant, a coupon, a Trips Star card, the wallet. */
+export type NotifyTarget = 'none' | 'trip' | 'outing' | 'hajj' | 'restaurant' | 'coupon' | 'ad' | 'wallet';
 
 const NOTIFY_ITEM_TYPE: Record<string, NotifyItem['itemType']> = { trip: 'trip', outing: 'picnic', hajj: 'religion' };
+
+/** What the server writes ideas about. */
+const IDEA_TYPES: NotifyItem['itemType'][] = ['trip', 'picnic', 'religion', 'restaurant'];
 
 /** a-emails: the email log, failures first, with resend. */
 @Component({
@@ -382,17 +395,17 @@ const SEGMENTS: [string, string][] = [
           </button>
         </div>
         <ts-catalog-items *ngIf="target === 'trip' || target === 'outing' || target === 'hajj'" [items]="item ? [item] : []" (itemsChange)="pickItem($event)" [kinds]="[$any(target)]"></ts-catalog-items>
-        <div *ngIf="target === 'coupon' || target === 'ad'" style="margin-top: 10px">
+        <div *ngIf="target === 'coupon' || target === 'ad' || target === 'restaurant'" style="margin-top: 10px">
           <button type="button" class="btn btn-secondary ts-wide-btn" (click)="pickerOpen = true" data-test="nt-pick">
-            <i class="ti" [class.ti-discount-2]="target === 'coupon'" [class.ti-stars]="target === 'ad'"></i>
-            {{ picked ? picked.name : (target === 'coupon' ? 'APP.ntPickCoupon' : 'APP.ntPickStar') | translate }}
+            <i class="ti" [class.ti-discount-2]="target === 'coupon'" [class.ti-stars]="target === 'ad'" [class.ti-tools-kitchen-2]="target === 'restaurant'"></i>
+            {{ picked ? picked.name : (pickLabel | translate) }}
           </button>
         </div>
         <p class="ts-muted ts-small" *ngIf="target === 'wallet'" style="margin-top: 8px">{{ 'APP.ntWalletNote' | translate }}</p>
         <p class="ts-muted ts-small" *ngIf="target === 'none'" style="margin-top: 8px">{{ 'APP.ntNoneNote' | translate }}</p>
       </ts-card>
-      <ts-sheet [open]="pickerOpen" (openChange)="pickerOpen = false" [title]="(target === 'coupon' ? 'APP.ntPickCoupon' : 'APP.ntPickStar') | translate" [footer]="false">
-        <ts-search-picker *ngIf="pickerOpen" [search]="target === 'coupon' ? searchCoupons : searchStars" [title]="pickerTitle" [subtitle]="pickerSubtitle" (picked)="pickRow($event)"></ts-search-picker>
+      <ts-sheet [open]="pickerOpen" (openChange)="pickerOpen = false" [title]="pickLabel | translate" [footer]="false">
+        <ts-search-picker *ngIf="pickerOpen" [search]="search" [title]="pickerTitle" [subtitle]="pickerSubtitle" (picked)="pickRow($event)"></ts-search-picker>
       </ts-sheet>
       <ts-card [title]="'APP.ntSuggest' | translate" [subtitle]="'APP.ntSuggestHint' | translate" icon="ti ti-sparkles">
         <ts-field [label]="'APP.ntIdea' | translate" [hint]="'APP.ntIdeaHint' | translate" [(value)]="idea"></ts-field>
@@ -461,18 +474,24 @@ export class NotifyComponent {
     { key: 'trip', label: 'APP.ntTargetTrip' },
     { key: 'outing', label: 'APP.ntTargetOuting' },
     { key: 'hajj', label: 'APP.ntTargetHajj' },
+    { key: 'restaurant', label: 'APP.ntTargetRestaurant', hint: 'APP.ntTargetRestaurantHint' },
     { key: 'coupon', label: 'APP.ntTargetCoupon', hint: 'APP.ntTargetCouponHint' },
     { key: 'ad', label: 'APP.ntTargetAd', hint: 'APP.ntTargetAdHint' },
     { key: 'wallet', label: 'APP.ntTargetWallet', hint: 'APP.ntTargetWalletHint' }
   ];
   target: NotifyTarget = 'none';
   pickerOpen = false;
-  /** The coupon or Trips Star card picked. */
+  /** The restaurant, coupon or Trips Star card picked. */
   picked: { id: number; name: string } | null = null;
-  searchCoupons = (q: string) => this.api.searchCoupons(q);
-  searchStars = (q: string) => this.api.searchStars(q);
-  pickerTitle = (r: any) => (this.target === 'coupon' ? r.code : r.titleAr || r.title || `#${r.id}`);
-  pickerSubtitle = (r: any) => (this.target === 'coupon' ? r.description ?? '' : '');
+  search = (q: string): Observable<any[]> =>
+    this.target === 'coupon' ? this.api.searchCoupons(q) : this.target === 'restaurant' ? this.api.searchRestaurants(q) : this.api.searchStars(q);
+  pickerTitle = (r: any) => (this.target === 'coupon' ? r.code : this.target === 'restaurant' ? r.name : r.titleAr || r.title || `#${r.id}`);
+  pickerSubtitle = (r: any) =>
+    this.target === 'coupon' ? r.description ?? '' : this.target === 'restaurant' ? [...new Set([r.area, r.city])].filter(Boolean).join('، ') : '';
+
+  get pickLabel(): string {
+    return this.target === 'coupon' ? 'APP.ntPickCoupon' : this.target === 'restaurant' ? 'APP.ntPickRestaurant' : 'APP.ntPickStar';
+  }
 
   setTarget(t: NotifyTarget): void {
     if (this.target === t) return;
@@ -484,6 +503,7 @@ export class NotifyComponent {
 
   pickRow(r: any): void {
     this.picked = { id: r.id, name: this.pickerTitle(r) };
+    this.ideas = [];
     this.pickerOpen = false;
   }
 
@@ -492,6 +512,7 @@ export class NotifyComponent {
     switch (this.target) {
       case 'wallet':
         return { itemType: 'wallet', itemId: 0 };
+      case 'restaurant':
       case 'coupon':
       case 'ad':
         return this.picked ? { itemType: this.target, itemId: this.picked.id } : null;
