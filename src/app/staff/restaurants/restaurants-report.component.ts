@@ -17,7 +17,6 @@ import {
   REPORT_SYSTEM_KEY,
   ReportFilter,
   agreementDates,
-  dealLabel,
   discountRange,
   feeExtras,
   feeLine,
@@ -38,7 +37,7 @@ const STATUS_TONE = { visible: 'ok', hidden: 'neutral', blocked: 'danger' } as c
 
 /**
  * a-restaurants-report «تقرير المطاعم» (20 Dec 2026, admins only): every restaurant on one screen with its systems,
- * branches, deal, discounts, Trips fees, rating, orders and agreement. A row opens for the details and «عدّل الاتفاق»;
+ * branches, discounts, Trips fees, rating, orders and agreement. A row opens for the details and «عدّل الاتفاق»;
  * «نزّل Excel» saves the rows shown.
  */
 @Component({
@@ -89,15 +88,6 @@ const STATUS_TONE = { visible: 'ok', hidden: 'neutral', blocked: 'danger' } as c
                 <option value="blocked">{{ 'RREP.stBlocked' | translate }}</option>
               </select>
             </label>
-            <label class="rr-select">
-              <span>{{ 'RREP.fDeal' | translate }}</span>
-              <select class="form-select form-select-sm" [value]="f.deal" (change)="set({ deal: $any($event.target).value })" data-filter-deal>
-                <option value="">{{ 'RD.all' | translate }}</option>
-                <option value="discount">{{ 'RREP.dealDiscount' | translate }}</option>
-                <option value="commission">{{ 'RREP.dealCommission' | translate }}</option>
-                <option value="legacy">{{ 'RREP.dealLegacy' | translate }}</option>
-              </select>
-            </label>
             <button *ngIf="filtered()" type="button" class="btn btn-link btn-sm" (click)="clear()">{{ 'RD.clearAll' | translate }}</button>
           </div>
 
@@ -109,7 +99,6 @@ const STATUS_TONE = { visible: 'ok', hidden: 'neutral', blocked: 'danger' } as c
                   <th scope="col">{{ 'RREP.colRestaurant' | translate }}</th>
                   <th scope="col">{{ 'RREP.colSystems' | translate }}</th>
                   <th scope="col">{{ 'RREP.colBranches' | translate }}</th>
-                  <th scope="col">{{ 'RREP.colDeal' | translate }}</th>
                   <th scope="col">{{ 'RREP.colDiscount' | translate }}</th>
                   <th scope="col">{{ 'RREP.colFee' | translate }}</th>
                   <th scope="col">{{ 'RREP.colRating' | translate }}</th>
@@ -146,7 +135,6 @@ const STATUS_TONE = { visible: 'ok', hidden: 'neutral', blocked: 'danger' } as c
                       <small>{{ 'RREP.deliveringN' | translate: { n: num(r.deliveryBranchesCount) } }}</small>
                       <small *ngIf="r.markets?.length" class="ts-num">{{ r.markets.join(' · ') }}</small>
                     </td>
-                    <td>{{ deal(r) }}</td>
                     <td class="ts-num" dir="ltr" style="text-align: end">{{ discount(r) }}</td>
                     <td>
                       {{ fee(r) }}
@@ -165,7 +153,7 @@ const STATUS_TONE = { visible: 'ok', hidden: 'neutral', blocked: 'danger' } as c
                     </td>
                   </tr>
                   <tr *ngIf="openId === r.id" class="rr-detail" [attr.data-report-detail]="r.id">
-                    <td colspan="9">
+                    <td colspan="8">
                       <div class="rr-detail__grid">
                         <div class="rr-block">
                           <h3>{{ 'RREP.dSectionDiscounts' | translate }}</h3>
@@ -270,7 +258,7 @@ const STATUS_TONE = { visible: 'ok', hidden: 'neutral', blocked: 'danger' } as c
       .rr-select { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; color: var(--ts-ink-muted); }
       .rr-select select { width: auto; min-width: 110px; }
       .rr-table-wrap { overflow-x: auto; background: var(--ts-surface); border: 1px solid var(--ts-line); border-radius: 14px; }
-      .rr-table { width: 100%; min-width: 1080px; border-collapse: collapse; font-size: 13.5px; }
+      .rr-table { width: 100%; min-width: 980px; border-collapse: collapse; font-size: 13.5px; }
       .rr-table th { text-align: start; font-weight: 600; font-size: 12.5px; color: var(--ts-ink-muted); background: var(--ts-subtle); padding: 10px 12px; border-bottom: 1px solid var(--ts-line); white-space: nowrap; }
       .rr-table td { padding: 10px 12px; border-bottom: 1px solid var(--ts-line-table, var(--ts-line)); vertical-align: top; text-align: start; }
       .rr-table td small { display: block; color: var(--ts-ink-faint); font-size: 12px; margin-top: 2px; }
@@ -370,7 +358,7 @@ export class RestaurantsReportComponent implements OnInit {
   }
 
   filtered(): boolean {
-    return !!(this.f.search || this.f.system || this.f.status || this.f.deal);
+    return !!(this.f.search || this.f.system || this.f.status);
   }
 
   clear(): void {
@@ -409,10 +397,6 @@ export class RestaurantsReportComponent implements OnInit {
 
   generalFee(g: RestaurantReport['generalFees'][number]): string {
     return generalFeeLine(g, this.tr);
-  }
-
-  deal(r: RestaurantReportRow): string {
-    return dealLabel(r, this.tr);
   }
 
   discount(r: RestaurantReportRow): string {

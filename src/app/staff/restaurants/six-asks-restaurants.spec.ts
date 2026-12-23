@@ -10,7 +10,6 @@ import { MenuDraft, RestaurantReportRow, RestaurantsApi } from './restaurants-ap
 import { MenuImportDraft, RestaurantDishSheetComponent, RestaurantMenuImportSheetComponent } from './restaurant-manage';
 import {
   agreementDates,
-  dealLabel,
   discountRange,
   feeExtras,
   feeLine,
@@ -65,11 +64,7 @@ const row = (x: Partial<RestaurantReportRow> = {}): RestaurantReportRow => ({
 
 /** 20 Dec 2026: «تقرير المطاعم», the restaurants' ratings and the menu / dish drafts. */
 describe('restaurants report (20 Dec 2026)', () => {
-  it('reads a row: the deal, the discounts and the Trips fee', () => {
-    expect(dealLabel(row({ partnerModel: 'legacy' }), tr)).toBe('RREP.dealLegacy');
-    expect(dealLabel(row({ partnerModel: 'discount' }), tr)).toBe('RREP.dealDiscount');
-    expect(dealLabel(row({ partnerModel: 'commission', commissionRate: 12 }), tr)).toBe('RREP.dealCommissionN:{"n":"12"}');
-    expect(dealLabel(row({ partnerModel: 'Commission', commissionRate: null }), tr)).toBe('RREP.dealCommission');
+  it('reads a row: the discounts and the Trips fee', () => {
     expect(discountRange(row())).toBe('10–25%');
     expect(discountRange(row({ minDiscountPercent: 20, maxDiscountPercent: 20 }))).toBe('20%');
     expect(discountRange(row({ minDiscountPercent: null, maxDiscountPercent: null }))).toBe('—');
@@ -93,7 +88,7 @@ describe('restaurants report (20 Dec 2026)', () => {
     expect(shortNotes('خصم 20%   على كل المنيو\nوالرسوم 30 جنيه', 20)).toBe('خصم 20% على كل المن…');
   });
 
-  it('filters by search, system, status and deal, and sums up', () => {
+  it('filters by search, system and status, and sums up', () => {
     const rows = [
       row({ id: 1 }),
       row({ id: 2, name: 'Yugen Sushi', delivery: false, pickup: false, partnerModel: 'commission', commissionRate: 12 }),
@@ -106,8 +101,6 @@ describe('restaurants report (20 Dec 2026)', () => {
     expect(ids({ system: 'dineIn' })).toEqual([1, 2, 4]);
     expect(ids({ status: 'blocked' })).toEqual([3]);
     expect(ids({ status: 'hidden' })).toEqual([4]);
-    expect(ids({ deal: 'commission' })).toEqual([2]);
-    expect(ids({ deal: 'legacy' })).toEqual([3]);
     expect(ids({ search: 'yugen' })).toEqual([2]);
     // أ/ا and ة/ه read the same; the company and the area are searched too
     expect(ids({ search: 'الفطيره' })).toEqual([]);
@@ -126,6 +119,8 @@ describe('restaurants report (20 Dec 2026)', () => {
     expect(lines[1]).toContain('"سطر تاني"');
     expect(lines[1]).toContain('"10–25%"');
     expect(lines[1]).toContain('"RREP.yes"');
+    // every heading has its cell
+    expect(lines[1].split('","').length).toBe(lines[0].split('","').length);
   });
 
   it('is for admins only: a vendor gets no report call', () => {
@@ -168,6 +163,10 @@ describe('restaurants report (20 Dec 2026)', () => {
     const el: HTMLElement = f.nativeElement;
     expect(el.querySelectorAll('[data-report-row]').length).toBe(2);
     expect(el.querySelector('[data-report-detail]')).toBeNull();
+    // the agreement type left the report (23 Dec 2026)
+    expect(el.querySelectorAll('.rr-table th').length).toBe(8);
+    expect(el.querySelectorAll('[data-report-row="2"] > td').length).toBe(8);
+    expect(el.querySelector('[data-filter-deal]')).toBeNull();
     (el.querySelector('[data-report-row="2"]') as HTMLElement).click();
     f.detectChanges();
     expect(el.querySelector('[data-report-detail="2"]')).not.toBeNull();

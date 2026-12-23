@@ -11,17 +11,15 @@ type Tr = (key: string, params?: Record<string, unknown>) => string;
 
 export type ReportSystem = 'delivery' | 'pickup' | 'dineIn';
 export type ReportStatus = 'visible' | 'hidden' | 'blocked';
-export type ReportDeal = 'discount' | 'commission' | 'legacy';
 
 export interface ReportFilter {
   search: string;
   system: ReportSystem | '';
   status: ReportStatus | '';
-  deal: ReportDeal | '';
 }
 
 export function reportFilter(p: Partial<ReportFilter> = {}): ReportFilter {
-  return { search: '', system: '', status: '', deal: '', ...p };
+  return { search: '', system: '', status: '', ...p };
 }
 
 /** موقوف (an admin hid it), ظاهر (customers see it), else مخفي (not published, or its company off). */
@@ -35,18 +33,6 @@ export const REPORT_SYSTEM_KEY: Record<ReportSystem, string> = { delivery: 'RREP
 /** The systems a restaurant works with, in the app's order: delivery, pickup, a table. */
 export function reportSystems(r: RestaurantReportRow): ReportSystem[] {
   return [...(r.delivery ? ['delivery' as const] : []), ...(r.pickup ? ['pickup' as const] : []), ...(r.dineIn ? ['dineIn' as const] : [])];
-}
-
-export function reportDeal(r: RestaurantReportRow): ReportDeal {
-  const m = (r.partnerModel ?? '').toLowerCase();
-  return m === 'discount' || m === 'commission' ? m : 'legacy';
-}
-
-/** «قديم» / «خصم» / «عمولة 12%». */
-export function dealLabel(r: RestaurantReportRow, tr: Tr): string {
-  const d = reportDeal(r);
-  if (d === 'commission') return r.commissionRate != null ? tr('RREP.dealCommissionN', { n: fmtNum(r.commissionRate) }) : tr('RREP.dealCommission');
-  return tr(d === 'discount' ? 'RREP.dealDiscount' : 'RREP.dealLegacy');
 }
 
 /** «20%» or «10–25%» of the dishes' discounts; «—» when nothing is offered. */
@@ -113,14 +99,13 @@ function norm(s: string | null | undefined): string {
   return (s ?? '').toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').trim();
 }
 
-/** The rows the search and the three filters (system, status, deal) leave. */
+/** The rows the search and the two filters (system, status) leave. */
 export function filterReport(rows: RestaurantReportRow[], f: ReportFilter): RestaurantReportRow[] {
   const q = norm(f.search);
   return rows.filter(
     (r) =>
       (!f.system || reportSystems(r).includes(f.system)) &&
       (!f.status || reportStatus(r) === f.status) &&
-      (!f.deal || reportDeal(r) === f.deal) &&
       (!q || [r.name, r.companyName, r.area, r.city].some((x) => norm(x).includes(q)))
   );
 }
@@ -145,7 +130,7 @@ export function reportCsv(rows: RestaurantReportRow[], report: Pick<RestaurantRe
   const cell = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const head = [
     'RREP.colRestaurant', 'APP.company', 'RREP.colArea', 'RREP.colSystems', 'RREP.colBranches', 'RREP.colDeliveringBranches', 'RREP.colMarkets',
-    'RREP.colDeal', 'RREP.colDiscount', 'RREP.colFee', 'RREP.colFeeExtras', 'RREP.colRating', 'RREP.colRatings', 'RREP.colOrders', 'RREP.colOrders30',
+    'RREP.colDiscount', 'RREP.colFee', 'RREP.colFeeExtras', 'RREP.colRating', 'RREP.colRatings', 'RREP.colOrders', 'RREP.colOrders30',
     'RREP.colStatus', 'RREP.colAgreementDates', 'RREP.colAgreementNotes', 'RREP.colAgreementFile'
   ].map((k) => cell(tr(k)));
   const lines = rows.map((r) =>
@@ -157,7 +142,6 @@ export function reportCsv(rows: RestaurantReportRow[], report: Pick<RestaurantRe
       r.branchesCount,
       r.deliveryBranchesCount,
       (r.markets ?? []).join(' '),
-      dealLabel(r, tr),
       discountRange(r),
       feeLine(r, tr, reportCurrency(r, report)),
       feeExtras(r, tr),
