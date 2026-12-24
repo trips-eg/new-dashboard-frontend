@@ -9,6 +9,7 @@ import { RestaurantComponent, RestaurantsApi, StaffRestaurant } from './restaura
 import { MenuDraft } from './restaurants-api';
 import { RestaurantMenuImportSheetComponent, discountChips, tripsPriceFor } from './restaurant-manage';
 import { DeliveryApi } from './delivery/delivery-api';
+import { OperationsApi } from '../operations/operations-api';
 import { RdSetupComponent } from './delivery/setup.component';
 
 /**
@@ -67,6 +68,8 @@ describe('restaurant menu discounts', () => {
     TestBed.configureTestingModule({
       imports: [TranslateModule.forRoot()],
       providers: [
+        // «سجل المنتج» at the end of the page (24 Dec 2026)
+        { provide: OperationsApi, useValue: { item: () => of({ createdBy: null, createdAt: null, lastEditedBy: null, lastEditedAt: null, total: 0, operations: [] }) } },
         { provide: ToastrService, useValue: { error: (m: string) => errors.push(m), success: () => undefined } },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: (k: string) => (k === 'id' ? '3' : null) } } } },
         {
