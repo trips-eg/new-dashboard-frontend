@@ -552,6 +552,10 @@
         </div>
       </ng-template>
     </div>
+    <!-- «سجل المنتج» (24 Dec 2026), Trips admins only -->
+    <div style="margin: 16px 0">
+      <ts-item-operations type="trip" [id]="travelId"></ts-item-operations>
+    </div>
     <div #detailReviews id="detail-reviews" class="detail-reviews">
       <app-item-reviews itemType="Trip" [itemId]="travelId" [itemName]="data.name"></app-item-reviews>
     </div>

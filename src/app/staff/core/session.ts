@@ -74,7 +74,9 @@ export const P = {
   // Settings is the on/off switch and the limits
   togetherView: 'Permissions.Together.View',
   togetherModerate: 'Permissions.Together.Moderate',
-  togetherSettings: 'Permissions.Together.Settings'
+  togetherSettings: 'Permissions.Together.Settings',
+  // «سجل العمليات» (24 Dec 2026): the main admin's
+  operationsLogView: 'Permissions.OperationsLog.View'
 } as const;
 
 /**

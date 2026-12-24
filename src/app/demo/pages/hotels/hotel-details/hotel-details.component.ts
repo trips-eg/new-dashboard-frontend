@@ -3,17 +3,19 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { SubHeaderComponent } from 'src/app/shared/components/sub-header/sub-header.component';
 import { HotelService } from 'src/app/shared/services/hotel.service';
+import { ItemOperationsComponent } from 'src/app/staff/operations/operations.component';
 import { SharedModule } from 'src/app/theme/shared/shared.module';
 import { environment } from 'src/environments/environment';
 
 @Component({
   selector: 'app-hotel-details',
   standalone: true,
-  imports: [SharedModule, SubHeaderComponent],
+  imports: [SharedModule, SubHeaderComponent, ItemOperationsComponent],
   templateUrl: './hotel-details.component.html',
   styleUrl: './hotel-details.component.scss'
 })
 export class HotelDetailsComponent {
+  hotelId: number | null = null;
   hotel: any = {}; // Replace 'any' with your Hotel interface
   rooms: any[] = []; // Replace 'any' with your Room interface
   hotelGalleryImages: string[] = [];
@@ -49,6 +51,7 @@ export class HotelDetailsComponent {
     // Get the hotel ID from the route parameters
     this.route.params.subscribe((params) => {
       const hotelId = +params['id']; // '+' converts string to number
+      this.hotelId = hotelId;
       this.getHotelDetails(hotelId); // Fetch hotel details using the service
     });
   }

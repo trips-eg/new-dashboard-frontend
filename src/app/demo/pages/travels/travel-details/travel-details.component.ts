@@ -1,6 +1,7 @@
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, takeUntil } from 'rxjs';
+import { ItemOperationsComponent } from 'src/app/staff/operations/operations.component';
 import { ItemReviewsComponent } from 'src/app/shared/components/item-reviews/item-reviews.component';
 import { Router, ActivatedRoute } from '@angular/router';
 import {
@@ -16,7 +17,7 @@ import { environment } from 'src/environments/environment';
 @Component({
   selector: 'app-travel-details',
   standalone: true,
-  imports: [DetailPageHeaderComponent, SharedModule, ItemReviewsComponent],
+  imports: [DetailPageHeaderComponent, SharedModule, ItemReviewsComponent, ItemOperationsComponent],
   templateUrl: './travel-details.component.html',
   styleUrl: './travel-details.component.scss'
 })

@@ -161,6 +161,14 @@ export const STAFF_ROUTES: Routes = [
     loadComponent: () => import('./together/together.component').then((c) => c.TogetherSettingsComponent)
   },
 
+  // ---- main admin: «سجل العمليات», who added, changed or deleted what (24 Dec 2026) ----
+  {
+    path: 'a/more/operations',
+    canActivate: [tripStarPermissionGuard],
+    data: { permission: 'Permissions.OperationsLog.View' },
+    loadComponent: () => import('./operations/operations.component').then((c) => c.OperationsComponent)
+  },
+
   // ---- admin: the services Trips pays for and their payments (19 Nov 2026) ----
   {
     path: 'a/more/subscriptions',

@@ -37,4 +37,4 @@ export interface ReviewMutationResponse {
   data?: ReviewDto | null;
   message?: string;
 }
-export const REVIEW_ADMIN_ROLES: readonly string[] = ['Admin.Super', 'Admin.Manager', 'Admin.Support'];
+export const REVIEW_ADMIN_ROLES: readonly string[] = ['Admin.Super', 'Admin.Manager', 'Admin.Support', 'Admin.Team'];

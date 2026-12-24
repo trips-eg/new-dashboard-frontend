@@ -48,7 +48,7 @@ describe('ItemReviewsComponent', () => {
   function validForm(): void {
     component.form.setValue({ customerName: '  Customer name  ', stars: 5, comment: '  Nice  ' });
   }
-  for (const role of ['Admin.Super', 'Admin.Manager', 'Admin.Support']) {
+  for (const role of ['Admin.Super', 'Admin.Manager', 'Admin.Support', 'Admin.Team']) {
     it('permits the exact admin role ' + role, () => {
       roles = [role];
       expect(component.canManage).toBeTrue();

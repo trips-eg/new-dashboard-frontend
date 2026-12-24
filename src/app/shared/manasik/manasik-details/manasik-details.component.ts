@@ -5,6 +5,7 @@ import { Subject, takeUntil } from 'rxjs';
 import { HajjUmmrahService } from '../../services/hajj-ummrah.service';
 import { SharedModule } from 'src/app/theme/shared/shared.module';
 import { DetailPageHeaderComponent } from '../../components/detail-page-header/detail-page-header.component';
+import { ItemOperationsComponent } from 'src/app/staff/operations/operations.component';
 import { ItemReviewsComponent } from '../../components/item-reviews/item-reviews.component';
 import { environment } from 'src/environments/environment';
 import { Imanasik } from '../../model/imanasik-details';
@@ -13,7 +14,7 @@ import { TranslateService } from '@ngx-translate/core';
 @Component({
   selector: 'app-manasik-details',
   standalone: true,
-  imports: [SharedModule, DetailPageHeaderComponent, ItemReviewsComponent],
+  imports: [SharedModule, DetailPageHeaderComponent, ItemReviewsComponent, ItemOperationsComponent],
   templateUrl: './manasik-details.component.html',
   styleUrl: './manasik-details.component.scss'
 })

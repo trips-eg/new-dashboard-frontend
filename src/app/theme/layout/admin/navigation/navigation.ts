@@ -267,7 +267,10 @@ export const Permissions = {
   // Trips Together: the customers' group chats (1 Dec 2026)
   TogetherView: 'Permissions.Together.View',
   TogetherModerate: 'Permissions.Together.Moderate',
-  TogetherSettings: 'Permissions.Together.Settings'
+  TogetherSettings: 'Permissions.Together.Settings',
+
+  // «سجل العمليات»: the main admin's page (24 Dec 2026)
+  OperationsLogView: 'Permissions.OperationsLog.View'
 };
 
 /** The analytics screens of the TRIPS Staff app. */
@@ -476,6 +479,18 @@ const STAFF_SUPPORT_USERS = {
       icon: 'fas fa-building',
       breadcrumbs: false,
       permissions: [Permissions.TogetherView],
+      adminOnly: true
+    },
+    {
+      // «سجل العمليات» (24 Dec 2026): what every admin and partner added, changed and deleted
+      id: 'a-operations',
+      title: 'OPS.title',
+      type: 'item',
+      classes: 'nav-item',
+      url: '/a/more/operations',
+      icon: 'fas fa-history',
+      breadcrumbs: false,
+      permissions: [Permissions.OperationsLogView],
       adminOnly: true
     },
     {

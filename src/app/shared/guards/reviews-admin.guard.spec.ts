@@ -23,12 +23,12 @@ describe('Reviews page access', () => {
     TestBed.configureTestingModule({ imports: [RouterTestingModule], providers: [{ provide: ConfigureService, useValue: config }] });
   });
   const check = () => TestBed.runInInjectionContext(() => reviewsAdminGuard({} as any, {} as any));
-  for (const role of ['Admin.Super', 'Admin.Manager', 'Admin.Support']) {
+  for (const role of ['Admin.Super', 'Admin.Manager', 'Admin.Support', 'Admin.Team']) {
     it(`allows ${role} without requiring an invented review permission`, () => {
       roles = [role];
       expect(check()).toBe(true);
       const navigation = new NavigationItem(config as any);
-      expect((navigation as any).getFilteredNavigation().some((item: any) => item.id === 'reviews')).toBe(true);
+      expect(navigation.legacyScreens().some((item: any) => item.id === 'reviews')).toBe(true);
     });
   }
   it('hides the sidebar item and denies vendors, customers and unknown admin roles', () => {
@@ -36,7 +36,7 @@ describe('Reviews page access', () => {
     for (const role of ['Vendor.Owner', 'User.Registered', 'Admin.Other']) {
       roles = [role];
       expect((check() as UrlTree).toString()).toBe('/unauthorized');
-      expect((navigation as any).getFilteredNavigation().some((item: any) => item.id === 'reviews')).toBe(false);
+      expect(navigation.legacyScreens().some((item: any) => item.id === 'reviews')).toBe(false);
     }
   });
   it('redirects signed-out visitors to login', () => {

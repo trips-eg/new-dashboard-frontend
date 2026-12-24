@@ -1,3 +1,4 @@
+import { ItemOperationsComponent } from '../operations/operations.component';
 import { Component, Input, OnInit, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
@@ -214,7 +215,7 @@ export class RestaurantsComponent implements OnInit {
 @Component({
   selector: 'ts-restaurant',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule, ...KIT, ...RESTAURANT_MANAGE, HowItWorksComponent, RdHubComponent, RdBranchSheetComponent, RestaurantTripsFeeComponent],
+  imports: [CommonModule, RouterModule, TranslateModule, ...KIT, ...RESTAURANT_MANAGE, HowItWorksComponent, RdHubComponent, RdBranchSheetComponent, RestaurantTripsFeeComponent, ItemOperationsComponent],
   template: `
     <!-- 20 Dec 2026 (the owner: «خليها مفهومة والأيقونات يبان كل واحدة بتاعت إيه وضيف ألوان»): a header with the cover,
          tabs (menu, branches and delivery, bookings), and every dish button with its name and colour. On a wide screen the
@@ -519,6 +520,9 @@ export class RestaurantsComponent implements OnInit {
               </button>
               <p class="ts-muted" style="margin-top: 8px; font-size: 12px">{{ 'RSP.hideHint' | translate }}</p>
             </ts-card>
+
+            <!-- «سجل المنتج» (24 Dec 2026): who added the restaurant and everything done to it -->
+            <ts-item-operations *ngIf="!vendor" type="restaurant" [id]="id"></ts-item-operations>
           </aside>
         </div>
       </ng-container>

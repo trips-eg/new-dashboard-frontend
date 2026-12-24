@@ -13,6 +13,7 @@ import { fmtCompact, fmtNum, fmtPct, fmtShortDate, latinDigits, parseAmount } fr
 import { ProductsApi } from './products-api';
 import { CommissionSheetComponent } from './commission-sheet.component';
 import { HOW_CINEMA, HowItWorksComponent } from '../ui/how-it-works';
+import { ItemOperationsComponent } from '../operations/operations.component';
 import { KpiTileComponent } from 'src/app/demo/pages/staff-analytics/staff-ui';
 
 interface Action {
@@ -26,7 +27,7 @@ interface Action {
 @Component({
   selector: 'ts-product-details',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, TranslateModule, ...KIT, SheetComponent, CommissionSheetComponent, KpiTileComponent, HowItWorksComponent],
+  imports: [CommonModule, FormsModule, RouterModule, TranslateModule, ...KIT, SheetComponent, CommissionSheetComponent, KpiTileComponent, HowItWorksComponent, ItemOperationsComponent],
   template: `
     <div class="ts-screen">
       <ts-appbar [title]="d?.name || (type.label | translate)" [subtitle]="d ? (type.label | translate) : null">
@@ -117,6 +118,9 @@ interface Action {
               </span>
             </div>
           </ts-card>
+
+          <!-- «سجل المنتج» (24 Dec 2026): who added it and everything done to it; Trips admins only -->
+          <ts-item-operations *ngIf="!vendor" [type]="logType" [id]="id"></ts-item-operations>
         </div>
       </div>
     </div>
@@ -213,6 +217,11 @@ export class ProductDetailsComponent implements OnInit {
   /** A cinema ticket's price is only the app's booking fee, so a ticket without a commission yet starts at 100%. */
   get cinemaDefault(): number | null {
     return this.cinema ? 100 : null;
+  }
+
+  /** The product's name in the operations log. */
+  get logType(): string {
+    return this.type.value === 1 ? 'trip' : this.type.value === 2 ? 'outing' : 'hajj';
   }
 
   private get editPerm(): string {

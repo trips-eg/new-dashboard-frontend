@@ -321,6 +321,10 @@
       </p-timeline>
       <p *ngIf="!programs.length" class="text-muted">{{ 'DETAIL_PAGE.NO_PROGRAM' | translate }}</p>
     </div>
+    <!-- «سجل المنتج» (24 Dec 2026), Trips admins only -->
+    <div style="margin: 16px 0">
+      <ts-item-operations type="hajj" [id]="itemId"></ts-item-operations>
+    </div>
     <div #detailReviews id="detail-reviews" class="detail-reviews">
       <app-item-reviews itemType="HajjUmrah" [itemId]="itemId" [itemName]="manasik.name"></app-item-reviews>
     </div>

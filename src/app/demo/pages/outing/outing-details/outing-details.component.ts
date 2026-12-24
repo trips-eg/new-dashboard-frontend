@@ -1,6 +1,7 @@
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, takeUntil } from 'rxjs';
+import { ItemOperationsComponent } from 'src/app/staff/operations/operations.component';
 import { ItemReviewsComponent } from 'src/app/shared/components/item-reviews/item-reviews.component';
 import { ActivatedRoute } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
@@ -14,7 +15,7 @@ import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 @Component({
   selector: 'app-outing-details',
   standalone: true,
-  imports: [DetailPageHeaderComponent, SharedModule, ItemReviewsComponent],
+  imports: [DetailPageHeaderComponent, SharedModule, ItemReviewsComponent, ItemOperationsComponent],
   templateUrl: './outing-details.component.html',
   styleUrls: ['./outing-details.component.scss']
 })

@@ -356,6 +356,10 @@
         </p-table>
       </div>
     </div>
+    <!-- «سجل المنتج» (24 Dec 2026), Trips admins only -->
+    <div style="margin: 16px 0">
+      <ts-item-operations type="outing" [id]="outingId"></ts-item-operations>
+    </div>
     <div #detailReviews id="detail-reviews" class="detail-reviews">
       <app-item-reviews itemType="Outing" [itemId]="outingId" [itemName]="outing.name"></app-item-reviews>
     </div>

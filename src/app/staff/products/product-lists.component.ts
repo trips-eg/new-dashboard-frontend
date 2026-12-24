@@ -8,6 +8,7 @@ import { FilterDrawerComponent, LISTS } from '../ui/lists';
 import { StaffDialogs } from '../ui/dialogs';
 import { FilterCondition, FilterSchema, FiltersApi, PagedList, emptyQuery } from '../core/query';
 import { CINEMA_TYPE, ITEM_TYPES, ItemTypeInfo, Lifecycle, OutingKind, itemType, itemTypeByKey } from '../core/enums';
+import { ItemOperationsComponent } from '../operations/operations.component';
 import { P, StaffSession } from '../core/session';
 import { mediaUrl } from '../core/staff-http';
 import { fmtNum } from '../core/format';
@@ -487,7 +488,7 @@ export class HotelsComponent implements OnDestroy {
 @Component({
   selector: 'ts-hotel-details',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule, ...KIT],
+  imports: [CommonModule, RouterModule, TranslateModule, ...KIT, ItemOperationsComponent],
   template: `
     <div class="ts-screen ts-screen--narrow">
       <ts-appbar [title]="h?.name || ('APP.hotel' | translate)">
@@ -517,6 +518,7 @@ export class HotelsComponent implements OnDestroy {
             </ng-template>
           </ng-container>
         </ts-card>
+        <ts-item-operations *ngIf="!vendor" type="hotel" [id]="id"></ts-item-operations>
       </ng-container>
     </div>
   `
