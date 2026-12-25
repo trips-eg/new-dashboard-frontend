@@ -327,6 +327,8 @@ export class TripFormComponent implements OnInit {
         price: o.price != null ? fmtNum(o.price) : '',
         childPrice: o.childPrice != null ? fmtNum(o.childPrice) : '',
         quantity: '',
+        min: '',
+        max: '',
         active: true
       }));
     const dates = (r.dates ?? []).map((d) => ({ id: 0, start: pdfDate(d.start), end: pdfDate(d.end) })).filter((d) => d.start);

@@ -2440,6 +2440,8 @@
     "ticketSeats": "Ticket seats",
     "ticketSeatsHint": "Optional; empty uses the trip seats",
     "tripTicketsRequired": "Every ticket needs a name and a price above zero",
+    "minAtLeastOne": "The minimum per booking must be 1 or more",
+    "maxBelowMin": "The maximum must be the same as the minimum or higher",
     "groupAnalyticsReports": "Analytics and reports",
     "groupSupportUsers": "Support and users",
     "menuCollapse": "Collapse the menu",

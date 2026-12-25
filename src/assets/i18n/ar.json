@@ -2476,6 +2476,8 @@
     "ticketSeats": "عدد أماكن التذكرة",
     "ticketSeatsHint": "اختياري، لو فاضي يتحسب من أماكن الرحلة",
     "tripTicketsRequired": "كل تذكرة محتاجة اسم وسعر أكبر من صفر",
+    "minAtLeastOne": "أقل عدد في الحجز لازم يكون 1 أو أكتر",
+    "maxBelowMin": "الأقصى لازم يكون أكبر من أو يساوي الأقل",
     "groupAnalyticsReports": "التحليلات والتقارير",
     "groupSupportUsers": "الدعم والمستخدمون",
     "menuCollapse": "صغّر القايمة",

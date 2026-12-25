@@ -853,6 +853,9 @@ export interface TicketRow {
   price: string;
   childPrice: string;
   quantity: string;
+  /** The fewest and the most of this ticket in one booking (25 Dec 2026); empty = no limit. */
+  min: string;
+  max: string;
   active: boolean;
 }
 
@@ -865,6 +868,8 @@ export function ticketFrom(t: any): TicketRow {
     price: t?.price == null ? '' : fmtNum(t.price),
     childPrice: t?.childPrice == null ? '' : fmtNum(t.childPrice),
     quantity: (t?.availableQuantity ?? 0) > 0 ? String(t.availableQuantity) : '',
+    min: (t?.minQuantity ?? 1) > 1 ? String(t.minQuantity) : '',
+    max: t?.maxQuantity != null ? String(t.maxQuantity) : '',
     active: t?.isActive ?? true
   };
 }
@@ -884,8 +889,23 @@ export function ticketJson(t: TicketRow, withId = true) {
     price: amountOf(t.price),
     childPrice: amountOf(t.childPrice),
     availableQuantity: intOf(t.quantity) ?? 0,
+    // always sent: 1 and null clear a saved limit (the server keeps the saved ones only when neither is sent)
+    minQuantity: intOf(t.min) ?? 1,
+    maxQuantity: intOf(t.max),
     isActive: t.active
   };
+}
+
+/**
+ * What is wrong with a ticket's minimum and maximum in one booking, as the server checks them (the same two rules as
+ * an outing ticket's booking rule): the minimum is 1 or more, the maximum is not under it. Null when they are fine.
+ */
+export function ticketLimitsError(t: TicketRow): string | null {
+  const min = intOf(t.min);
+  const max = intOf(t.max);
+  if (min != null && min < 1) return 'APP.minAtLeastOne';
+  if (max != null && max < (min ?? 1)) return 'APP.maxBelowMin';
+  return null;
 }
 
 /** The message key when a filled-in ticket can't be saved (blank rows are ignored), or null. */
@@ -894,6 +914,8 @@ export function ticketsError(rows: TicketRow[]): string | null {
     const price = amountOf(t.price);
     if (!t.type.trim() || price == null || price <= 0) return 'APP.tripTicketsRequired';
     if ((amountOf(t.childPrice) ?? 0) < 0 || (intOf(t.quantity) ?? 0) < 0) return 'APP.tripTicketsRequired';
+    const limits = ticketLimitsError(t);
+    if (limits) return limits;
   }
   return null;
 }
@@ -914,6 +936,24 @@ export function ticketsError(rows: TicketRow[]): string | null {
         <ts-field [label]="('APP.childPrice' | translate) + ' (' + ('APP.optional' | translate) + ')'" [number]="true" [suffix]="'APP.egp' | translate" [(value)]="t.childPrice" (valueChange)="emit()"></ts-field>
       </div>
       <ts-field [label]="'APP.ticketSeats' | translate" [hint]="'APP.ticketSeatsHint' | translate" [number]="true" [(value)]="t.quantity" (valueChange)="emit()"></ts-field>
+      <div class="ts-two">
+        <ts-field
+          [label]="'APP.minPerBooking' | translate"
+          [number]="true"
+          [hint]="'APP.optional' | translate"
+          [error]="limitsError(t) === 'APP.minAtLeastOne' ? ('APP.minAtLeastOne' | translate) : null"
+          [(value)]="t.min"
+          (valueChange)="emit()"
+        ></ts-field>
+        <ts-field
+          [label]="'APP.maxPerBooking' | translate"
+          [number]="true"
+          [hint]="'APP.optional' | translate"
+          [error]="limitsError(t) === 'APP.maxBelowMin' ? ('APP.maxBelowMin' | translate) : null"
+          [(value)]="t.max"
+          (valueChange)="emit()"
+        ></ts-field>
+      </div>
       <label class="ts-switch-line">
         <span><strong>{{ 'APP.availableForBooking' | translate }}</strong></span>
         <input type="checkbox" role="switch" class="form-check-input" [checked]="t.active" (change)="t.active = $any($event.target).checked; emit()" />
@@ -926,11 +966,12 @@ export class TicketsEditorComponent {
   @Input() rows: TicketRow[] = [];
   @Output() rowsChange = new EventEmitter<TicketRow[]>();
   byIndex = (i: number) => i;
+  limitsError = ticketLimitsError;
   emit(): void {
     this.rowsChange.emit(this.rows);
   }
   add(): void {
-    this.rows = [...this.rows, { id: null, type: '', hotel: '', description: '', price: '', childPrice: '', quantity: '', active: true }];
+    this.rows = [...this.rows, { id: null, type: '', hotel: '', description: '', price: '', childPrice: '', quantity: '', min: '', max: '', active: true }];
     this.emit();
   }
   removeAt(i: number): void {
