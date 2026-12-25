@@ -46,6 +46,25 @@ export interface SupportRow {
   closedAt?: string | null;
 }
 
+/**
+ * 25 Dec 2026, the owner: «ضيف اوبشن اني اقدر ابعت فيديو في الدعم». A reply carries a picture (up to 5 MB) or a video
+ * (mp4, mov, m4v or webm up to 50 MB): the same limits the server checks.
+ */
+export const SUPPORT_PHOTO_BYTES = 5 * 1024 * 1024;
+export const SUPPORT_VIDEO_BYTES = 50 * 1024 * 1024;
+
+/** A video by its name, as the server reads it. */
+export function isSupportVideo(file: { name: string }): boolean {
+  return /\.(mp4|mov|m4v|webm)$/i.test(file.name);
+}
+
+/** Why this file can't be sent (a translation key), or null. `wanted` is the button it was picked with. */
+export function supportFileError(file: { name: string; size: number }, wanted: 'photo' | 'video'): string | null {
+  if (isSupportVideo(file)) return file.size > SUPPORT_VIDEO_BYTES ? 'SUPPORT.videoTooBig' : null;
+  if (wanted === 'video') return 'SUPPORT.videoType';
+  return file.size > SUPPORT_PHOTO_BYTES ? 'SUPPORT.photoTooBig' : null;
+}
+
 export interface SupportMessage {
   id: number;
   /** 1.0.51: 'assistant' is the AI assistant, 'system' a note ("سارة من فريق Trips معاك دلوقتي"). */
@@ -53,6 +72,8 @@ export interface SupportMessage {
   senderName?: string | null;
   text?: string | null;
   imageUrl?: string | null;
+  /** 25 Dec 2026: a video the team sent, read like imageUrl. */
+  videoUrl?: string | null;
   item?: SupportItem | null;
   createdAt: string;
   readAt?: string | null;
@@ -283,6 +304,11 @@ export const SUPPORT_POLL = { inboxMs: 15_000, messagesMs: 5_000 };
                 <a *ngIf="mediaUrl(m.imageUrl) as src" class="sc-photo" [href]="src" target="_blank" rel="noopener">
                   <img [src]="src" [alt]="'SUPPORT.photo' | translate" loading="lazy" />
                 </a>
+                <ng-container *ngIf="mediaUrl(m.videoUrl) as src">
+                  <video class="sc-video" [src]="src" controls preload="metadata" [attr.aria-label]="'SUPPORT.video' | translate" data-test="sc-video"></video>
+                  <!-- a browser may not play every phone recording (an iPhone's mov): the link opens or downloads it -->
+                  <a class="sc-video-link" [href]="src" target="_blank" rel="noopener">{{ 'SUPPORT.videoOpen' | translate }}</a>
+                </ng-container>
                 <p *ngIf="m.text" class="sc-text">{{ m.text }}</p>
                 <span class="sc-meta">
                   <span *ngIf="m.sender === 'staff' && m.senderName">{{ m.senderName }} · </span>{{ m.createdAt | ts: 'time' }}
@@ -294,14 +320,20 @@ export const SUPPORT_POLL = { inboxMs: 15_000, messagesMs: 5_000 };
           </div>
 
           <form *ngIf="canReply; else readOnly" class="sc-composer" (ngSubmit)="send()">
-            <div *ngIf="file" class="sc-file">
-              <i class="ti ti-photo" aria-hidden="true"></i><span>{{ file.name }}</span>
-              <button type="button" class="btn btn-link" (click)="file = null" [attr.aria-label]="'SUPPORT.removePhoto' | translate"><i class="ti ti-x" aria-hidden="true"></i></button>
+            <div *ngIf="file" class="sc-file" data-test="sc-file">
+              <i class="ti" [class.ti-video]="fileIsVideo" [class.ti-photo]="!fileIsVideo" aria-hidden="true"></i><span>{{ file.name }}</span>
+              <span *ngIf="fileIsVideo" class="ts-num">{{ fileSize }}</span>
+              <button type="button" class="btn btn-link" [disabled]="busy" (click)="file = null" [attr.aria-label]="(fileIsVideo ? 'SUPPORT.removeVideo' : 'SUPPORT.removePhoto') | translate"><i class="ti ti-x" aria-hidden="true"></i></button>
             </div>
+            <p *ngIf="busy && fileIsVideo" class="sc-uploading" role="status" data-test="sc-uploading">{{ 'SUPPORT.videoUploading' | translate }}</p>
             <div class="sc-composer__row">
               <label class="sc-attach" [title]="'SUPPORT.attach' | translate">
                 <i class="ti ti-paperclip" aria-hidden="true"></i>
                 <input type="file" accept="image/jpeg,image/png,image/webp" (change)="pick($event)" [attr.aria-label]="'SUPPORT.attach' | translate" />
+              </label>
+              <label class="sc-attach" [title]="'SUPPORT.attachVideo' | translate">
+                <i class="ti ti-video" aria-hidden="true"></i>
+                <input type="file" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.m4v,.webm" (change)="pick($event, 'video')" [attr.aria-label]="'SUPPORT.attachVideo' | translate" data-test="sc-video-input" />
               </label>
               <textarea
                 name="text"
@@ -625,16 +657,26 @@ export class SupportChatComponent implements OnInit, OnDestroy {
 
   // ---------------- reply, assign, close ----------------
 
-  pick(event: Event): void {
+  pick(event: Event, wanted: 'photo' | 'video' = 'photo'): void {
     const input = event.target as HTMLInputElement;
     const f = input.files?.[0] ?? null;
     input.value = '';
     if (!f) return;
-    if (f.size > 5 * 1024 * 1024) {
-      this.text$.showError(this.text$.tr('SUPPORT.photoTooBig'));
+    const error = supportFileError(f, wanted);
+    if (error) {
+      this.text$.showError(this.text$.tr(error));
       return;
     }
     this.file = f;
+  }
+
+  get fileIsVideo(): boolean {
+    return !!this.file && isSupportVideo(this.file);
+  }
+
+  /** The picked video's size, "12.4 MB": a big one takes a while to go up. */
+  get fileSize(): string {
+    return this.file ? `${(this.file.size / (1024 * 1024)).toFixed(1)} MB` : '';
   }
 
   /** Enter sends, Shift+Enter is a new line. */
@@ -689,7 +731,7 @@ export class SupportChatComponent implements OnInit, OnDestroy {
   private async findSavedReply(id: number, lastId: number | undefined, text: string): Promise<SupportMessage[] | null> {
     try {
       const page = await firstValueFrom(this.api.messages(id, lastId ? { afterId: lastId, pageSize: 50 } : { pageSize: 50 }));
-      const ours = page.messages.some((m) => m.sender === 'staff' && (m.text ?? '').trim() === text && (!!text || !!m.imageUrl));
+      const ours = page.messages.some((m) => m.sender === 'staff' && (m.text ?? '').trim() === text && (!!text || !!m.imageUrl || !!m.videoUrl));
       return ours ? page.messages : null;
     } catch {
       return null;

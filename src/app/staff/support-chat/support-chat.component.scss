@@ -265,6 +265,15 @@
   display: block;
 }
 
+.sc-video {
+  width: 320px;
+  max-width: 100%;
+  max-height: 320px;
+  border-radius: 10px;
+  display: block;
+  background: #000;
+}
+
 .sc-composer {
   border-top: 1px solid var(--ts-line);
   padding: 10px 12px;
@@ -317,6 +326,18 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  font-size: 13px;
+  color: var(--ts-ink-muted);
+}
+
+.sc-video-link {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 12px;
+}
+
+.sc-uploading {
+  margin: 0;
   font-size: 13px;
   color: var(--ts-ink-muted);
 }
