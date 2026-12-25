@@ -20,6 +20,15 @@ export interface BookingCustomer {
 }
 
 /** StaffBookingItemDto: one reservation inside a booking. */
+/** One ticket type of a booking item. `children` are not in `count`: they came with the ticket, each with an age. */
+export interface BookingTicketLine {
+  name: string;
+  count: number;
+  children?: number;
+  childAges?: number[] | null;
+  childrenPrice?: number;
+}
+
 export interface BookingItem {
   itemType: number;
   itemId: number;
@@ -33,7 +42,8 @@ export interface BookingItem {
   childAges?: number[];
   ticketName?: string | null;
   quantity?: number | null;
-  tickets?: { name: string; count: number }[] | null;
+  /** Each ticket type with how many; a trip's ticket also carries the children who came with it (26 Dec 2026). */
+  tickets?: BookingTicketLine[] | null;
   gatheringPoint?: { name?: string } | null;
   productPrice: number;
   clientPaid: number;

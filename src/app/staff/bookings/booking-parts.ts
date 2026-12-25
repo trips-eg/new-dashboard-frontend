@@ -5,7 +5,7 @@ import { KIT, StaffText } from '../ui/kit';
 import { LISTS } from '../ui/lists';
 import { BookingStatus, PayMethod, Tone, itemType } from '../core/enums';
 import { StarsComponent } from '../ui/stars';
-import { BookingCustomer, BookingDetails, BookingItem, BookingRestaurant, BookingRow } from './bookings-api';
+import { BookingCustomer, BookingDetails, BookingItem, BookingRestaurant, BookingRow, BookingTicketLine } from './bookings-api';
 import { fmtClock, fmtDate, fmtDay, fmtNum } from '../core/format';
 
 type Tr = (key: string, params?: Record<string, unknown>) => string;
@@ -17,6 +17,18 @@ export function billAmount(v: number | null | undefined): string {
 }
 
 /** "7:00 م – 9:30 م" of an item, "7:00 م" without an end, «أول ما يجهز» of a pickup with no time; empty without one. */
+/**
+ * A booked ticket line, "دبل × 2". A trip's ticket carries the children who came with it (26 Dec 2026, the owner:
+ * children are picked inside the ticket): "دبل × 2 + 2 طفل (5، 9)"; `short` leaves the ages out (the list's cards).
+ */
+export function ticketLine(k: BookingTicketLine, tr: Tr, short = false): string {
+  const line = `${k.name} × ${short ? fmtNum(k.count) : k.count}`;
+  const children = k.children ?? 0;
+  if (children <= 0) return line;
+  const ages = !short && k.childAges?.length ? ` (${k.childAges.join('، ')})` : '';
+  return `${line} + ${tr('APP.childsCount', { n: fmtNum(children) })}${ages}`;
+}
+
 export function itemTime(i: BookingItem, ar: boolean, tr: Tr): string {
   if (i.restaurant?.pickupAsap) return tr('APP.pickupAsap');
   const start = fmtClock(i.startTime, ar);
@@ -192,7 +204,7 @@ export class BookingCardComponent {
     if (!i) return '';
     // The tickets the customer chose (several types per outing), else the reservation's one type × seats
     const tickets = (this.b.items ?? []).flatMap((x: any) =>
-      x.tickets?.length ? x.tickets.map((k: any) => `${k.name} × ${fmtNum(k.count)}`) : x.ticketName ? [`${x.ticketName} × ${fmtNum(x.quantity ?? 1)}`] : []
+      x.tickets?.length ? x.tickets.map((k: any) => ticketLine(k, this.t, true)) : x.ticketName ? [`${x.ticketName} × ${fmtNum(x.quantity ?? 1)}`] : []
     );
     const parts = tickets.length
       ? tickets.join(' · ')
@@ -261,7 +273,7 @@ export class CustomerCardComponent {
         [numeric]="false"
       ></ts-info>
       <ng-container *ngIf="$any(item).tickets?.length">
-        <ts-info *ngFor="let k of $any(item).tickets; let first = first" [label]="first ? ('APP.tickets' | translate) : ''" [value]="k.name + ' × ' + k.count" [numeric]="false"></ts-info>
+        <ts-info *ngFor="let k of $any(item).tickets; let first = first" [label]="first ? ('APP.tickets' | translate) : ''" [value]="ticketText(k)" [numeric]="false"></ts-info>
       </ng-container>
       <ts-info [label]="'APP.travellers' | translate" [value]="travellers" [numeric]="false"></ts-info>
       <ts-info *ngIf="item.gatheringPoint?.name" [label]="'APP.gatheringPoint' | translate" [value]="item.gatheringPoint?.name" [numeric]="false"></ts-info>
@@ -311,6 +323,11 @@ export class ItemCardComponent {
 
   address(r: BookingRestaurant): string {
     return [r.deliveryArea, r.deliveryAddress].filter((x) => !!x).join(' — ');
+  }
+
+  /** A ticket line of the item, with the children who came with it. */
+  ticketText(k: BookingTicketLine): string {
+    return ticketLine(k, this.t);
   }
 
   get travellers(): string {
