@@ -265,9 +265,14 @@ export class CustomerCardComponent {
       </ng-container>
       <ts-info [label]="'APP.travellers' | translate" [value]="travellers" [numeric]="false"></ts-info>
       <ts-info *ngIf="item.gatheringPoint?.name" [label]="'APP.gatheringPoint' | translate" [value]="item.gatheringPoint?.name" [numeric]="false"></ts-info>
-      <!-- an outing's ticket codes, admins only: the server sends a vendor none (25 Dec 2026, the owner: «اظهر كود التيكت للادمن في الحجز») -->
+      <!--
+        The ticket as the scanner shows it, admins only: the server sends a vendor neither (25 Dec 2026, the owner:
+        «اظهر كود التيكت للادمن في الحجز»). «رقم التذكرة» is the number on the customer's own ticket («كود التأكيد» in
+        their app) and the one the scanner takes; the serial numbers are an outing's codes, one per ticket.
+      -->
+      <ts-info *ngIf="item.ticketNumber" [label]="'APP.ticketNumber' | translate" [value]="'#' + item.ticketNumber" data-ticket-number></ts-info>
       <div *ngIf="item.ticketCodes?.length" class="ts-row ts-bk-codes" data-ticket-codes>
-        <span class="ts-row__label">{{ 'APP.rsTicketCode' | translate }}</span>
+        <span class="ts-row__label">{{ 'APP.scanSerials' | translate }}</span>
         <span class="ts-row__value ts-row__value--text">
           <bdi *ngFor="let c of item.ticketCodes" class="ts-scan-serial ts-num" [class.is-used]="c.isUsed" [attr.title]="c.isUsed ? ('APP.ticketUsed' | translate) : null">
             <i class="ti" [ngClass]="c.isUsed ? 'ti-check' : 'ti-ticket'"></i>{{ c.code }}
