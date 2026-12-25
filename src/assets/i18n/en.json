@@ -5237,5 +5237,26 @@
     "itemMore": "Show all operations ({{n}})",
     "showAll": "Show all",
     "less": "Less"
+  },
+  "TRN": {
+    "title": "App translation",
+    "subtitle": "The English your customers see. Correct it here",
+    "search": "Search in Arabic or English",
+    "searchHint": "A trip, a dish, a word...",
+    "show": "Show",
+    "show_all": "All",
+    "show_auto": "Automatic",
+    "show_edited": "Corrected by us",
+    "edited": "Corrected",
+    "none": "No translations yet. They show here once the server translates the products",
+    "noneFiltered": "No translation matches",
+    "edit": "Correct the translation",
+    "arabic": "Arabic text",
+    "english": "English translation",
+    "slots": "⟦0⟧ and ⟦1⟧ mark the numbers: the app puts the right number there. Keep them as they are.",
+    "empty": "Write the translation first",
+    "stillArabic": "The translation still has Arabic in it",
+    "lostSlots": "Check these number places: {{list}}",
+    "saved": "Saved. The app shows it within a minute"
   }
 }

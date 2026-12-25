@@ -187,6 +187,8 @@ export class AdminMoreComponent implements OnInit {
             { icon: 'ti ti-heart-handshake', label: 'APP.contracts', ...trip, route: '/a/more/contracts', perm: P.vendorContractView },
             // «سجل العمليات»: who added, changed or deleted what (24 Dec 2026)
             { icon: 'ti ti-history', label: 'OPS.title', ...nav, route: '/a/more/operations', perm: P.operationsLogView },
+            // «ترجمة الأبلكيشن»: the English the customers see (25 Dec 2026)
+            { icon: 'ti ti-language', label: 'TRN.title', ...nav, route: '/a/more/translations', perm: P.travelView },
             { icon: 'ti ti-lock', label: 'APP.users', ...nav, route: '/a/more/users', perm: P.usersView },
             { icon: 'ti ti-receipt', label: 'APP.financeSettings', ...hajj, route: '/a/more/finance-settings', perm: P.financialView },
             { icon: 'ti ti-percentage', label: 'APP.commissionPolicies', ...hajj, route: '/a/more/commission', perm: P.financialView },

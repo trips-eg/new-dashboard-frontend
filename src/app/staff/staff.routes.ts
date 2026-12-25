@@ -169,6 +169,14 @@ export const STAFF_ROUTES: Routes = [
     loadComponent: () => import('./operations/operations.component').then((c) => c.OperationsComponent)
   },
 
+  // ---- admin: «ترجمة الأبلكيشن», the English of the customer app (25 Dec 2026) ----
+  {
+    path: 'a/more/translations',
+    canActivate: [tripStarPermissionGuard],
+    data: { permission: 'Permissions.Travel.View' },
+    loadComponent: () => import('./translations/translations.component').then((c) => c.TranslationsComponent)
+  },
+
   // ---- admin: the services Trips pays for and their payments (19 Nov 2026) ----
   {
     path: 'a/more/subscriptions',

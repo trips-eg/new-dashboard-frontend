@@ -494,6 +494,18 @@ const STAFF_SUPPORT_USERS = {
       adminOnly: true
     },
     {
+      // «ترجمة الأبلكيشن» (25 Dec 2026): the English the customers see in the app
+      id: 'a-translations',
+      title: 'TRN.title',
+      type: 'item',
+      classes: 'nav-item',
+      url: '/a/more/translations',
+      icon: 'fas fa-language',
+      breadcrumbs: false,
+      permissions: [Permissions.TravelView],
+      adminOnly: true
+    },
+    {
       id: 'a-subscriptions',
       title: 'SUB.title',
       type: 'item',
