@@ -56,7 +56,7 @@ const newTicket = (): OutingTicket => ({
 });
 
 /** OutingTicketRequest ([FromBody], camelCase). */
-function ticketJson(t: OutingTicket) {
+export function ticketJson(t: OutingTicket) {
   return {
     ...(t.id != null ? { id: t.id } : {}),
     ticketType: t.type.trim(),
@@ -205,7 +205,7 @@ export function to24(t: string | null | undefined): string {
           <!-- A cinema: the price here is only the app's booking fee; the ticket itself is paid at the box office -->
           <p *ngIf="cinema" class="ts-muted ts-small" style="margin: -4px 0 10px"><i class="ti ti-info-circle"></i> {{ 'APP.cinemaTicketPriceHint' | translate }}</p>
           <div class="ts-two">
-            <ts-field [label]="'APP.discountPercent' | translate" [number]="true" suffix="%" [value]="t.discount == null ? '' : num(t.discount)" (valueChange)="t.discount = amount($event)"></ts-field>
+            <ts-field [label]="'APP.discountPercent' | translate" [number]="true" suffix="%" [hint]="'APP.optional' | translate" [value]="t.discount == null ? '' : num(t.discount)" (valueChange)="t.discount = amount($event)"></ts-field>
             <ts-field [label]="'APP.foreignPrice' | translate" [number]="true" [hint]="'APP.optional' | translate" [value]="t.foreign == null ? '' : num(t.foreign)" (valueChange)="t.foreign = amount($event)"></ts-field>
           </div>
           <div class="ts-two">
