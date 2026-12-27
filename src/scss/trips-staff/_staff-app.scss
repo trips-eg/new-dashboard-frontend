@@ -1795,6 +1795,12 @@ a.ts-row.is-link {
   background: var(--ts-pend-bg);
 }
 
+.ts-not-updated {
+  align-items: center;
+  flex-wrap: wrap;
+  color: var(--ts-pend-ink);
+}
+
 .ts-note--danger {
   border-color: var(--ts-danger-line);
   background: var(--ts-danger-soft);

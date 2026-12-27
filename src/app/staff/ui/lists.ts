@@ -20,7 +20,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import { Subscription, debounceTime, Subject, switchMap, catchError, of } from 'rxjs';
 import { FilterCondition, FilterField, FilterOption, FilterSchema, FiltersApi, PagedList, StaffQuery, optionLabel, withFilters } from '../core/query';
 import { apiDate, dayGroup, fmtDay, latinDigits, parseDate } from '../core/format';
-import { EmptyComponent, ErrorComponent, LoadingComponent, StaffText, TsFormatPipe } from './kit';
+import { EmptyComponent, ErrorComponent, NotUpdatedComponent, LoadingComponent, StaffText, TsFormatPipe } from './kit';
 
 /** SearchField. */
 @Component({
@@ -131,10 +131,11 @@ export class TicketComponent {
 @Component({
   selector: 'ts-paged-list',
   standalone: true,
-  imports: [CommonModule, TranslateModule, LoadingComponent, EmptyComponent, ErrorComponent],
+  imports: [CommonModule, TranslateModule, LoadingComponent, EmptyComponent, ErrorComponent, NotUpdatedComponent],
   template: `
     <ts-loading *ngIf="list.loading && !list.items.length"></ts-loading>
     <ts-error *ngIf="list.error && !list.items.length" [error]="list.error" (retry)="list.refresh()"></ts-error>
+    <ts-not-updated *ngIf="list.error && list.items.length" (retry)="list.refresh()"></ts-not-updated>
     <ng-container *ngIf="!list.loading && !list.error && !list.items.length">
       <ts-empty
         *ngIf="list.filtered"

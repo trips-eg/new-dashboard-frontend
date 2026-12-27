@@ -1,3 +1,4 @@
+import { SKIP_SPINNER } from 'src/app/shared/interceptors/http.interceptor';
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { BehaviorSubject, Observable, map } from 'rxjs';
@@ -276,7 +277,8 @@ export class StaffAnalyticsService {
   }
 
   private get<T>(path: string, params?: HttpParams): Observable<T> {
-    return this.http.get<{ data: T }>(this.base + path, { params }).pipe(map((res) => res.data));
+    // Each card shows its own loading state, so the full-screen spinner stays off (27 Dec 2026)
+    return this.http.get<{ data: T }>(this.base + path, { params, headers: { [SKIP_SPINNER]: '1' } }).pipe(map((res) => res.data));
   }
 
   overview(r: Range): Observable<Overview> {

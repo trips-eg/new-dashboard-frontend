@@ -15,6 +15,7 @@ import { VendorDetailComponent } from './../pages/settings/vendors/vendor-detail
 import { StaffHomeComponent } from '../pages/staff-analytics/staff-home/staff-home.component';
 
 import { Router } from '@angular/router';
+import { isGateAccount, isPartnerAccount } from 'src/app/shared/model/partner';
 
 @Component({
   selector: 'app-default',
@@ -28,6 +29,9 @@ export class DefaultComponent implements OnInit {
   companyId: any;
   /** The old detailed sections under the home: shown from tablet width up, a tap away on a phone. */
   showDetails = typeof window === 'undefined' || window.innerWidth >= 992;
+
+  /** The details are the company's money: not for a partner's scanner account, and the server refuses it (27 Dec 2026). */
+  readonly gate: boolean;
 
   profileCard = [
     {
@@ -106,6 +110,7 @@ export class DefaultComponent implements OnInit {
   ) {
     debugger;
     this.companyId = this._configSer.vendorId();
+    this.gate = isGateAccount(isPartnerAccount(this._configSer.userRoles(), this.companyId), this._configSer.userPermissions());
   }
   ngOnInit(): void {}
 

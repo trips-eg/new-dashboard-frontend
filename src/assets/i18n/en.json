@@ -1937,6 +1937,7 @@
     "searchHistorySourceNote": "Before search tracking: counts are customers per word",
     "demandGaps": "Demand gaps",
     "demandGapsHint": "Searched words with no results",
+    "notUpdated": "Couldn't update. This is the last data we got",
     "nothingHereYet": "Nothing here yet",
     "searchesN": "{{n}} searches",
     "topSellers": "Top sellers",

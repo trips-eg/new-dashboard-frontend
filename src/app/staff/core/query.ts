@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, Subscription, map, of, shareReplay } from 'rxjs';
 import { StaffHttp } from './staff-http';
+import { LastAnswers } from './last-answers';
 
 /** The filter operators, sent as camelCase strings (FilterOperatorJsonConverter in C#). */
 export type FilterOp =
@@ -220,6 +221,8 @@ export class PagedList<T> {
   hasNext = false;
   loading = true;
   loadingMore = false;
+  /** The rows shown are the last ones read while the new ones load. */
+  updating = false;
   error: unknown = null;
   summary: any = null;
 
@@ -243,7 +246,21 @@ export class PagedList<T> {
         // A broken saved query starts clean
       }
     }
+    const last = this.snapshotKey(this.query) && LastAnswers.read<ListResult<T>>(this.snapshotKey(this.query)!);
+    if (last) this.show(last.value);
     this.refresh();
+  }
+
+  /** One per list and filters; the lists that don't keep their filters have none. */
+  private snapshotKey(q: StaffQuery): string | null {
+    return this.storageKey ? `list|${this.storageKey}|${JSON.stringify({ ...q, pageIndex: 1 })}` : null;
+  }
+
+  private show(r: ListResult<T>): void {
+    this.items = [...r.page.data];
+    this.total = r.page.itemsCount;
+    this.hasNext = r.page.hasNextPage;
+    this.summary = r.summary ?? null;
   }
 
   private persist(): void {
@@ -259,26 +276,29 @@ export class PagedList<T> {
   refresh(): void {
     this.sub?.unsubscribe();
     this.loading = this.items.length === 0;
+    this.updating = !this.loading;
+    this.loadingMore = false;
     this.error = null;
     const q = { ...this.query, pageIndex: 1 };
     this.sub = this.fetch(q).subscribe({
       next: (r) => {
-        this.items = [...r.page.data];
-        this.total = r.page.itemsCount;
-        this.hasNext = r.page.hasNextPage;
-        this.summary = r.summary ?? null;
+        this.show(r);
         this.query = q;
         this.loading = false;
+        this.updating = false;
+        const key = this.snapshotKey(q);
+        if (key) LastAnswers.write(key, r);
       },
       error: (e) => {
         this.error = e;
         this.loading = false;
+        this.updating = false;
       }
     });
   }
 
   loadMore(): void {
-    if (!this.hasNext || this.loadingMore || this.loading) return;
+    if (!this.hasNext || this.loadingMore || this.loading || this.updating) return;
     this.loadingMore = true;
     const next = { ...this.query, pageIndex: this.query.pageIndex + 1 };
     this.sub = this.fetch(next).subscribe({

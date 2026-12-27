@@ -15,8 +15,8 @@
         </div>
         <h1 id="home-hero-title" class="ts-hero__title">
           {{
-            (admin?.overview?.today?.instaPayPending ?? 0) > 0
-              ? ('STAFF_UI.INSTAPAY_WAITING' | translate: { n: fmtNum(admin?.overview?.today?.instaPayPending) })
+            (overview.value?.today?.instaPayPending ?? 0) > 0
+              ? ('STAFF_UI.INSTAPAY_WAITING' | translate: { n: fmtNum(overview.value?.today?.instaPayPending) })
               : ('STAFF_UI.ALL_CAUGHT_UP' | translate)
           }}
         </h1>
@@ -55,43 +55,43 @@
       </svg>
     </section>
 
-    <ng-container *ngTemplateOutlet="state"></ng-container>
+    <ng-container *ngTemplateOutlet="state; context: { $implicit: overview }"></ng-container>
 
-    <ng-container *ngIf="admin && !loading">
+    <ng-container *ngIf="overview.value as home">
       <div class="ts-kpi-grid">
         <ts-kpi
           [label]="'STAFF_UI.BOOKINGS_TODAY' | translate"
           icon="ti ti-ticket"
           tone="info"
-          [value]="fmtNum(admin.overview.today.bookings)"
-          [delta]="admin.overview.today.bookingsChangePct"
-          [spark]="spark(admin.daily, 'bookings')"
+          [value]="fmtNum(home.today.bookings)"
+          [delta]="home.today.bookingsChangePct"
+          [spark]="spark(daily.value, 'bookings')"
           link="/all-reservations"
         ></ts-kpi>
         <ts-kpi
           [label]="'STAFF_UI.REVENUE_PERIOD' | translate"
           icon="ti ti-cash"
           tone="revenue"
-          [value]="fmtCompact(kpi(admin.overview, 'revenue')?.value)"
-          [delta]="kpi(admin.overview, 'revenue')?.changePct ?? null"
-          [spark]="spark(admin.daily, 'revenue')"
+          [value]="fmtCompact(kpi(home, 'revenue')?.value)"
+          [delta]="kpi(home, 'revenue')?.changePct ?? null"
+          [spark]="spark(daily.value, 'revenue')"
           link="/walletTransactions"
         ></ts-kpi>
         <ts-kpi
           [label]="'STAFF_UI.ACTIVE_USERS' | translate"
           icon="ti ti-users"
           tone="neutral"
-          [value]="fmtNum(admin.overview.today.activeUsersToday)"
+          [value]="fmtNum(home.today.activeUsersToday)"
           link="/customers"
         ></ts-kpi>
         <ts-kpi
           [label]="'STAFF_UI.DUE_TO_VENDORS' | translate"
           icon="ti ti-wallet"
           tone="pending"
-          [value]="fmtCompact(admin.overview.today.settlementsDueAmount)"
+          [value]="fmtCompact(home.today.settlementsDueAmount)"
           [footnote]="
-            (admin.overview.today.settlementsOverdue60 ?? 0) > 0
-              ? ('STAFF_UI.OVERDUE_COUNT' | translate: { n: fmtNum(admin.overview.today.settlementsOverdue60) })
+            (home.today.settlementsOverdue60 ?? 0) > 0
+              ? ('STAFF_UI.OVERDUE_COUNT' | translate: { n: fmtNum(home.today.settlementsOverdue60) })
               : null
           "
           link="/vendor-settlements"
@@ -133,7 +133,7 @@
             <span class="ts-action-row__text">
               <strong>{{ 'STAFF_UI.INSTAPAY_TO_REVIEW' | translate }}</strong>
             </span>
-            <span class="ts-action-row__count" style="color: var(--ts-pend-ink)">{{ fmtNum(admin.overview.today.instaPayPending) }}</span>
+            <span class="ts-action-row__count" style="color: var(--ts-pend-ink)">{{ fmtNum(home.today.instaPayPending) }}</span>
             <i class="ti ti-chevron-right ts-action-row__chev" aria-hidden="true"></i>
           </a>
           <a class="ts-action-row" routerLink="/a/products/approvals">
@@ -143,7 +143,7 @@
             <span class="ts-action-row__text">
               <strong>{{ 'STAFF_UI.PRODUCTS_TO_REVIEW' | translate }}</strong>
             </span>
-            <span class="ts-action-row__count" style="color: var(--ts-teal)">{{ fmtNum(admin.overview.today.productsPendingReview) }}</span>
+            <span class="ts-action-row__count" style="color: var(--ts-teal)">{{ fmtNum(home.today.productsPendingReview) }}</span>
             <i class="ti ti-chevron-right ts-action-row__chev" aria-hidden="true"></i>
           </a>
           <a class="ts-action-row" routerLink="/a/more/custom-requests">
@@ -155,7 +155,7 @@
               <small>{{ 'STAFF_UI.OVER_12_HOURS' | translate }}</small>
             </span>
             <span class="ts-action-row__count" style="color: var(--ts-marketing)">
-              {{ fmtNum(admin.overview.today.customRequestsNoOffers) }}
+              {{ fmtNum(home.today.customRequestsNoOffers) }}
             </span>
             <i class="ti ti-chevron-right ts-action-row__chev" aria-hidden="true"></i>
           </a>
@@ -166,7 +166,7 @@
             <span class="ts-action-row__text">
               <strong>{{ 'STAFF_UI.REVIEWS_TO_REPLY' | translate }}</strong>
             </span>
-            <span class="ts-action-row__count" style="color: var(--ts-hajj)">{{ fmtNum(admin.overview.today.reviewsToReply) }}</span>
+            <span class="ts-action-row__count" style="color: var(--ts-hajj)">{{ fmtNum(home.today.reviewsToReply) }}</span>
             <i class="ti ti-chevron-right ts-action-row__chev" aria-hidden="true"></i>
           </a>
           <a class="ts-action-row" routerLink="/a/more/settlements">
@@ -175,11 +175,11 @@
             </span>
             <span class="ts-action-row__text">
               <strong>{{ 'STAFF_UI.SETTLEMENTS_OVERDUE' | translate }}</strong>
-              <small *ngIf="admin.overview.today.settlementsOverdue60Amount != null">
-                {{ fmtNum(admin.overview.today.settlementsOverdue60Amount) }} {{ 'STAFF_UI.EGP' | translate }}
+              <small *ngIf="home.today.settlementsOverdue60Amount != null">
+                {{ fmtNum(home.today.settlementsOverdue60Amount) }} {{ 'STAFF_UI.EGP' | translate }}
               </small>
             </span>
-            <span class="ts-action-row__count" style="color: var(--ts-trip)">{{ fmtNum(admin.overview.today.settlementsOverdue60) }}</span>
+            <span class="ts-action-row__count" style="color: var(--ts-trip)">{{ fmtNum(home.today.settlementsOverdue60) }}</span>
             <i class="ti ti-chevron-right ts-action-row__chev" aria-hidden="true"></i>
           </a>
         </section>
@@ -192,9 +192,11 @@
             </div>
             <a class="ts-section__action" routerLink="/analytics/overview">{{ 'STAFF_UI.DETAILS' | translate }}</a>
           </div>
+          <ng-container *ngTemplateOutlet="card; context: { $implicit: monthly, retry: retryMonthly }"></ng-container>
           <ts-trend-chart
-            [values]="spark(admin.monthly, 'bookings')"
-            [labels]="labels(admin.monthly)"
+            *ngIf="monthly.value"
+            [values]="spark(monthly.value, 'bookings')"
+            [labels]="labels(monthly.value)"
             [ariaLabel]="'STAFF_UI.BOOKINGS_PER_MONTH' | translate"
           ></ts-trend-chart>
         </section>
@@ -205,10 +207,11 @@
           <div class="ts-section__head">
             <div class="ts-section__title">
               <h2>{{ 'STAFF_UI.REVENUE_BY_MODULE' | translate }}</h2>
-              <p>{{ fmtCompact(kpi(admin.overview, 'revenue')?.value) }} {{ 'STAFF_UI.EGP' | translate }}</p>
+              <p>{{ fmtCompact(kpi(home, 'revenue')?.value) }} {{ 'STAFF_UI.EGP' | translate }}</p>
             </div>
           </div>
-          <ts-share-bar [parts]="shareParts"></ts-share-bar>
+          <ng-container *ngTemplateOutlet="card; context: { $implicit: modules, retry: retryModules }"></ng-container>
+          <ts-share-bar *ngIf="modules.value" [parts]="shareParts"></ts-share-bar>
         </section>
 
         <section class="ts-section">
@@ -218,8 +221,9 @@
             </div>
             <a class="ts-section__action" routerLink="/analytics/sales">{{ 'STAFF_UI.SEE_ALL' | translate }}</a>
           </div>
-          <p class="ts-empty-note" *ngIf="!admin.top.length">{{ 'STAFF_UI.NOTHING_YET' | translate }}</p>
-          <div class="ts-rank" *ngFor="let r of admin.top">
+          <ng-container *ngTemplateOutlet="card; context: { $implicit: top, retry: retryTop }"></ng-container>
+          <p class="ts-empty-note" *ngIf="top.value && !top.value.length">{{ 'STAFF_UI.NOTHING_YET' | translate }}</p>
+          <div class="ts-rank" *ngFor="let r of top.value">
             <div class="ts-rank__top">
               <span class="ts-rank__dot" [style.background]="moduleOf(r.itemType).color"></span>
               <span class="ts-rank__name">
@@ -229,7 +233,7 @@
               <span class="ts-rank__num">{{ fmtNum(r.bookings) }}</span>
             </div>
             <ts-progress
-              [value]="admin.top[0].bookings ? r.bookings / admin.top[0].bookings : 0"
+              [value]="top.value?.[0]?.bookings ? r.bookings / top.value![0].bookings : 0"
               [color]="moduleOf(r.itemType).color"
             ></ts-progress>
           </div>
@@ -262,9 +266,9 @@
       </svg>
     </section>
 
-    <ng-container *ngTemplateOutlet="state"></ng-container>
+    <ng-container *ngTemplateOutlet="state; context: { $implicit: vendorHome }"></ng-container>
 
-    <ng-container *ngIf="vendor && !loading">
+    <ng-container *ngIf="vendorHome.value as vendor">
       <div class="ts-kpi-grid">
         <ts-kpi
           [label]="'STAFF_UI.BOOKINGS_TODAY' | translate"
@@ -285,6 +289,7 @@
           [delta]="kpi(vendor.month, 'bookings')?.changePct ?? null"
         ></ts-kpi>
         <ts-kpi
+          *ngIf="!gate"
           [label]="'STAFF_UI.REMAINING_FOR_ME' | translate"
           icon="ti ti-wallet"
           tone="revenue"
@@ -309,7 +314,7 @@
           <div class="ts-section__title">
             <h2>{{ 'STAFF_UI.LEAVING_TODAY_TITLE' | translate }}</h2>
           </div>
-          <a class="ts-section__action" routerLink="/v/bookings">{{ 'STAFF_UI.SEE_ALL' | translate }}</a>
+          <a class="ts-section__action" routerLink="/v/bookings" *ngIf="canBookings">{{ 'STAFF_UI.SEE_ALL' | translate }}</a>
         </div>
         <div class="ts-empty" *ngIf="!vendor.departures.length">
           <i class="ti ti-calendar-event" aria-hidden="true"></i>
@@ -332,17 +337,33 @@
     </ng-container>
   </ng-container>
 
-  <ng-template #state>
-    <div class="ts-kpi-grid" *ngIf="loading" aria-busy="true">
+  <!-- The page's main numbers: the skeleton first, then the error, or a note over the last numbers when new ones did not come -->
+  <ng-template #state let-data>
+    <div class="ts-kpi-grid" *ngIf="data.loading && !data.value" aria-busy="true">
       <div class="ts-skeleton"></div>
       <div class="ts-skeleton"></div>
       <div class="ts-skeleton"></div>
       <div class="ts-skeleton"></div>
     </div>
-    <div class="ts-error" *ngIf="failed" role="alert">
+    <ts-not-updated *ngIf="data.failed && data.value" (retry)="load()"></ts-not-updated>
+    <div class="ts-error" *ngIf="data.failed && !data.value" role="alert">
       <i class="ti ti-alert-triangle" aria-hidden="true"></i>
       <span>{{ 'STAFF_UI.LOAD_FAILED' | translate }}</span>
       <button type="button" class="btn btn-secondary" (click)="load()">
+        <i class="ti ti-refresh" aria-hidden="true"></i>
+        {{ 'STAFF_UI.RETRY' | translate }}
+      </button>
+    </div>
+  </ng-template>
+
+  <!-- One card's own loading and error, the others stay -->
+  <ng-template #card let-data let-retry="retry">
+    <div class="ts-skeleton" *ngIf="data.loading && !data.value" aria-busy="true"></div>
+    <ts-not-updated *ngIf="data.failed && data.value" (retry)="retry()"></ts-not-updated>
+    <div class="ts-error" *ngIf="data.failed && !data.value" role="alert">
+      <i class="ti ti-alert-triangle" aria-hidden="true"></i>
+      <span>{{ 'STAFF_UI.LOAD_FAILED' | translate }}</span>
+      <button type="button" class="btn btn-secondary" (click)="retry()">
         <i class="ti ti-refresh" aria-hidden="true"></i>
         {{ 'STAFF_UI.RETRY' | translate }}
       </button>

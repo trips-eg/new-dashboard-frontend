@@ -356,6 +356,24 @@ export class ErrorComponent {
   @Output() retry = new EventEmitter<void>();
 }
 
+/** «Couldn't update, these are the last numbers»: over data that is shown from before (27 Dec 2026). */
+@Component({
+  selector: 'ts-not-updated',
+  standalone: true,
+  imports: [TranslateModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="ts-note ts-note--pending ts-not-updated" role="status">
+      <i class="ti ti-wifi-off" aria-hidden="true"></i>
+      <span>{{ 'APP.notUpdated' | translate }}</span>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="retry.emit()">{{ 'APP.retry' | translate }}</button>
+    </div>
+  `
+})
+export class NotUpdatedComponent {
+  @Output() retry = new EventEmitter<void>();
+}
+
 export const KIT = [
   TsFormatPipe,
   ArEnPipe,
@@ -371,5 +389,6 @@ export const KIT = [
   GroupLabelComponent,
   LoadingComponent,
   EmptyComponent,
-  ErrorComponent
+  ErrorComponent,
+  NotUpdatedComponent
 ] as const;

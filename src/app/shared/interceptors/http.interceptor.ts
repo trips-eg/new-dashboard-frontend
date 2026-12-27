@@ -7,6 +7,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
 import { NgxSpinnerService } from 'ngx-spinner'; // Import NgxSpinnerService
 import { Router } from '@angular/router';
+import { retryReads } from './retry-reads';
 import { MARKET_HEADER, storedMarket } from 'src/app/staff/core/market-store';
 
 /** Header a request sets to skip the full-screen spinner; removed before the request leaves. */
@@ -60,10 +61,14 @@ export class HttpInterceptorInterceptor implements HttpInterceptor {
       });
     }
 
+    // On a weak line a request that only reads is sent again by itself (27 Dec 2026)
+    const signedInAs = (jwt: string | null) => () => this._configService.UserToken() === jwt;
     return next.handle(authReq).pipe(
+      retryReads(authReq, signedInAs(token)),
       catchError((err) => {
         // An expired access token: renew it with the saved refresh token and send the request once more.
-        // When the session can't be renewed, sign in again.
+        // When the server refuses to renew it, sign in again; when the server was not reached, the session may still be
+        // good: refreshSession fails with that error and nobody is signed out (27 Dec 2026).
         if (err instanceof HttpErrorResponse && err.status === 401 && token) {
           return this._configService.refreshSession().pipe(
             switchMap((fresh) => {
@@ -71,7 +76,8 @@ export class HttpInterceptorInterceptor implements HttpInterceptor {
                 this._configService.Logout();
                 return throwError(() => err);
               }
-              return next.handle(authReq.clone({ setHeaders: { Authorization: `Bearer ${fresh}` } }));
+              const again = authReq.clone({ setHeaders: { Authorization: `Bearer ${fresh}` } });
+              return next.handle(again).pipe(retryReads(again, signedInAs(fresh)));
             })
           );
         }

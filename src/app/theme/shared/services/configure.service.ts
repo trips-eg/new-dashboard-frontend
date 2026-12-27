@@ -1,7 +1,8 @@
 import { HttpBackend, HttpClient } from '@angular/common/http';
 import { Injectable, Injector } from '@angular/core';
 import { Router } from '@angular/router';
-import { BehaviorSubject, Observable, catchError, finalize, map, of, shareReplay } from 'rxjs';
+import { BehaviorSubject, Observable, catchError, finalize, map, of, shareReplay, throwError } from 'rxjs';
+import { LastAnswers } from 'src/app/staff/core/last-answers';
 import { environment } from 'src/environments/environment';
 
 @Injectable({
@@ -55,6 +56,7 @@ export class ConfigureService {
 
   /** remember: the choice at sign-in; a renewed session keeps the choice it was made with. */
   public setUser(user: any, remember: boolean = this.isRemembered()) {
+    if (this.User()?.username !== user?.username) LastAnswers.clear();
     const [keep, drop] = remember ? [localStorage, sessionStorage] : [sessionStorage, localStorage];
     drop.removeItem('user');
     drop.removeItem('token');
@@ -66,6 +68,7 @@ export class ConfigureService {
   /**
    * A new access token from the saved refresh token (each refresh token works once, and the answer carries the next).
    * Requests that fail together share one renewal. Emits the new token, or null when the session can't be renewed.
+   * Fails when the server was not reached or broke: that says nothing about the session (27 Dec 2026).
    */
   refreshSession(): Observable<string | null> {
     const refreshToken = this.User()?.refreshToken;
@@ -76,7 +79,7 @@ export class ConfigureService {
         this.setUser(res.data);
         return res.data.token as string;
       }),
-      catchError(() => of(null)),
+      catchError((e) => (e?.status === 0 || e?.status >= 500 ? throwError(() => e) : of(null))),
       finalize(() => (this.refreshing = null)),
       shareReplay(1)
     );
@@ -178,6 +181,7 @@ export class ConfigureService {
     // The saved refresh token stops working on the server too; signing out never waits for it
     const refreshToken = this.User()?.refreshToken;
     if (refreshToken) this.http.post(`${environment.apiUrl}Authentication/RevokeToken/`, { token: refreshToken }).subscribe({ error: () => {} });
+    LastAnswers.clear();
     localStorage.clear();
     sessionStorage.clear();
     this.notifyUserStateChange(); // Notify components of user state change

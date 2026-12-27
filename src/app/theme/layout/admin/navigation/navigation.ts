@@ -1,3 +1,4 @@
+import { isPartnerAccount } from 'src/app/shared/model/partner';
 import { Injectable } from '@angular/core';
 import { ConfigureService } from 'src/app/theme/shared/services/configure.service';
 import { BehaviorSubject } from 'rxjs';
@@ -1283,7 +1284,7 @@ export class NavigationItem {
     const userPermissions = this._configService.userPermissions();
     const user = this._configService.User();
     const userRoles = this._configService.userRoles();
-    const isVendor = userRoles.some((role: string) => role.startsWith('Vendor.'));
+    const isVendor = isPartnerAccount(userRoles, user?.companyId);
     console.log('User Permissions:....................', userPermissions);
     if (!user || !userPermissions) {
       return [];

@@ -1,3 +1,4 @@
+import { isPartnerAccount } from 'src/app/shared/model/partner';
 import { StaffCustomerInsightsComponent } from '../staff-customer-insights/staff-customer-insights.component';
 import { StaffProductViewsComponent } from '../staff-product-views/staff-product-views.component';
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
@@ -83,7 +84,7 @@ export class StaffAnalyticsComponent implements OnInit {
   private readonly translate = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly isVendor = this.config.userRoles().some((r: string) => r.startsWith('Vendor.'));
+  readonly isVendor = isPartnerAccount(this.config.userRoles(), this.config.vendorId());
   readonly canCoupons = this.config.userPermissions().includes('Permissions.Coupons.Create');
   readonly companyId: number | null = this.config.vendorId();
 

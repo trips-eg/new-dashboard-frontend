@@ -1973,6 +1973,7 @@
     "searchHistorySourceNote": "قبل بداية تتبع البحث: الرقم هو عدد العملاء لكل كلمة",
     "demandGaps": "طلب من غير منتجات",
     "demandGapsHint": "كلمات اتدوّر عليها ومالهاش نتايج",
+    "notUpdated": "مقدرناش نحدّث، دي آخر بيانات وصلت",
     "nothingHereYet": "مفيش حاجة هنا لسه",
     "searchesN": "{{n}} بحث",
     "topSellers": "الأكتر مبيعًا",
