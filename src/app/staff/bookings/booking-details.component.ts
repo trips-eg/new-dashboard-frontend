@@ -35,7 +35,7 @@ import { BOOKING_PARTS } from './booking-parts';
           <button *ngIf="b.actions.canCancelPaidInstaPay" type="button" class="btn btn-outline-danger" [disabled]="busy" (click)="openInstaCancel()">
             <i class="ti ti-x"></i>{{ 'APP.cancelBooking' | translate }}
           </button>
-          <button *ngIf="b.actions.canConfirmPending" type="button" class="btn btn-primary" [disabled]="busy" (click)="confirmPending()">
+          <button *ngIf="b.actions.canConfirmPending && !b.actions.canConfirmInstaPay" type="button" class="btn btn-primary" [disabled]="busy" (click)="confirmPending()">
             <i [class]="busy ? 'pi pi-spin pi-spinner' : 'ti ti-check'"></i>{{ 'APP.bkConfirmPending' | translate }}
           </button>
         </ng-container>
