@@ -214,6 +214,9 @@ export type PageFetcher<T> = (q: StaffQuery) => Observable<ListResult<T>>;
  * The state of one paged list: search, presets, filters, sort, refresh and "load more" (PagedListController in the
  * app). The last filters are kept in localStorage per list (filters.<key>) like the app keeps them on the device.
  */
+/** The most rows the backend answers in one page (StaffQuery.MaxPageSize). */
+const MAX_PAGE_SIZE = 100;
+
 export class PagedList<T> {
   query: StaffQuery;
   items: T[] = [];
@@ -294,6 +297,29 @@ export class PagedList<T> {
         this.loading = false;
         this.updating = false;
       }
+    });
+  }
+
+  /**
+   * The same rows read again in place (28 Dec 2026): no spinner, no jump back to the first page, and a failure leaves
+   * the list as it is. A list scrolled past what one request may carry (100 rows) is left alone until it is refreshed.
+   */
+  refreshQuiet(): void {
+    if (this.loading || this.updating || this.loadingMore) return;
+    const pages = this.query.pageIndex;
+    const pageSize = pages * this.query.pageSize;
+    if (pageSize > MAX_PAGE_SIZE) return;
+    const q = this.query;
+    this.sub?.unsubscribe();
+    this.sub = this.fetch({ ...q, pageIndex: 1, pageSize }).subscribe({
+      next: (r) => {
+        if (this.query !== q) return;
+        this.show(r);
+        this.error = null;
+        const key = pages === 1 ? this.snapshotKey(q) : null;
+        if (key) LastAnswers.write(key, r);
+      },
+      error: () => undefined
     });
   }
 

@@ -8,6 +8,7 @@ import { StaffSession } from '../core/session';
 import { fmtClock } from '../core/format';
 import { BookingDetails, BookingItem, BookingRow, BookingsApi } from './bookings-api';
 import { BOOKING_MODULES, BookingCardComponent, ItemCardComponent, MoneyCardComponent, billAmount, itemTime, itemWhen, itemWhenLabel } from './booking-parts';
+import { BookingWatch } from './booking-watch';
 import { BookingsComponent } from './bookings.component';
 
 /**
@@ -28,7 +29,8 @@ describe('bookings: bill, time and restaurant orders (20 Dec 2026)', () => {
         { provide: ActivatedRoute, useValue: { snapshot: { data: {}, params: {}, paramMap: { get: () => null } } } },
         { provide: StaffSession, useValue: { can: () => true, isVendor: false } },
         { provide: BookingsApi, useValue: { list: () => of({ page: { items: [], total: 0 } }) } },
-        { provide: FiltersApi, useValue: { schema: () => of(null) } }
+        { provide: FiltersApi, useValue: { schema: () => of(null) } },
+        { provide: BookingWatch, useValue: { changed: of(), sound: true } }
       ]
     });
   });

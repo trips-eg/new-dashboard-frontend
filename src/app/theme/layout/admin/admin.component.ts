@@ -6,6 +6,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PrimeNGConfig } from 'primeng/api';
 
 // Project import
+import { BookingWatch } from 'src/app/staff/bookings/booking-watch';
 import { BerryConfig } from '../../../app-config';
 
 @Component({
@@ -19,6 +20,7 @@ export class AdminComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
   private readonly primeConfig = inject(PrimeNGConfig);
+  private readonly bookings = inject(BookingWatch);
   // public props
   berryConfig;
   navCollapsed: boolean;
@@ -50,7 +52,9 @@ export class AdminComponent {
     this.router.events.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((event) => {
       if ((event instanceof NavigationEnd || event instanceof NavigationSkipped) && this.navCollapsedMob) this.closeMenu(false);
     });
+    this.bookings.start();
     this.destroyRef.onDestroy(() => {
+      this.bookings.stop();
       this.renderer.removeClass(this.document.body, 'dashboard-layout');
       this.renderer.removeClass(this.document.body, 'dashboard-menu-open');
       this.primeConfig.zIndex = originalZIndex;
