@@ -5,6 +5,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { forkJoin } from 'rxjs';
 import { CardData } from 'src/app/staff/core/last-answers';
+import { NeedsDatesApi } from 'src/app/staff/products/needs-dates-api';
 import { NotUpdatedComponent } from 'src/app/staff/ui/kit';
 import { isGateAccount, isPartnerAccount } from 'src/app/shared/model/partner';
 import { ConfigureService } from 'src/app/theme/shared/services/configure.service';
@@ -45,6 +46,7 @@ export class StaffHomeComponent implements OnInit, OnDestroy {
   private readonly config = inject(ConfigureService);
   private readonly translate = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
+  readonly needsDates = inject(NeedsDatesApi);
 
   readonly companyId = this.config.vendorId();
   readonly isVendor = isPartnerAccount(this.config.userRoles(), this.companyId);
@@ -73,6 +75,7 @@ export class StaffHomeComponent implements OnInit, OnDestroy {
     this.setToday();
     this.translate.onLangChange.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.setToday());
     this.load();
+    if (!this.isVendor) this.needsDates.loadCount();
   }
 
   setPeriod(p: RangeKey): void {

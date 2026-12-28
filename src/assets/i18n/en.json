@@ -5281,6 +5281,7 @@
   },
   "NEEDSDATES": {
     "title": "To renew or stop",
+    "cardHint": "Their dates are over or missing, and customers still see them",
     "hint": "Products customers still see but can't book: their dates are over, or they have none. Renew the dates or stop the product.",
     "all": "All",
     "none": "All good, nothing needs renewing or stopping",

@@ -55,6 +55,21 @@
       </svg>
     </section>
 
+    <!-- 28 Dec 2026: the products to renew or stop, first card of the home (as on the Partners admin home); gone when there are none -->
+    <section class="ts-section ts-section--flush" *ngIf="needsDates.count$ | async as n">
+      <a class="ts-action-row" data-needs-dates routerLink="/a/products/needs-dates">
+        <span class="ts-action-row__icon" style="background: var(--ts-danger-soft); color: var(--ts-danger)">
+          <i class="ti ti-calendar-x" aria-hidden="true"></i>
+        </span>
+        <span class="ts-action-row__text">
+          <strong>{{ 'NEEDSDATES.title' | translate }}</strong>
+          <small>{{ 'NEEDSDATES.cardHint' | translate }}</small>
+        </span>
+        <span class="ts-action-row__count" style="color: var(--ts-danger)">{{ fmtNum(n) }}</span>
+        <i class="ti ti-chevron-right ts-action-row__chev" aria-hidden="true"></i>
+      </a>
+    </section>
+
     <ng-container *ngTemplateOutlet="state; context: { $implicit: overview }"></ng-container>
 
     <ng-container *ngIf="overview.value as home">
