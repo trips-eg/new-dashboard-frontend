@@ -284,6 +284,20 @@ export class CustomerCardComponent {
       </ng-container>
       <ts-info [label]="'APP.travellers' | translate" [value]="travellers" [numeric]="false"></ts-info>
       <ts-info *ngIf="item.gatheringPoint?.name" [label]="'APP.gatheringPoint' | translate" [value]="item.gatheringPoint?.name" [numeric]="false"></ts-info>
+      <!--
+        The ticket as the scanner shows it, admins only: the server sends a vendor neither (25 Dec 2026, the owner:
+        «اظهر كود التيكت للادمن في الحجز»). «رقم التذكرة» is the number on the customer's own ticket («كود التأكيد» in
+        their app) and the one the scanner takes; the serial numbers are an outing's codes, one per ticket.
+      -->
+      <ts-info *ngIf="item.ticketNumber" [label]="'APP.ticketNumber' | translate" [value]="'#' + item.ticketNumber" data-ticket-number></ts-info>
+      <div *ngIf="item.ticketCodes?.length" class="ts-row ts-bk-codes" data-ticket-codes>
+        <span class="ts-row__label">{{ 'APP.scanSerials' | translate }}</span>
+        <span class="ts-row__value ts-row__value--text">
+          <bdi *ngFor="let c of item.ticketCodes" class="ts-scan-serial ts-num" [class.is-used]="c.isUsed" [attr.title]="c.isUsed ? ('APP.ticketUsed' | translate) : null">
+            <i class="ti" [ngClass]="c.isUsed ? 'ti-check' : 'ti-ticket'"></i>{{ c.code }}
+          </bdi>
+        </span>
+      </div>
       <!-- a restaurant order (20 Dec 2026): its kind, ticket, what is paid at the restaurant, and the customer's rating -->
       <ng-container *ngIf="item.restaurant as r">
         <ts-info [label]="'APP.bkRestKind' | translate" [value]="r.kind" [numeric]="false"></ts-info>
@@ -307,6 +321,10 @@ export class CustomerCardComponent {
     `
       .ts-bk-rating .ts-row__value { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
       .ts-bk-rating__note { font-size: 12.5px; text-align: end; white-space: normal; }
+      /* the codes are long ("OT-20261225113422-W8H5Q"): the label on its own line, the chips wrapping under it */
+      .ts-bk-codes { flex-direction: column; align-items: stretch; gap: 8px; }
+      .ts-bk-codes .ts-row__label { flex: none; }
+      .ts-bk-codes .ts-row__value { display: flex; flex-wrap: wrap; gap: 6px; max-width: none; min-width: 0; flex-shrink: 1; }
     `
   ]
 })

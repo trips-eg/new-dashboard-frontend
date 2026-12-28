@@ -44,6 +44,13 @@ export interface BookingItem {
   quantity?: number | null;
   /** Each ticket type with how many; a trip's ticket also carries the children who came with it (26 Dec 2026). */
   tickets?: BookingTicketLine[] | null;
+  /**
+   * Admins only, in the details (25 Dec 2026): the number on the customer's own ticket («كود التأكيد» in their app), the
+   * one the scanner takes. A restaurant order has its own ticketCode instead.
+   */
+  ticketNumber?: number | null;
+  /** Outings, admins only (25 Dec 2026): the code of each ticket of this reservation, in the details. A vendor gets none. */
+  ticketCodes?: { code: string; isUsed?: boolean; usedAt?: string | null }[] | null;
   gatheringPoint?: { name?: string } | null;
   productPrice: number;
   clientPaid: number;
