@@ -22,9 +22,9 @@ import { NavItemComponent } from './theme/layout/admin/navigation/nav-content/na
 import { SharedModule } from './theme/shared/shared.module';
 import { ConfigurationComponent } from './theme/layout/admin/configuration/configuration.component';
 
-import { HttpClientModule, HttpClient, HTTP_INTERCEPTORS } from '@angular/common/http';
+import { HttpClientModule, HTTP_INTERCEPTORS } from '@angular/common/http';
 import { TranslateModule, TranslateLoader } from '@ngx-translate/core';
-import { TranslateHttpLoader } from '@ngx-translate/http-loader';
+import { BuiltInTextsLoader } from './shared/i18n-loader';
 import { MarketCurrencyLoader } from './staff/core/market-currency';
 import { ToastrModule, ToastrService } from 'ngx-toastr';
 import { HttpInterceptorInterceptor } from './shared/interceptors/http.interceptor';
@@ -36,13 +36,9 @@ import { ServiceWorkerModule } from '@angular/service-worker';
 import { UpdateBannerComponent } from './shared/components/update-banner/update-banner.component';
 import { DialogHostComponent } from './staff/ui/dialogs';
 
-const I18N_STAMP = Date.now().toString(36);
-
-export function HttpLoaderFactory(http: HttpClient) {
-  // IIS serves assets with max-age=1 year, so a fixed URL kept old texts after a deploy (new keys showed raw):
-  // a value per app start makes the browser fetch the current file (about 25 KB gzipped, once per start)
+export function TextsLoaderFactory() {
   // the Saudi market's texts say riyals where Egypt's say pounds (6 Dec 2026)
-  return new MarketCurrencyLoader(new TranslateHttpLoader(http, './assets/i18n/', `.json?v=${I18N_STAMP}`));
+  return new MarketCurrencyLoader(new BuiltInTextsLoader());
 }
 @NgModule({
   declarations: [
@@ -68,8 +64,7 @@ export function HttpLoaderFactory(http: HttpClient) {
   }),SharedModule,HttpClientModule ,BrowserAnimationsModule,TranslateModule.forRoot({
     loader: {
       provide: TranslateLoader,
-      useFactory: HttpLoaderFactory,
-      deps: [HttpClient],
+      useFactory: TextsLoaderFactory,
     },
   }), ServiceWorkerModule.register('ngsw-worker.js', {
   enabled: !isDevMode(),
