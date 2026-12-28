@@ -20,6 +20,8 @@ export interface NavigationItem {
   adminOnly?: boolean;
   vendorOnly?: boolean;
   roles?: readonly string[];
+  /** The red count beside the title: 'needsDates' is the products to renew or stop. */
+  badge?: 'needsDates';
 }
 
 export interface Navigation extends NavigationItem {
@@ -1147,6 +1149,19 @@ const LegacyItems = [
  * "Old screens" on the More page (legacyScreens below).
  */
 const NavigationItems = [
+  // First of all (28 Dec 2026, the owner): products customers still see whose dates are over
+  {
+    id: 'a-needs-dates',
+    title: 'NEEDSDATES.title',
+    type: 'item',
+    classes: 'nav-item',
+    url: '/a/products/needs-dates',
+    icon: 'fas fa-calendar-xmark',
+    breadcrumbs: false,
+    permissions: [Permissions.TravelView, Permissions.OutingsView, Permissions.HajjView, Permissions.CompanyView],
+    adminOnly: true,
+    badge: 'needsDates'
+  },
   {
     id: 'default',
     title: 'APP.tabHome',

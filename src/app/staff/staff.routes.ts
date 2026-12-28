@@ -19,6 +19,8 @@ export const STAFF_ROUTES: Routes = [
   { path: 'a/products', redirectTo: '/a/services', pathMatch: 'full' },
   { path: 'a/products/approvals', loadComponent: () => import('./products/product-lists.component').then((c) => c.ApprovalsComponent) },
   { path: 'a/products/expiring', loadComponent: () => import('./products/product-lists.component').then((c) => c.ExpiringComponent) },
+  // «محتاجة تجديد أو إيقاف» (28 Dec 2026): before a/products/:type
+  { path: 'a/products/needs-dates', loadComponent: () => import('./products/needs-dates.component').then((c) => c.NeedsDatesComponent) },
   { path: 'a/products/hotels', loadComponent: () => import('./products/product-lists.component').then((c) => c.HotelsComponent) },
   { path: 'a/products/hotels/:id', loadComponent: () => import('./products/product-lists.component').then((c) => c.HotelDetailsComponent) },
   { path: 'a/products/restaurants', loadComponent: () => import('./restaurants/restaurants.component').then((c) => c.RestaurantsComponent) },

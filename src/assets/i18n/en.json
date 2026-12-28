@@ -5278,5 +5278,22 @@
     "stillArabic": "The translation still has Arabic in it",
     "lostSlots": "Check these number places: {{list}}",
     "saved": "Saved. The app shows it within a minute"
+  },
+  "NEEDSDATES": {
+    "title": "To renew or stop",
+    "hint": "Products customers still see but can't book: their dates are over, or they have none. Renew the dates or stop the product.",
+    "all": "All",
+    "none": "All good, nothing needs renewing or stopping",
+    "ended": "Ended {{d}}",
+    "noDates": "No dates",
+    "agreementEnded": "Agreement ended {{d}}",
+    "bookings": "{{n}} upcoming bookings",
+    "renew": "Renew dates",
+    "renewAgreement": "Renew agreement",
+    "stop": "Stop",
+    "stopTitle": "Stop the product",
+    "stopQ": "Customers will no longer see “{{name}}”. You can turn it back on from its page any time.",
+    "stopQBookings": "Customers will no longer see “{{name}}”. Its {{n}} upcoming bookings stay as they are. You can turn it back on from its page any time.",
+    "stopped": "Stopped, customers no longer see it"
   }
 }

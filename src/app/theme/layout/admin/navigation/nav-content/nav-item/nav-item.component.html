@@ -11,6 +11,7 @@
     <ng-template #directTitle>
       {{ item.title | translate }}
     </ng-template>
+    <span *ngIf="count" class="nav-count">{{ count > 99 ? '99+' : count }}</span>
   </a>
 </li>
 <li [ngClass]="item.classes!" *ngIf="isVisible && item.url && item.external">

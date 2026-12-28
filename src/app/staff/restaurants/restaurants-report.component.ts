@@ -1,6 +1,6 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterModule } from '@angular/router';
+import { ActivatedRoute, RouterModule } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 import { KIT, StaffText } from '../ui/kit';
@@ -324,6 +324,8 @@ export class RestaurantsReportComponent implements OnInit {
     return reportSummary(this.report?.rows ?? []);
   }
 
+  private asked = Number(inject(ActivatedRoute, { optional: true })?.snapshot?.queryParams?.['agreement']) || 0;
+
   ngOnInit(): void {
     if (this.admin) this.load();
   }
@@ -336,12 +338,23 @@ export class RestaurantsReportComponent implements OnInit {
         this.report = r;
         this.cache = null;
         this.loading = false;
+        this.openAsked();
       },
       error: (e) => {
         this.error = e;
         this.loading = false;
       }
     });
+  }
+
+  /** ?agreement=ID (28 Dec 2026, from «محتاجة تجديد أو إيقاف»): that restaurant's agreement opens by itself, once. */
+  private openAsked(): void {
+    const id = this.asked;
+    this.asked = 0;
+    const row = id ? this.report?.rows.find((r) => r.id === id) : undefined;
+    if (!row) return;
+    this.openId = row.id;
+    this.edit(row);
   }
 
   private tr = (k: string, p?: Record<string, unknown>) => this.text.tr(k, p);

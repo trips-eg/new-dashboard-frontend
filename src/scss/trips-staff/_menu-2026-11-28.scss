@@ -75,6 +75,17 @@ body.dashboard-layout {
   }
 
   // The entries
+  // 28 Dec 2026: the list stays inside the menu. Bootstrap's wrapping column made it as wide as its longest name, so
+  // the groups' arrows and the counts fell outside; a long name now takes two lines
+  .pc-sidebar .ng-scroll-content {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .pc-sidebar ul.coded-inner-navbar {
+    flex-wrap: nowrap;
+  }
+
   .pc-sidebar .coded-inner-navbar {
     padding: 8px 10px 0;
   }
@@ -124,9 +135,22 @@ body.dashboard-layout {
   .pc-sidebar .coded-inner-navbar .coded-mtext {
     flex: 1 1 auto;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    line-height: 1.3;
+    white-space: normal !important;
+  }
+
+  // How many are waiting (28 Dec 2026)
+  .pc-sidebar .coded-inner-navbar .nav-count {
+    flex: 0 0 auto;
+    min-width: 24px;
+    padding: 2px 7px;
+    border-radius: 12px;
+    background: #d92d20;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 20px;
+    text-align: center;
   }
 
   .pc-sidebar .coded-inner-navbar a.nav-link:hover {

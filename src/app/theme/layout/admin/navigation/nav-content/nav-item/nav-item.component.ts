@@ -1,5 +1,5 @@
 // Angular import
-import { Component, DestroyRef, Input, OnInit, OnDestroy, inject } from '@angular/core';
+import { Component, DestroyRef, Injector, Input, OnInit, OnDestroy, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { Subscription, filter } from 'rxjs';
@@ -8,6 +8,7 @@ import { Subscription, filter } from 'rxjs';
 import { MENU_URLS, NavigationItem } from '../../navigation';
 import { isMenuUrlActive } from '../../active-menu-url';
 import { ConfigureService } from 'src/app/theme/shared/services/configure.service';
+import { NeedsDatesApi } from 'src/app/staff/products/needs-dates-api';
 import { Role } from 'src/app/shared/Enums/roles';
 
 @Component({
@@ -21,9 +22,12 @@ export class NavItemComponent implements OnInit, OnDestroy {
   isVisible: boolean = true; // Controls whether the item is shown
   /** The open screen is this item's (22 Dec 2026: the closest item only, «المطاعم» no longer lights with its report). */
   active = false;
+  /** The red number beside the title (28 Dec 2026), for an item with a badge; null shows none. */
+  count: number | null = null;
   private userStateSubscription: Subscription;
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
 
   constructor(private configService: ConfigureService) {
     this.userId = this.configService.UserId();
@@ -37,6 +41,11 @@ export class NavItemComponent implements OnInit, OnDestroy {
 
   ngOnInit() {
     this.updateActive();
+    if (this.item?.badge === 'needsDates') {
+      const api = this.injector.get(NeedsDatesApi);
+      api.count$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((n) => (this.count = n));
+      api.loadCount();
+    }
     this.router.events
       .pipe(
         filter((event) => event instanceof NavigationEnd),
