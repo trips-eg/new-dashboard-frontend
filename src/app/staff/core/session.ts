@@ -16,6 +16,7 @@ export const P = {
   companyEdit: 'Permissions.Company.Edit',
   companyDelete: 'Permissions.Company.Delete',
   companyWalletView: 'Permissions.CompanyWallet.View',
+  reviewsView: 'Permissions.Reviews.View',
   companyWalletCreate: 'Permissions.CompanyWallet.Create',
   travelReservationEdit: 'Permissions.TravelReservation.Edit',
   outingBookingEdit: 'Permissions.OutingBooking.Edit',
