@@ -168,5 +168,12 @@ describe('bookings: bill, time and restaurant orders (20 Dec 2026)', () => {
     expect(el.querySelector('[data-rest-code]')?.textContent).toContain('D-7781');
     expect(el.querySelector('.ts-strike')?.textContent).toContain('420');
     expect(f.componentInstance.date).toContain('7:30');
+
+    // 28 Dec 2026: «حجز قبل كده» counts the completed bookings before this one, not every try
+    expect(f.componentInstance.customerHistory).toBe('APP.firstBooking');
+    f.componentInstance.b = { ...row, customer: { id: 1, name: 'منى', bookingsCount: 13, completedCount: 0, completedBefore: 0 } };
+    expect(f.componentInstance.customerHistory).toBe('APP.firstBooking');
+    f.componentInstance.b = { ...row, customer: { id: 1, name: 'منى', bookingsCount: 25, completedCount: 4, completedBefore: 3 } };
+    expect(f.componentInstance.customerHistory).toBe('APP.bookedBeforeN');
   });
 });

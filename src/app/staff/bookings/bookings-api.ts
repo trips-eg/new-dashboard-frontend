@@ -13,6 +13,8 @@ export interface BookingCustomer {
   /** Null for a vendor (historyHidden): they don't see the customer's history with Trips. */
   bookingsCount: number | null;
   completedCount: number | null;
+  /** Completed bookings made before this one: «حجز قبل كده N مرة» on the card. */
+  completedBefore?: number | null;
   cancelledCount?: number | null;
   historyHidden?: boolean;
   /** True for a vendor 7 days after the booking: phone and email are no longer sent. */

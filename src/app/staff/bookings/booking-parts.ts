@@ -84,7 +84,7 @@ export const BOOKING_MODULES = [1, 2, 3, 4, 5] as const;
           <div class="ts-card-row__main">
             <div class="ts-wrap">
               <span class="ts-card-title">{{ b.customer.name }}</span>
-              <ts-tag *ngIf="!b.customer.historyHidden" [tone]="(b.customer.bookingsCount ?? 0) > 1 ? 'info' : 'neutral'">{{ customerHistory }}</ts-tag>
+              <ts-tag *ngIf="!b.customer.historyHidden" [tone]="(b.customer.completedBefore ?? 0) > 0 ? 'info' : 'neutral'">{{ customerHistory }}</ts-tag>
             </div>
             <p class="ts-card-sub">{{ subtitle }}</p>
           </div>
@@ -197,12 +197,10 @@ export class BookingCardComponent {
     return this.t(PayMethod.label(this.b.payMethod));
   }
 
-  /** BookingsCount counts this booking too: "first booking", or how many before it and how many of all were completed. */
+  /** How many completed bookings the customer had before this one; cancelled and unpaid tries don't count (28 Dec 2026). */
   get customerHistory(): string {
-    const c = this.b.customer;
-    if ((c.bookingsCount ?? 0) <= 1) return this.t('APP.firstBooking');
-    const before = this.t('APP.bookedBeforeN', { n: fmtNum((c.bookingsCount ?? 1) - 1) });
-    return c.completedCount ? `${before} · ${this.t('APP.completedN', { n: fmtNum(c.completedCount) })}` : before;
+    const before = this.b.customer.completedBefore ?? 0;
+    return before > 0 ? this.t('APP.bookedBeforeN', { n: fmtNum(before) }) : this.t('APP.firstBooking');
   }
 
   /** The product, then what was booked: each ticket type with its quantity (an outing's tickets), else adults + children. */
