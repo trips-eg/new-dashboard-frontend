@@ -269,6 +269,7 @@ abstract class RdOrderScreen extends RdScreen implements OnInit {
           <div class="rd-divider"></div>
           <ts-info *ngIf="o.isPickup" [label]="'RD.pickup' | translate" [numeric]="false" [value]="o.pickupAt ? ('RD.picksUpAt' | translate: { time: time(o.pickupAt) }) : ('RD.asSoonAsReady' | translate)"></ts-info>
           <ng-container *ngIf="!o.isPickup">
+            <ts-info data-delivery-time [label]="'RD.deliveryTime' | translate" [numeric]="false" [value]="wantedTime(o)"></ts-info>
             <div class="rd-address">
               <i class="ti ti-map-pin" aria-hidden="true"></i>
               <div class="ts-grow">

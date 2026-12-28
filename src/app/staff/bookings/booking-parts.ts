@@ -6,7 +6,7 @@ import { LISTS } from '../ui/lists';
 import { BookingStatus, PayMethod, Tone, itemType } from '../core/enums';
 import { StarsComponent } from '../ui/stars';
 import { BookingCustomer, BookingDetails, BookingItem, BookingRestaurant, BookingRow, BookingTicketLine } from './bookings-api';
-import { fmtClock, fmtDate, fmtDay, fmtNum } from '../core/format';
+import { fmtClock, fmtDate, fmtDay, fmtNum, fmtTime } from '../core/format';
 
 type Tr = (key: string, params?: Record<string, unknown>) => string;
 
@@ -29,8 +29,14 @@ export function ticketLine(k: BookingTicketLine, tr: Tr, short = false): string 
   return `${line} + ${tr('APP.childsCount', { n: fmtNum(children) })}${ages}`;
 }
 
-export function itemTime(i: BookingItem, ar: boolean, tr: Tr): string {
-  if (i.restaurant?.pickupAsap) return tr('APP.pickupAsap');
+export function itemTime(i: BookingItem, ar: boolean, tr: Tr, short = false): string {
+  const r = i.restaurant;
+  if (r?.pickupAsap) return tr('APP.pickupAsap');
+  if (r?.deliveryAsap) {
+    const soon = tr('RD.deliverSoon');
+    if (short || !r.expectedFrom || !r.expectedTo) return soon;
+    return `${soon} · ${tr('RD.expectedBetween', { from: fmtTime(r.expectedFrom, ar), to: fmtTime(r.expectedTo, ar) })}`;
+  }
   const start = fmtClock(i.startTime, ar);
   if (!start) return '';
   const end = fmtClock(i.endTime, ar);
@@ -48,13 +54,14 @@ export function itemWhen(i: BookingItem | null | undefined, ar: boolean, tr: Tr,
   if (i.restaurant?.anyTime && i.restaurant.validUntil) return open(i.restaurant.validUntil);
   const date = i.travelDate ?? i.from;
   if (!date) return i.to ? open(i.to) : '';
-  return [short ? fmtDate(date, ar) : fmtDay(date, ar), itemTime(i, ar, tr)].filter((x) => !!x).join(' · ');
+  return [short ? fmtDate(date, ar) : fmtDay(date, ar), itemTime(i, ar, tr, short)].filter((x) => !!x).join(' · ');
 }
 
 /** The label of an item's day and time: a table's time, a pickup's time, else «اليوم والميعاد». */
 export function itemWhenLabel(r: BookingRestaurant | null | undefined): string {
   if (r?.isTable) return 'APP.bkTableTime';
   if (r?.isPickup) return 'APP.bkPickupTime';
+  if (r?.isDelivery) return 'RD.deliveryTime';
   return 'APP.dayAndTime';
 }
 

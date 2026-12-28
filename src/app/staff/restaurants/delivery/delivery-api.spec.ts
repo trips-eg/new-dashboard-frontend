@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { Observable, of, throwError } from 'rxjs';
 import { ApiError, StaffHttp } from '../../core/staff-http';
+import { StaffText } from '../../ui/kit';
+import { rdDeliveryWhen } from './delivery-ui';
 import { RestaurantsApi, tripsFeeOf } from '../restaurants-api';
 import {
   DeliveryApi,
@@ -88,6 +90,24 @@ describe('restaurant delivery api', () => {
       [4, true, false],
       [5, false, true]
     ]);
+  });
+
+  it('reads the picked time, or the window the customer was told (28 Dec 2026)', () => {
+    const base = { bookingId: 8, kind: 'delivery', stage: 'preparing', pickupAsap: false, reservedFor: '2026-12-28T14:00:00' };
+    const picked = toOrder({ ...base, wantedAt: '2026-12-29T20:30:00' });
+    expect(picked.wantedAt).toBe('2026-12-29T20:30:00');
+    const asap = toOrder({ ...base, wantedAt: null, expectedFrom: '2026-12-28T14:30:00', expectedTo: '2026-12-28T14:45:00' });
+    expect([asap.wantedAt, asap.expectedFrom, asap.expectedTo]).toEqual([null, '2026-12-28T14:30:00', '2026-12-28T14:45:00']);
+    expect(toOrder({ ...base, kind: 'pickup' }).wantedAt).toBe('2026-12-28T14:00:00');
+    const text = { arabic: false, tr: (k: string, p?: Record<string, unknown>) => (p ? `${k}:${JSON.stringify(p)}` : k) } as unknown as StaffText;
+    const today = new Date();
+    today.setHours(20, 30, 0, 0);
+    const p2 = (n: number) => String(n).padStart(2, '0');
+    const iso = `${today.getFullYear()}-${p2(today.getMonth() + 1)}-${p2(today.getDate())}T20:30:00`;
+    expect(rdDeliveryWhen(text, { ...asap, wantedAt: iso })).toBe('8:30 PM');
+    expect(rdDeliveryWhen(text, { ...asap, wantedAt: '2020-01-01T20:30:00' })).toBe('Wednesday 1 January · 8:30 PM');
+    expect(rdDeliveryWhen(text, asap)).toBe('RD.deliverSoon · RD.expectedBetween:{"from":"2:30 PM","to":"2:45 PM"}');
+    expect(rdDeliveryWhen(text, { ...asap, expectedTo: null })).toBe('RD.deliverSoon');
   });
 
   it('sends the settings in the server keys, extra minutes -1 for the default', () => {

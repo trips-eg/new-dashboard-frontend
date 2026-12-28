@@ -7,10 +7,10 @@ import { Subscription } from 'rxjs';
 import { StaffText, TagComponent, PillComponent, IconTileComponent } from '../../ui/kit';
 import { SheetComponent } from '../../ui/dialogs';
 import { StaffSession } from '../../core/session';
-import { fmtNum, fmtTime, parseDate } from '../../core/format';
+import { fmtDay, fmtNum, fmtTime, parseDate } from '../../core/format';
 import { Tone } from '../../core/enums';
 import { restaurantsBase } from '../restaurants-api';
-import { Branch, BranchMarket, DeliveryApi, OrderStatus } from './delivery-api';
+import { Branch, BranchMarket, DeliveryApi, DeliveryOrder, OrderStatus } from './delivery-api';
 
 /**
  * The pieces the delivery screens share (Trips Partners' delivery_widgets.dart, 10 Dec 2026): a step card, a row
@@ -39,6 +39,21 @@ export function rdAgo(text: StaffText, at: string | null | undefined): string {
   if (m < 1) return text.tr('RD.justNow');
   if (m < 60) return text.tr('RD.minutesAgo', { n: m });
   return text.tr('RD.todayAt', { time: fmtTime(d, text.arabic) });
+}
+
+/**
+ * «معاد التسليم» (28 Dec 2026): the time the customer picked, with its day when that isn't today; else «في أقرب وقت» with
+ * the window the customer was told.
+ */
+export function rdDeliveryWhen(text: StaffText, o: { wantedAt: string | null; expectedFrom: string | null; expectedTo: string | null }): string {
+  const at = parseDate(o.wantedAt);
+  if (at) {
+    const time = fmtTime(at, text.arabic);
+    return at.toDateString() === new Date().toDateString() ? time : `${fmtDay(at, text.arabic)} · ${time}`;
+  }
+  const soon = text.tr('RD.deliverSoon');
+  if (!o.expectedFrom || !o.expectedTo) return soon;
+  return `${soon} · ${text.tr('RD.expectedBetween', { from: fmtTime(o.expectedFrom, text.arabic), to: fmtTime(o.expectedTo, text.arabic) })}`;
 }
 
 /** The day names of the app's hours (0 = Saturday). */
@@ -155,6 +170,10 @@ export abstract class RdScreen implements OnDestroy {
 
   money(v: number | null | undefined, market?: BranchMarket | string | null): string {
     return rdMoney(v, this.text.arabic, market);
+  }
+
+  wantedTime(o: DeliveryOrder): string {
+    return rdDeliveryWhen(this.text, o);
   }
 
   ago(at: string | null | undefined): string {

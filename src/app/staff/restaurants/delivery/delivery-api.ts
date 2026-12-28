@@ -528,6 +528,11 @@ export interface DeliveryOrder {
   createdAt: string | null;
   /** Pickup: the time the customer comes (null = as soon as it's ready). */
   pickupAt: string | null;
+  /** The time the customer picked, for a delivery or a pickup (28 Dec 2026); null = as soon as possible. */
+  wantedAt: string | null;
+  /** A delivery with no picked time: the window the customer was told. */
+  expectedFrom: string | null;
+  expectedTo: string | null;
   courierName: string | null;
   etaMinutes: number | null;
   metersLeft: number | null;
@@ -579,6 +584,8 @@ function stageStatus(j: Json): OrderStatus {
 }
 
 export function toOrder(j: Json): DeliveryOrder {
+  const isPickup = str(j['kind']).toLowerCase() === 'pickup';
+  const pickupAt = 'pickupAsap' in j ? (bool(j['pickupAsap']) ? null : strOrNull(j['reservedFor'])) : strOrNull(j['pickupAt']);
   const missing = j['missing'] && typeof j['missing'] === 'object' ? (j['missing'] as Json) : null;
   const decision = missing ? strOrNull(missing['decision']) : null;
   const lines = 'items' in j ? list(j['items'], toLine) : list(j['lines'], toLine);
@@ -589,7 +596,7 @@ export function toOrder(j: Json): DeliveryOrder {
     orderNumber: str(j['orderNumber']),
     status: 'stage' in j ? stageStatus(j) : statusOf(j['status']),
     stage: str(j['stage']),
-    isPickup: str(j['kind']).toLowerCase() === 'pickup',
+    isPickup,
     restaurantId: num(j['restaurantId']),
     restaurantName: str(j['restaurantName']),
     branchId: num(j['branchId']),
@@ -612,7 +619,10 @@ export function toOrder(j: Json): DeliveryOrder {
     paidOnline: num(j['paidOnline']),
     currency: strOrNull(j['currency']),
     createdAt: strOrNull(j['createdAt']),
-    pickupAt: 'pickupAsap' in j ? (bool(j['pickupAsap']) ? null : strOrNull(j['reservedFor'])) : strOrNull(j['pickupAt']),
+    pickupAt,
+    wantedAt: strOrNull(j['wantedAt']) ?? (isPickup ? pickupAt : null),
+    expectedFrom: strOrNull(j['expectedFrom']),
+    expectedTo: strOrNull(j['expectedTo']),
     courierName: strOrNull(j['courierName']),
     etaMinutes: numOrNull(j['etaMinutes']),
     metersLeft: numOrNull(j['metersLeft']),

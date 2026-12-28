@@ -101,6 +101,13 @@ describe('bookings: bill, time and restaurant orders (20 Dec 2026)', () => {
     expect(itemWhen(asap, false, tr)).toContain('APP.pickupAsap');
     expect(itemWhenLabel(asap.restaurant)).toBe('APP.bkPickupTime');
     expect(itemWhenLabel({ kind: 'ترابيزة', isTable: true })).toBe('APP.bkTableTime');
+    // a delivery: the picked time, or «في أقرب وقت» with its window (the list's card without it)
+    const courier = { kind: 'دليفري', isDelivery: true };
+    expect(itemWhenLabel(courier)).toBe('RD.deliveryTime');
+    expect(itemTime(item({ itemType: 7, startTime: '20:30', restaurant: courier }), false, tr)).toBe('8:30 PM');
+    const soon = item({ itemType: 7, travelDate: '2027-04-02T13:00:00', restaurant: { ...courier, deliveryAsap: true, expectedFrom: '2027-04-02T14:30:00', expectedTo: '2027-04-02T14:45:00' } });
+    expect(itemTime(soon, false, tr)).toBe('RD.deliverSoon · RD.expectedBetween:{"from":"2:30 PM","to":"2:45 PM"}');
+    expect(itemWhen(soon, false, tr, true)).toBe('2 Apr 2027 · RD.deliverSoon');
     expect(itemWhenLabel(null)).toBe('APP.dayAndTime');
     // no date at all
     expect(itemWhen(item({ travelDate: null, from: null, to: null }), true, tr)).toBe('');

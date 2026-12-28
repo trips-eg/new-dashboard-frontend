@@ -222,6 +222,7 @@ export class RdRulesSheetComponent implements OnInit {
             </span>
             <span class="ts-muted">{{ join(o.customerName, ago(o.createdAt)) }}</span>
             <span class="ts-muted">{{ placeLine(o) }}</span>
+            <span *ngIf="o.wantedAt" class="ts-muted"><strong>{{ (o.isPickup ? 'RD.pickupTime' : 'RD.deliveryTime') | translate }}: {{ wantedTime(o) }}</strong></span>
             <span class="ts-spread rd-order-card__cash">
               <span class="ts-muted ts-grow">{{ 'RD.itemsN' | translate: { n: num(items(o)) } }}</span>
               <span class="ts-muted">{{ 'RD.cash' | translate }}</span>
@@ -605,6 +606,7 @@ const BRANCH_TABS: OrderStatus[] = ['New', 'Preparing', 'Ready', 'WithCourier'];
               <ts-pill tone="pending">{{ 'RD.waitingFor' | translate: { time: ago(o.createdAt) } }}</ts-pill>
             </div>
             <p class="ts-muted rd-line">{{ join(o.customerName, o.area, o.distanceKm != null ? ('RD.kmAway' | translate: { km: num(o.distanceKm) }) : null) }}</p>
+            <p *ngIf="o.wantedAt" class="ts-muted rd-line"><strong>{{ (o.isPickup ? 'RD.pickupTime' : 'RD.deliveryTime') | translate }}: {{ wantedTime(o) }}</strong></p>
             <p class="rd-label">{{ 'RD.tickAvailable' | translate }}</p>
             <label *ngFor="let x of o.lines" class="rd-check-line">
               <input type="checkbox" class="form-check-input" [checked]="!isMarked(o, x.id)" (change)="toggleMissing(o, x.id)" />
@@ -629,6 +631,7 @@ const BRANCH_TABS: OrderStatus[] = ['New', 'Preparing', 'Ready', 'WithCourier'];
                 <ts-pill *ngIf="o.late" tone="danger">{{ 'RD.late' | translate }}</ts-pill>
               </div>
               <p class="ts-muted rd-line">{{ join(ago(o.createdAt), o.isPickup ? ('RD.pickup' | translate) : o.area, ('RD.cash' | translate) + ' ' + money(o.cash, o.currency)) }}</p>
+              <p *ngIf="o.wantedAt" class="ts-muted rd-line"><strong>{{ (o.isPickup ? 'RD.pickupTime' : 'RD.deliveryTime') | translate }}: {{ wantedTime(o) }}</strong></p>
               <button *ngIf="o.swapPending && subNames(o)" type="button" class="rd-plain" (click)="$event.stopPropagation(); go('orders/' + o.id + '/swap')">
                 <ts-rd-note tone="ok" icon="ti ti-arrows-exchange">{{ 'RD.customerPicked' | translate: { names: subNames(o) } }}</ts-rd-note>
               </button>

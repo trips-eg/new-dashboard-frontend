@@ -80,6 +80,11 @@ export interface BookingRestaurant {
   isPickup?: boolean;
   /** «أول ما يجهز»: a pickup with no time picked. */
   pickupAsap?: boolean;
+  /** 28 Dec 2026: a delivery; without a picked time «في أقرب وقت», with the window the customer was told. */
+  isDelivery?: boolean;
+  deliveryAsap?: boolean;
+  expectedFrom?: string | null;
+  expectedTo?: string | null;
   /** The customer's rating, 1–5, and their note (20 Dec 2026). */
   rating?: number | null;
   ratingNote?: string | null;
