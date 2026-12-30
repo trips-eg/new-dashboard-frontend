@@ -33,7 +33,7 @@
     "DEMAND_GAPS_HINT": "كلمات اتدوّر عليها ومالهاش نتايج",
     "DEPARTING_COUNT": "{{n}} منهم طالعين النهارده",
     "DETAILS": "التفاصيل",
-    "DUE_TICKETS": "تذاكر الخروجات: {{used}} مستخدمة · {{unused}} مش مستخدمة",
+    "DUE_TICKETS": "تذاكر عليها مستحق: {{used}} مستخدمة · {{unused}} مش مستخدمة",
     "DUE_TO_VENDORS": "مستحق للموردين",
     "EGP": "ج.م",
     "EXPORT_FAILED": "التصدير ما نجحش",
