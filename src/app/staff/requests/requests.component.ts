@@ -487,14 +487,17 @@ export class CustomRequestComponent implements OnInit {
     });
   }
 
-  /** Who viewed it, the customer's past bookings and the vendors' phones (for "contact the vendor"); each is optional. */
+  /**
+   * Who viewed it, the customer's past bookings (the completed ones only, like the booking card) and the vendors'
+   * phones (for "contact the vendor"); each is optional.
+   */
   private loadExtras(): void {
     this.api.viewers(this.id).pipe(catchError(() => of([]))).subscribe((v) => (this.viewers = v));
     if (this.r?.customerId)
       this.http
         .post<any[]>('/api/staff/customers/booking-counts', { userIds: [this.r.customerId] })
         .pipe(catchError(() => of([])))
-        .subscribe((d) => (this.bookings = d?.[0]?.total ?? null));
+        .subscribe((d) => (this.bookings = d?.[0]?.completed ?? null));
     if (this.r?.offers?.length)
       this.comms
         .vendors()

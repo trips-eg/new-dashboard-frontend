@@ -99,6 +99,7 @@ export type Tone = 'neutral' | 'revenue' | 'success' | 'expense' | 'pending' | '
         <span *ngIf="footnote" class="ts-kpi__note">{{ footnote }}</span>
         <ts-sparkline *ngIf="spark?.length" [values]="spark"></ts-sparkline>
       </div>
+      <div *ngIf="detail" class="ts-kpi__note ts-kpi__detail">{{ detail }}</div>
     </ng-template>
   `
 })
@@ -110,6 +111,8 @@ export class KpiTileComponent {
   @Input() delta: number | null = null;
   @Input() deltaUp = true;
   @Input() footnote?: string | null;
+  /** A second line under the footnote, on its own row. */
+  @Input() detail?: string | null;
   @Input() link?: string | any[] | null;
   @Input() spark?: number[];
 }
