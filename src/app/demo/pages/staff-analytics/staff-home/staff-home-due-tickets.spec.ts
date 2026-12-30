@@ -37,7 +37,7 @@ describe('StaffHomeComponent due to vendors: used and unused tickets', () => {
       ]
     });
     const words = TestBed.inject(TranslateService);
-    words.setTranslation('ar', { STAFF_UI: { OVERDUE_COUNT: '{{n}} متأخرة', DUE_TICKETS: 'تذاكر الخروجات: {{used}} مستخدمة · {{unused}} مش مستخدمة' } });
+    words.setTranslation('ar', { STAFF_UI: { OVERDUE_COUNT: '{{n}} متأخرة', DUE_TICKETS: 'تذاكر عليها مستحق: {{used}} مستخدمة · {{unused}} مش مستخدمة' } });
     words.use('ar');
     const f = TestBed.createComponent(StaffHomeComponent);
     f.detectChanges();
@@ -47,7 +47,7 @@ describe('StaffHomeComponent due to vendors: used and unused tickets', () => {
   it('writes both counts under the overdue one', () => {
     const c = card({ dueTicketsUsed: 1240, dueTicketsNotUsed: 35 });
     expect(c.querySelector('.ts-kpi__foot')!.textContent!.trim()).toBe('99 متأخرة');
-    expect(c.querySelector('.ts-kpi__detail')!.textContent!.trim()).toBe('تذاكر الخروجات: 1,240 مستخدمة · 35 مش مستخدمة');
+    expect(c.querySelector('.ts-kpi__detail')!.textContent!.trim()).toBe('تذاكر عليها مستحق: 1,240 مستخدمة · 35 مش مستخدمة');
   });
 
   it('writes a zero when only one kind is due', () =>

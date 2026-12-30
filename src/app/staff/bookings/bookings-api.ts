@@ -47,6 +47,11 @@ export interface BookingItem {
   /** Each ticket type with how many; a trip's ticket also carries the children who came with it (26 Dec 2026). */
   tickets?: BookingTicketLine[] | null;
   /**
+   * Outings, in the details (30 Dec 2026): what the customer added to the ticket, with how many and the price of one when
+   * it was booked. Admins and the vendor.
+   */
+  addOns?: { addOnId?: number; name: string; count: number; price: number }[] | null;
+  /**
    * Admins only, in the details (25 Dec 2026): the number on the customer's own ticket («كود التأكيد» in their app), the
    * one the scanner takes. A restaurant order has its own ticketCode instead.
    */

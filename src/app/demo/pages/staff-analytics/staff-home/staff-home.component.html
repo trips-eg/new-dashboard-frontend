@@ -315,6 +315,13 @@
           icon="ti ti-wallet"
           tone="revenue"
           [value]="fmtNum(vendor.today.today.remainingDue)"
+          [detail]="
+            (vendor.today.today.dueTicketsUsed ?? 0) + (vendor.today.today.dueTicketsNotUsed ?? 0) > 0
+              ? ('STAFF_UI.DUE_TICKETS'
+                | translate
+                  : { used: fmtNum(vendor.today.today.dueTicketsUsed ?? 0), unused: fmtNum(vendor.today.today.dueTicketsNotUsed ?? 0) })
+              : null
+          "
           [link]="companyId ? ['/vendor-details', companyId] : null"
         ></ts-kpi>
         <ts-kpi
