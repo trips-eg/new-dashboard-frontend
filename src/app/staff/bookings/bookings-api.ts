@@ -51,6 +51,9 @@ export interface BookingItem {
    * one the scanner takes. A restaurant order has its own ticketCode instead.
    */
   ticketNumber?: number | null;
+  /** Outings (30 Dec 2026): the ticket was checked in at the gate (a settlement alone does not count), and when. */
+  scanned?: boolean | null;
+  scannedAt?: string | null;
   /** Outings, admins only (25 Dec 2026): the code of each ticket of this reservation, in the details. A vendor gets none. */
   ticketCodes?: { code: string; isUsed?: boolean; usedAt?: string | null }[] | null;
   gatheringPoint?: { name?: string } | null;

@@ -355,7 +355,7 @@ export function parseTicketQr(raw: string): number | null {
           <div class="ts-scan-facts">
             <div><small>{{ 'APP.ticketNumber' | translate }}</small><b class="ts-num">#{{ t.reservationId }}</b></div>
             <div *ngIf="t.bookingReference"><small>{{ 'APP.bookingRef' | translate }}</small><b class="ts-num"><span class="ts-ltr">{{ t.bookingReference }}</span></b></div>
-            <div><small>{{ 'APP.date' | translate }}</small><b>{{ (t.outingDate || t.from) | ts: 'day' }}</b></div>
+            <div><small>{{ 'APP.date' | translate }}</small><b>{{ !t.outingDate && t.to ? ('APP.noSetDayUntil' | translate: { date: (t.to | ts: 'date') }) : ((t.outingDate || t.from) | ts: 'day') }}</b></div>
             <div *ngIf="t.startTime"><small>{{ 'APP.time' | translate }}</small><b class="ts-num"><span class="ts-ltr">{{ t.startTime }}{{ t.endTime ? ' – ' + t.endTime : '' }}</span></b></div>
             <div><small>{{ 'APP.scanPeople' | translate }}</small><b class="ts-num">{{ 'APP.scanPeopleN' | translate: { a: t.adults || t.seats, c: t.children } }}</b></div>
             <div *ngIf="t.customerName"><small>{{ 'APP.customer' | translate }}</small><b>{{ t.customerName }}<span *ngIf="t.customerPhoneEnd" class="ts-muted ts-num"> ••{{ t.customerPhoneEnd }}</span></b></div>

@@ -308,6 +308,8 @@ export interface TogetherReport {
   groupTitle: string;
   messageId?: number | null;
   messageText?: string | null;
+  /** The picture of a reported message (30 Dec 2026). */
+  messageImageUrl?: string | null;
   messageSenderUserId?: number | null;
   messageSenderName?: string | null;
   reporterName: string;
@@ -397,9 +399,12 @@ export interface TogetherMessage {
   senderUserId?: number | null;
   senderName?: string | null;
   senderImageUrl?: string | null;
-  /** "text", "item", "poll", "plan", "booking" or "system". */
+  /** "text", "image", "item", "poll", "plan", "booking" or "system". */
   kind: string;
+  /** Of a picture this is a note for older customer apps: what the member wrote with it is `caption`. */
   text?: string | null;
+  imageUrl?: string | null;
+  caption?: string | null;
   item?: TogetherItem | null;
   poll?: TogetherPoll | null;
   plan?: TogetherPlan | null;

@@ -95,8 +95,8 @@ describe('bookings: bill, time and restaurant orders (20 Dec 2026)', () => {
     expect(when).toContain('7:00 PM – 9:30 PM');
     expect(itemWhen(outing, false, tr, true)).toBe('2 Apr 2027 · 7:00 PM – 9:30 PM');
     // an open outing ticket: no date, usable until its last day
-    expect(itemWhen(item({ travelDate: null, from: null, to: '2027-04-30T00:00:00' }), false, tr)).toBe('APP.openTicketValid:{"date":"30 Apr 2027"}');
-    expect(itemWhen(item({ travelDate: null, to: '2027-04-30T00:00:00' }), false, tr, true)).toBe('APP.openTicketUntil:{"date":"30 Apr 2027"}');
+    expect(itemWhen(item({ travelDate: null, from: null, to: '2027-04-30T00:00:00' }), false, tr)).toBe('APP.noSetDayUntil:{"date":"30 Apr 2027"}');
+    expect(itemWhen(item({ travelDate: null, to: '2027-04-30T00:00:00' }), false, tr, true)).toBe('APP.noSetDayUntil:{"date":"30 Apr 2027"}');
     // a pickup «أول ما يجهز» and a timed table
     const asap = item({ itemType: 7, travelDate: '2027-04-02T13:00:00', restaurant: { kind: 'استلام من الفرع', isPickup: true, pickupAsap: true } });
     expect(itemTime(asap, true, tr)).toBe('APP.pickupAsap');
