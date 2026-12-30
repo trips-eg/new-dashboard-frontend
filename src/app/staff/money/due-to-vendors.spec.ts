@@ -46,10 +46,9 @@ describe('Who to pay, and for what', () => {
     expect(e.querySelector('.dv-vendor a')!.getAttribute('href')).toContain('/a/more/settlements?vendorId=5');
   });
 
-  // «الإجمالي 67,492، وتحته المستخدم واللي لسه ما اتستخدمش»
+  // «أكتب المستخدم: 67,492 ج بس، من غير عدد تذاكر»
   it('shows and saves the real balance the admin types', async () => {
-    const dream = { vendorId: 30, vendorName: 'دريم بارك', total: 67492, now: 58850.2, later: 8641.8, adjustment: 7310.2,
-      items: [item(2, 'دريم بارك', true, 194, 51540), item(2, 'دريم بارك', false, 33, 8641.8)] };
+    const dream = { vendorId: 30, vendorName: 'دريم بارك', total: 67492, now: 67492, later: 0, adjustmentOfTickets: true, items: [] };
     const get = jasmine.createSpy('get').and.returnValue(of({ ...answer, vendors: [dream] }));
     const put = jasmine.createSpy('put').and.returnValue(of({}));
     const ask = jasmine.createSpy('ask').and.returnValues(Promise.resolve('67,492'), Promise.resolve(''), Promise.resolve(null), Promise.resolve('-5'));
@@ -64,8 +63,8 @@ describe('Who to pay, and for what', () => {
     const e = f.nativeElement as HTMLElement;
     const all = (css: string) => Array.from(e.querySelectorAll(css), (x) => x.textContent!.trim());
     expect(all('.dv-pay')).toEqual(['67,492']);
-    expect(all('.dv-parts > *')).toEqual(['DUE.usedN', 'DUE.notUsedN']);
-    expect(all('.dv-item strong')[2]).toBe('+7,310.2');
+    expect(all('.dv-parts > *')).toEqual(['DUE.usedN']);
+    expect(all('.dv-item')).toEqual([]);
     expect(e.querySelector('.dv-real')).not.toBeNull();
     for (let i = 0; i < 4; i++) await f.componentInstance.setReal(dream);
     const url = '/api/staff/analytics/due-to-vendors/30/real-balance';

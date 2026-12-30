@@ -26,8 +26,8 @@ interface DueVendor {
   total: number;
   now: number;
   later: number;
-  /** In total and now, but in no item: what the admin's «الباقي الحقيقي» adds to the bookings. An older server sends none. */
-  adjustment?: number;
+  /** With the admin's «الباقي الحقيقي» the vendor has one amount and no items; this says it is of used tickets. */
+  adjustmentOfTickets?: boolean;
   items: DueItem[];
 }
 
@@ -91,9 +91,6 @@ interface DueToVendors {
             <span class="dv-row"><span>{{ i.itemName }}</span><strong class="ts-num">{{ i.amount | ts }}</strong></span>
             <small>{{ why(i) | translate: { n: i.count | ts } }}</small>
           </div>
-          <div class="dv-item" *ngIf="v.adjustment">
-            <span class="dv-row"><span>{{ 'DUE.adjustment' | translate }}</span><strong class="ts-num" dir="ltr">{{ v.adjustment > 0 ? '+' : '' }}{{ v.adjustment | ts }}</strong></span>
-          </div>
           <button *ngIf="canEdit" type="button" class="btn btn-secondary ts-wide-btn dv-real" [disabled]="busy" (click)="setReal(v)">
             <i class="ti ti-pencil"></i>{{ 'DUE.setReal' | translate }}
           </button>
@@ -150,7 +147,7 @@ export class DueToVendorsComponent implements OnInit, OnDestroy {
   }
 
   onlyTickets(v: DueVendor): boolean {
-    return v.items.length > 0 && v.items.every((i) => i.itemType === 2);
+    return v.items.length ? v.items.every((i) => i.itemType === 2) : !!v.adjustmentOfTickets;
   }
 
   /** «الباقي الحقيقي» (30 Dec 2026): what is really left, typed by the admin. Left empty, back to what the bookings say. */
