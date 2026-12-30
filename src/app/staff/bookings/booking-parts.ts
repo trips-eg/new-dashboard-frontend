@@ -280,6 +280,14 @@ export class CustomerCardComponent {
       <ng-container *ngIf="$any(item).tickets?.length">
         <ts-info *ngFor="let k of $any(item).tickets; let first = first" [label]="first ? ('APP.tickets' | translate) : ''" [value]="ticketText(k)" [numeric]="false"></ts-info>
       </ng-container>
+      <!-- 30 Dec 2026, the owner: «اظهر ال addons في الحجز عند الادمن والفيندور» -->
+      <ts-info
+        *ngFor="let a of item.addOns ?? []; let first = first"
+        [label]="first ? ('APP.addOns' | translate) : ''"
+        [value]="addOnText(a)"
+        [numeric]="false"
+        data-add-on
+      ></ts-info>
       <ts-info [label]="'APP.travellers' | translate" [value]="travellers" [numeric]="false"></ts-info>
       <ts-info *ngIf="item.gatheringPoint?.name" [label]="'APP.gatheringPoint' | translate" [value]="item.gatheringPoint?.name" [numeric]="false"></ts-info>
       <!--
@@ -351,6 +359,11 @@ export class ItemCardComponent {
   /** A ticket line of the item, with the children who came with it. */
   ticketText(k: BookingTicketLine): string {
     return ticketLine(k, this.t);
+  }
+
+  /** «تصوير × 2 · 100 ج.م»: the amount is what all of them cost together. */
+  addOnText(a: { name: string; count: number; price: number }): string {
+    return `${a.name} × ${fmtNum(a.count)} · ${fmtNum(a.count * a.price)} ${this.t('APP.egp')}`;
   }
 
   get travellers(): string {
