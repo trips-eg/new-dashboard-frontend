@@ -33,6 +33,9 @@ export interface Today {
   settlementsDueAmount: number | null;
   settlementsOverdue60: number | null;
   settlementsOverdue60Amount: number | null;
+  /** Outing tickets behind settlementsDueAmount, used and not used (30 Dec 2026); an older server sends neither. */
+  dueTicketsUsed?: number | null;
+  dueTicketsNotUsed?: number | null;
   productsPendingReview: number | null;
   productsExpiredVisible: number | null;
   activeUsersToday: number | null;

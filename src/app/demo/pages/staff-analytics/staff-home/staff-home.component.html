@@ -109,6 +109,12 @@
               ? ('STAFF_UI.OVERDUE_COUNT' | translate: { n: fmtNum(home.today.settlementsOverdue60) })
               : null
           "
+          [detail]="
+            (home.today.dueTicketsUsed ?? 0) + (home.today.dueTicketsNotUsed ?? 0) > 0
+              ? ('STAFF_UI.DUE_TICKETS'
+                | translate: { used: fmtNum(home.today.dueTicketsUsed ?? 0), unused: fmtNum(home.today.dueTicketsNotUsed ?? 0) })
+              : null
+          "
           link="/vendor-settlements"
         ></ts-kpi>
         <app-staff-logins-card class="ts-kpi-grid__wide"></app-staff-logins-card>
