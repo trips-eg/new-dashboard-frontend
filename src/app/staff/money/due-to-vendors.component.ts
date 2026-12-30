@@ -2,8 +2,12 @@ import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
-import { KIT } from '../ui/kit';
+import { firstValueFrom } from 'rxjs';
+import { StaffDialogs } from '../ui/dialogs';
+import { KIT, StaffText } from '../ui/kit';
+import { parseAmount } from '../core/format';
 import { CardData } from '../core/last-answers';
+import { P, StaffSession } from '../core/session';
 import { StaffHttp } from '../core/staff-http';
 
 interface DueItem {
@@ -22,6 +26,8 @@ interface DueVendor {
   total: number;
   now: number;
   later: number;
+  /** In total and now, but in no item: what the admin's «الباقي الحقيقي» adds to the bookings. An older server sends none. */
+  adjustment?: number;
   items: DueItem[];
 }
 
@@ -73,18 +79,24 @@ interface DueToVendors {
           <summary>
             <span class="dv-row">
               <span class="ts-card-title">{{ v.vendorName }}</span>
-              <strong class="ts-num dv-pay" [class.is-none]="v.now <= 0">{{ v.now | ts }}</strong>
+              <strong class="ts-num dv-pay">{{ v.total | ts }}</strong>
               <i class="ti ti-chevron-down" aria-hidden="true"></i>
             </span>
-            <span class="ts-muted">
-              {{ (v.now > 0 ? 'DUE.payNow' : 'DUE.nothingNow') | translate }}
-              <ng-container *ngIf="v.later > 0"> · {{ 'DUE.laterN' | translate: { n: v.later | ts } }}</ng-container>
+            <span class="dv-parts">
+              <span class="dv-now" *ngIf="v.now">{{ (onlyTickets(v) ? 'DUE.usedN' : 'DUE.nowN') | translate: { n: v.now | ts } }}</span>
+              <span class="ts-muted" *ngIf="v.later">{{ (onlyTickets(v) ? 'DUE.notUsedN' : 'DUE.laterN') | translate: { n: v.later | ts } }}</span>
             </span>
           </summary>
           <div class="dv-item" *ngFor="let i of v.items" [class.is-later]="!i.now">
             <span class="dv-row"><span>{{ i.itemName }}</span><strong class="ts-num">{{ i.amount | ts }}</strong></span>
             <small>{{ why(i) | translate: { n: i.count | ts } }}</small>
           </div>
+          <div class="dv-item" *ngIf="v.adjustment">
+            <span class="dv-row"><span>{{ 'DUE.adjustment' | translate }}</span><strong class="ts-num" dir="ltr">{{ v.adjustment > 0 ? '+' : '' }}{{ v.adjustment | ts }}</strong></span>
+          </div>
+          <button *ngIf="canEdit" type="button" class="btn btn-secondary ts-wide-btn dv-real" [disabled]="busy" (click)="setReal(v)">
+            <i class="ti ti-pencil"></i>{{ 'DUE.setReal' | translate }}
+          </button>
           <a class="btn btn-primary ts-wide-btn" routerLink="/a/more/settlements" [queryParams]="{ vendorId: v.vendorId, vendor: v.vendorName }">
             <i class="ti ti-cash"></i>{{ 'DUE.bookings' | translate }}
           </a>
@@ -107,8 +119,10 @@ interface DueToVendors {
       summary::-webkit-details-marker { display: none; }
       summary .ti { transition: transform 0.15s; }
       details[open] summary .ti { transform: rotate(180deg); }
-      .dv-pay { font-size: 18px; color: var(--ts-ok-fg); }
-      .dv-pay.is-none { color: inherit; opacity: 0.55; }
+      .dv-pay { font-size: 18px; }
+      .dv-parts { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 4px; }
+      .dv-now { color: var(--ts-ok-fg); }
+      .dv-real { margin-bottom: 8px; }
       .dv-item { padding: 10px 0; border-top: 1px solid var(--ts-line); }
       .dv-item small { color: var(--ts-ok-fg); }
       .dv-item.is-later { opacity: 0.75; }
@@ -119,6 +133,10 @@ interface DueToVendors {
 })
 export class DueToVendorsComponent implements OnInit, OnDestroy {
   private readonly http = inject(StaffHttp);
+  private readonly dialogs = inject(StaffDialogs);
+  private readonly text = inject(StaffText);
+  readonly canEdit = inject(StaffSession).can(P.companyWalletEdit);
+  busy = false;
   readonly data = new CardData<DueToVendors>();
   readonly byVendor = (_: number, v: DueVendor) => v.vendorId;
 
@@ -129,6 +147,34 @@ export class DueToVendorsComponent implements OnInit, OnDestroy {
   /** Read again every time it opens: coming back from paying a vendor shows what is left. */
   load(): void {
     this.data.load('due-to-vendors', () => this.http.get<DueToVendors>('/api/staff/analytics/due-to-vendors'), 0);
+  }
+
+  onlyTickets(v: DueVendor): boolean {
+    return v.items.length > 0 && v.items.every((i) => i.itemType === 2);
+  }
+
+  /** «الباقي الحقيقي» (30 Dec 2026): what is really left, typed by the admin. Left empty, back to what the bookings say. */
+  async setReal(v: DueVendor): Promise<void> {
+    const typed = await this.dialogs.ask({
+      title: this.text.tr('DUE.setReal'),
+      label: this.text.tr('DUE.realHint', { vendor: v.vendorName }),
+      initial: String(v.total),
+      required: false,
+      number: true
+    });
+    if (typed === null) return;
+    const amount = typed.trim() ? parseAmount(typed.replace(/,/g, '')) : null;
+    if (typed.trim() && (amount === null || amount < 0)) return this.text.showError(this.text.tr('DUE.realInvalid'));
+    this.busy = true;
+    try {
+      await firstValueFrom(this.http.put(`/api/staff/analytics/due-to-vendors/${v.vendorId}/real-balance`, { amount }));
+      this.text.showDone(this.text.tr('DUE.realDone'));
+      this.load();
+    } catch (e) {
+      this.text.showError(e);
+    } finally {
+      this.busy = false;
+    }
   }
 
   why(i: DueItem): string {
