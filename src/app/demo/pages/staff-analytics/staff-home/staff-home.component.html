@@ -109,9 +109,9 @@
               ? ('STAFF_UI.OVERDUE_COUNT' | translate: { n: fmtNum(home.today.settlementsOverdue60) })
               : null
           "
-          link="/vendor-settlements"
-          ><app-due-ticket-boxes [today]="home.today"></app-due-ticket-boxes
-        ></ts-kpi>
+          link="/a/more/due-to-vendors"
+          ><app-due-ticket-boxes [today]="home.today"></app-due-ticket-boxes>
+          <span class="ts-kpi__more">{{ 'DUE.open' | translate }}</span></ts-kpi>
         <app-staff-logins-card class="ts-kpi-grid__wide"></app-staff-logins-card>
       </div>
 

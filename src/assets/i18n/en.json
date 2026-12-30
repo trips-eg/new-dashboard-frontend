@@ -5297,6 +5297,26 @@
     "lostSlots": "Check these number places: {{list}}",
     "saved": "Saved. The app shows it within a minute"
   },
+  "DUE": {
+    "title": "Who to pay, and for what",
+    "open": "Who to pay, and for what?",
+    "total": "Total due to vendors",
+    "now": "Pay now",
+    "later": "Not yet",
+    "nowTickets": "Used tickets: {{n}}",
+    "nowOthers": "Trips, Umrah and stays that went: {{n}}",
+    "laterTickets": "Tickets not used yet: {{n}}",
+    "laterOthers": "Trips, Umrah and stays to come: {{n}}",
+    "none": "Nothing is due to anyone",
+    "payNow": "to pay now",
+    "nothingNow": "Nothing to pay now",
+    "laterN": "{{n}} later",
+    "ticketsUsed": "Tickets used: {{n}}",
+    "ticketsNotUsed": "Tickets not used yet: {{n}}",
+    "dayPassed": "Bookings that went: {{n}}",
+    "dayToCome": "Bookings to come: {{n}}",
+    "bookings": "See the bookings and pay"
+  },
   "NEEDSDATES": {
     "title": "To renew or stop",
     "cardHint": "Their dates are over or missing, and customers still see them",

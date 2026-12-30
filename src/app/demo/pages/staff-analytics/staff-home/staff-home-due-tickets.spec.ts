@@ -41,7 +41,7 @@ describe('StaffHomeComponent due to vendors: used and unused tickets', () => {
     words.use('ar');
     const f = TestBed.createComponent(StaffHomeComponent);
     f.detectChanges();
-    return (f.nativeElement as HTMLElement).querySelector<HTMLElement>('a[href="/vendor-settlements"].ts-kpi')!;
+    return (f.nativeElement as HTMLElement).querySelector<HTMLElement>('a[href="/a/more/due-to-vendors"].ts-kpi')!;
   }
 
   const boxes = (c: HTMLElement) => Array.from(c.querySelectorAll('.ts-kpi__box'), (b) => Array.from(b.children, (x) => x.textContent!.trim()));

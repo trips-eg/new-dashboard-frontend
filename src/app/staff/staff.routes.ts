@@ -78,6 +78,7 @@ export const STAFF_ROUTES: Routes = [
   { path: 'a/more/vendors/:id/users', loadComponent: () => import('./vendors/vendors.component').then((c) => c.VendorUsersComponent) },
   { path: 'a/more/transactions', loadComponent: () => import('./money/money.component').then((c) => c.TransactionsComponent) },
   { path: 'a/more/settlements', loadComponent: () => import('./money/money.component').then((c) => c.SettlementsComponent) },
+  { path: 'a/more/due-to-vendors', loadComponent: () => import('./money/due-to-vendors.component').then((c) => c.DueToVendorsComponent) },
   { path: 'a/more/payment-accounts', loadComponent: () => import('./money/money.component').then((c) => c.PaymentAccountsComponent) },
   { path: 'v/more/settlements', loadComponent: () => import('./money/money.component').then((c) => c.SettlementsComponent), data: { vendor: true } },
 
