@@ -101,6 +101,9 @@ describe('bookings: bill, time and restaurant orders (20 Dec 2026)', () => {
     const asap = item({ itemType: 7, travelDate: '2027-04-02T13:00:00', restaurant: { kind: 'استلام من الفرع', isPickup: true, pickupAsap: true } });
     expect(itemTime(asap, true, tr)).toBe('APP.pickupAsap');
     expect(itemWhen(asap, false, tr)).toContain('APP.pickupAsap');
+    // once paid: when it should be ready (30 Dec 2026)
+    const about = item({ ...asap, restaurant: { ...asap.restaurant!, expectedFrom: '2027-04-02T13:25:00', expectedTo: '2027-04-02T13:25:00' } });
+    expect(itemTime(about, false, tr)).toBe('RD.readyAbout:{"time":"1:25 PM"}');
     expect(itemWhenLabel(asap.restaurant)).toBe('APP.bkPickupTime');
     expect(itemWhenLabel({ kind: 'ترابيزة', isTable: true })).toBe('APP.bkTableTime');
     // a delivery: the picked time, or «في أقرب وقت» with its window (the list's card without it)

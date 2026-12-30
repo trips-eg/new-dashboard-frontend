@@ -4972,6 +4972,7 @@
     "expectedBetween": "متوقع {{from}} – {{to}}",
     "pickupTime": "معاد الاستلام",
     "asSoonAsReady": "أول ما يجهز",
+    "readyAbout": "أول ما يجهز · حوالي {{time}}",
     "picksUpAt": "العميل هيستلم الساعة {{time}}",
     "openMaps": "افتح في Google Maps",
     "items": "الأصناف",
