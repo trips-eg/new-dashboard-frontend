@@ -9,6 +9,7 @@ import { PillSwitchComponent, SwitchRowComponent } from '../ui/controls';
 import { StaffDialogs } from '../ui/dialogs';
 import { P, StaffSession } from '../core/session';
 import { ApiPage } from '../core/query';
+import { mediaUrl } from '../core/staff-http';
 import { Tone } from '../core/enums';
 import { apiDate, fmtDate, fmtDateTime, fmtNum, parseDate } from '../core/format';
 import { FieldComponent } from '../forms/form-kit';
@@ -141,7 +142,8 @@ export class TogetherTabsComponent implements OnInit {
       <p *ngIf="r.byFilter && r.status === 'open'" class="tg-report__line ts-muted">{{ 'TOGETHER.filterDismissHint' | translate }}</p>
       <blockquote *ngIf="r.messageId; else wholeGroup" class="tg-report__msg">
         <small>{{ 'TOGETHER.messageBy' | translate: { name: r.messageSenderName || '—' } }}</small>
-        <span>{{ r.messageText || '—' }}</span>
+        <a *ngIf="mediaUrl(r.messageImageUrl) as src" class="tg-pic" [href]="src" target="_blank" rel="noopener"><img [src]="src" [alt]="'SUPPORT.photo' | translate" loading="lazy" /></a>
+        <span *ngIf="r.messageText || !r.messageImageUrl">{{ r.messageText || '—' }}</span>
       </blockquote>
       <ng-template #wholeGroup><p class="tg-report__line">{{ 'TOGETHER.wholeGroup' | translate }}</p></ng-template>
       <p *ngIf="r.note" class="tg-report__line">{{ 'TOGETHER.reportNote' | translate }} «{{ r.note }}»</p>
@@ -157,6 +159,8 @@ export class TogetherTabsComponent implements OnInit {
   styles: [
     SHARED_STYLES,
     `
+      .tg-pic { display: block; margin: 4px 0; }
+      .tg-pic img { max-width: 240px; max-height: 240px; border-radius: 10px; object-fit: contain; }
       .tg-report { padding: 12px 0; border-bottom: 1px solid var(--ts-line-table); }
       .tg-report:last-child { border-bottom: 0; }
       .tg-report__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -174,6 +178,7 @@ export class TogetherReportComponent {
   private readonly dialogs = inject(StaffDialogs);
   private readonly session = inject(StaffSession);
   readonly base = BASE;
+  readonly mediaUrl = mediaUrl;
   @Input({ required: true }) r!: TogetherReport;
   @Input() showGroup = true;
   /** The group after the decision (the queue reloads, the group page shows it). */
@@ -747,7 +752,8 @@ export class TogetherGroupsComponent implements OnInit, OnDestroy {
                     <ts-tag *ngIf="m.removed" tone="danger" icon="ti ti-eye-off">{{ (m.removedBy === 'filter' ? 'TOGETHER.removedByFilter' : 'TOGETHER.removed') | translate }}</ts-tag>
                     <ts-tag *ngIf="reported.has(m.id)" tone="danger" icon="ti ti-flag">{{ 'TOGETHER.reported' | translate }}</ts-tag>
                   </div>
-                  <div *ngIf="m.text" class="tg-msg__text">{{ m.text }}</div>
+                  <a *ngIf="mediaUrl(m.imageUrl) as src" class="tg-pic" [href]="src" target="_blank" rel="noopener"><img [src]="src" [alt]="'SUPPORT.photo' | translate" loading="lazy" /></a>
+                  <div *ngIf="words(m) as w" class="tg-msg__text">{{ w }}</div>
                   <small *ngIf="m.filterReason" class="tg-msg__why">{{ m.filterReason }}</small>
                   <div *ngIf="m.item" class="tg-msg__card"><i class="ti ti-map-pin"></i> {{ m.item.name || '—' }}<ng-container *ngIf="m.item.price != null"> · {{ egp(m.item.price) }}</ng-container></div>
                   <div *ngIf="m.poll as poll" class="tg-msg__card">
@@ -783,6 +789,8 @@ export class TogetherGroupsComponent implements OnInit, OnDestroy {
       .tg-member__acts .tg-link + .tg-link { margin: 0; }
       .tg-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
       .tg-send { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+      .tg-pic { display: block; margin: 6px 0; }
+      .tg-pic img { max-width: 260px; max-height: 260px; border-radius: 10px; object-fit: contain; }
       .tg-msgs { display: flex; flex-direction: column; gap: 8px; max-height: 640px; overflow-y: auto; padding: 2px; }
       .tg-older { align-self: center; }
       .tg-msg { padding: 8px 12px; border-radius: 12px; background: var(--ts-subtle); border: 1px solid var(--ts-line); }
@@ -800,6 +808,13 @@ export class TogetherGroupsComponent implements OnInit, OnDestroy {
   ]
 })
 export class TogetherGroupComponent implements OnInit {
+  readonly mediaUrl = mediaUrl;
+
+  /** What the member wrote: a picture's `text` is only a note for older customer apps. */
+  words(m: TogetherMessage): string {
+    return (m.kind === 'image' ? m.caption : m.text) ?? '';
+  }
+
   usd(v: number | null | undefined): string {
     return (Number(v) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }

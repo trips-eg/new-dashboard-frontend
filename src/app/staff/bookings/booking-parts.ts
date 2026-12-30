@@ -45,7 +45,8 @@ export function itemTime(i: BookingItem, ar: boolean, tr: Tr, short = false): st
 
 /**
  * When the customer goes (20 Dec 2026, the owner: admins and vendors see the day and the time): «الجمعة 5 أبريل · 7:00 م
- * – 9:30 م». An open ticket (an outing without a date, a table «أي وقت») reads «تذكرة مفتوحة · صالحة لحد 30 أبريل 2027».
+ * – 9:30 م». An outing without a date reads «من غير ميعاد محدد · صالحة لحد 30 أبريل 2027» (30 Dec 2026, the owner: its last
+ * day alone read as the day of the outing); a table «أي وقت» reads «تذكرة مفتوحة · صالحة لحد …».
  * [short]: the list card's shorter date ("5 Apr 2026") and «مفتوحة لحد …».
  */
 export function itemWhen(i: BookingItem | null | undefined, ar: boolean, tr: Tr, short = false): string {
@@ -53,8 +54,19 @@ export function itemWhen(i: BookingItem | null | undefined, ar: boolean, tr: Tr,
   const open = (until: string) => tr(short ? 'APP.openTicketUntil' : 'APP.openTicketValid', { date: fmtDate(until, ar) });
   if (i.restaurant?.anyTime && i.restaurant.validUntil) return open(i.restaurant.validUntil);
   const date = i.travelDate ?? i.from;
-  if (!date) return i.to ? open(i.to) : '';
+  if (!date) return i.to ? tr('APP.noSetDayUntil', { date: fmtDate(i.to, ar) }) : '';
   return [short ? fmtDate(date, ar) : fmtDay(date, ar), itemTime(i, ar, tr, short)].filter((x) => !!x).join(' · ');
+}
+
+/**
+ * «مستخدمة · 30 ديسمبر 2026 · 7:12 م» once every outing ticket of the booking was checked in; empty before that, and for a
+ * booking with no outing (30 Dec 2026, the owner).
+ */
+export function ticketsUsed(items: BookingItem[] | null | undefined, ar: boolean, tr: Tr): string {
+  const outings = (items ?? []).filter((i) => i.scanned != null);
+  if (!outings.length || outings.some((i) => !i.scanned)) return '';
+  const at = outings.map((i) => i.scannedAt ?? '').sort().pop();
+  return at ? tr('APP.ticketsUsedOn', { when: `${fmtDate(at, ar)} · ${fmtTime(at, ar)}` }) : tr('APP.ticketsUsedNow');
 }
 
 /** The label of an item's day and time: a table's time, a pickup's time, else «اليوم والميعاد». */
@@ -102,6 +114,7 @@ export const BOOKING_MODULES = [1, 2, 3, 4, 5] as const;
           <!-- a restaurant order (20 Dec 2026): its kind and ticket code first -->
           <ts-tag *ngIf="restaurant?.kind" icon="ti ti-tools-kitchen-2" tone="neutral" data-rest-kind>{{ restaurant?.kind }}</ts-tag>
           <ts-tag *ngIf="restaurant?.ticketCode" icon="ti ti-ticket" tone="neutral" data-rest-code><bdi class="ts-num">{{ restaurant?.ticketCode }}</bdi></ts-tag>
+          <ts-tag *ngIf="used" icon="ti ti-circle-check" tone="ok" data-used>{{ used }}</ts-tag>
           <ts-tag [icon]="pay.icon" [tone]="pay.tone">{{ pay.label }}</ts-tag>
           <ts-tag *ngIf="payMethod" tone="info">{{ payMethod }}</ts-tag>
           <ts-tag *ngIf="item?.vendorName" icon="ti ti-building-store">{{ item?.vendorName }}</ts-tag>
@@ -173,6 +186,10 @@ export class BookingCardComponent {
    */
   get date(): string {
     return itemWhen(this.item, this.text.arabic, this.t, true);
+  }
+
+  get used(): string {
+    return ticketsUsed(this.b.items, this.text.arabic, this.t);
   }
 
   get waiting(): boolean {
@@ -271,6 +288,7 @@ export class CustomerCardComponent {
         </div>
       </div>
       <ts-info [label]="whenLabel | translate" [value]="when" [numeric]="false"></ts-info>
+      <ts-tag *ngIf="used" icon="ti ti-circle-check" tone="ok" data-item-used>{{ used }}</ts-tag>
       <ts-info
         *ngIf="item.ticketName && !$any(item).tickets?.length"
         [label]="'APP.tickets' | translate"
@@ -346,6 +364,10 @@ export class ItemCardComponent {
   /** «الجمعة 5 أبريل · 7:00 م – 9:30 م» (20 Dec 2026), an open ticket's last day, «—» without a date. */
   get when(): string {
     return itemWhen(this.item, this.text.arabic, this.t) || '—';
+  }
+
+  get used(): string {
+    return ticketsUsed([this.item], this.text.arabic, this.t);
   }
 
   get whenLabel(): string {

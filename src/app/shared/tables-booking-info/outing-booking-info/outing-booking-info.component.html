@@ -94,7 +94,7 @@
         </span>
       </td>
       <td>{{ outing.reservationDate | date: 'short' }}</td>
-      <td>{{ outing.outingDate | date: 'mediumDate' }}</td>
+      <td>{{ outing.outingDate ? (outing.outingDate | date: 'mediumDate') : ('APP.noSetDayUntil' | translate: { date: (outing.to | date: 'mediumDate') }) }}</td>
       <td>{{ outing.startTime || '--' }}</td>
       <td>{{ outing.endTime || '--' }}</td>
 
