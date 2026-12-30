@@ -77,6 +77,24 @@ export interface SupportMessage {
   item?: SupportItem | null;
   createdAt: string;
   readAt?: string | null;
+  /** 30 Dec 2026: the team changed its text after sending it. */
+  isEdited?: boolean;
+}
+
+/**
+ * The messages on screen after the newest page was read again (30 Dec 2026): read ticks, texts changed by someone else
+ * on the team, and without the ones deleted meanwhile. Messages outside that page's range stay as they are.
+ */
+export function mergeSupportTail(shown: SupportMessage[], tail: SupportMessage[]): SupportMessage[] {
+  if (!tail.length) return shown;
+  const byId = new Map(tail.map((m) => [m.id, m]));
+  const [first, last] = [tail[0].id, tail[tail.length - 1].id];
+  return shown
+    .filter((m) => m.id < first || m.id > last || byId.has(m.id))
+    .map((m) => {
+      const now = byId.get(m.id);
+      return now ? { ...m, text: now.text, isEdited: now.isEdited, readAt: now.readAt ?? m.readAt } : m;
+    });
 }
 
 export interface SupportMessagesPage {
@@ -146,6 +164,16 @@ export class SupportChatApi {
     if (text) form.append('text', text);
     if (file) form.append('file', file, file.name);
     return this.http.form<SupportMessage>('POST', `${this.base}/conversations/${id}/messages`, form);
+  }
+
+  /** Changes the text of a message the team sent; the customer isn't notified again. */
+  editMessage(id: number, messageId: number, text: string): Observable<SupportMessage> {
+    return this.http.put<SupportMessage>(`${this.base}/conversations/${id}/messages/${messageId}`, { text });
+  }
+
+  /** Takes a message the team sent out of the chat, for the customer too; returns the conversation. */
+  deleteMessage(id: number, messageId: number): Observable<SupportRow> {
+    return this.http.delete<SupportRow>(`${this.base}/conversations/${id}/messages/${messageId}`);
   }
 
   close(id: number): Observable<SupportRow> {
@@ -311,6 +339,12 @@ export const SUPPORT_POLL = { inboxMs: 15_000, messagesMs: 5_000 };
                 </ng-container>
                 <p *ngIf="m.text" class="sc-text">{{ m.text }}</p>
                 <span class="sc-meta">
+                  <!-- 30 Dec 2026, the owner: «مسح وتعديل» for a message the team sent -->
+                  <span *ngIf="canReply && m.sender === 'staff'" class="sc-tools">
+                    <button type="button" [disabled]="busy" (click)="editMessage(m)" [title]="'SUPPORT.editMsg' | translate" [attr.aria-label]="'SUPPORT.editMsg' | translate" [attr.data-test]="'sc-edit-' + m.id"><i class="ti ti-pencil" aria-hidden="true"></i></button>
+                    <button type="button" [disabled]="busy" (click)="deleteMessage(m)" [title]="'SUPPORT.deleteMsg' | translate" [attr.aria-label]="'SUPPORT.deleteMsg' | translate" [attr.data-test]="'sc-delete-' + m.id"><i class="ti ti-trash" aria-hidden="true"></i></button>
+                  </span>
+                  <span *ngIf="m.isEdited" data-test="sc-edited">{{ 'SUPPORT.edited' | translate }} · </span>
                   <span *ngIf="m.sender === 'staff' && m.senderName">{{ m.senderName }} · </span>{{ m.createdAt | ts: 'time' }}
                   <i *ngIf="m.sender === 'staff'" class="ti" [class.ti-checks]="m.readAt" [class.ti-check]="!m.readAt" [title]="(m.readAt ? 'SUPPORT.seen' : 'SUPPORT.sent') | translate"></i>
                 </span>
@@ -432,6 +466,8 @@ export class SupportChatComponent implements OnInit, OnDestroy {
   private timers: any[] = [];
   private subs: Subscription[] = [];
   private polling = false;
+  /** Edits and deletes made on this screen. */
+  private changes = 0;
 
   get canReply(): boolean {
     return this.session.can(P.supportChatReply);
@@ -609,9 +645,10 @@ export class SupportChatComponent implements OnInit, OnDestroy {
       const c = await firstValueFrom(this.api.conversation(id));
       if (this.openId === id) this.current = c;
       if (this.messages.some((m) => m.sender === 'staff' && !m.readAt)) {
+        const before = this.changes;
         const tail = await firstValueFrom(this.api.messages(id, { pageSize: Math.min(50, this.messages.length) }));
-        const readAt = new Map(tail.messages.map((m) => [m.id, m.readAt]));
-        this.messages = this.messages.map((m) => (readAt.get(m.id) && !m.readAt ? { ...m, readAt: readAt.get(m.id) } : m));
+        // an edit or a delete made here while it was read is newer than this page
+        if (this.openId === id && before === this.changes) this.messages = mergeSupportTail(this.messages, tail.messages);
       }
     } catch {
       // the next tick tries again
@@ -720,6 +757,63 @@ export class SupportChatComponent implements OnInit, OnDestroy {
     this.scrollToEnd();
     this.api.conversation(id).subscribe({ next: (c) => (this.current = c), error: () => {} });
     this.refreshInbox();
+  }
+
+  /** Changes a message the team sent. One with a picture or a video can be left without text. */
+  async editMessage(m: SupportMessage): Promise<void> {
+    const id = this.openId;
+    if (!id || this.busy) return;
+    const text = await this.dialogs.ask({
+      title: this.text$.tr('SUPPORT.editMsg'),
+      label: this.text$.tr('SUPPORT.editMsgLabel'),
+      initial: m.text ?? '',
+      required: !m.imageUrl && !m.videoUrl,
+      lines: 6
+    });
+    if (text === null || text === (m.text ?? '')) return;
+    this.busy = true;
+    this.api.editMessage(id, m.id, text).subscribe({
+      next: (saved) => {
+        if (this.openId === id) this.messages = this.messages.map((x) => (x.id === m.id ? { ...x, ...saved } : x));
+        this.changed('SUPPORT.editedDone');
+      },
+      error: (e) => this.notChanged(e)
+    });
+  }
+
+  async deleteMessage(m: SupportMessage): Promise<void> {
+    const id = this.openId;
+    if (!id || this.busy) return;
+    const ok = await this.dialogs.confirm({
+      title: this.text$.tr('SUPPORT.deleteMsg'),
+      message: this.text$.tr('SUPPORT.deleteMsgQ'),
+      confirm: this.text$.tr('APP.delete'),
+      danger: true
+    });
+    if (!ok) return;
+    this.busy = true;
+    this.api.deleteMessage(id, m.id).subscribe({
+      next: (c) => {
+        if (this.openId === id) {
+          this.messages = this.messages.filter((x) => x.id !== m.id);
+          this.current = c;
+        }
+        this.changed('SUPPORT.deletedDone');
+      },
+      error: (e) => this.notChanged(e)
+    });
+  }
+
+  private changed(done: string): void {
+    this.changes++;
+    this.busy = false;
+    this.text$.showDone(this.text$.tr(done));
+    this.refreshInbox();
+  }
+
+  private notChanged(e: unknown): void {
+    this.busy = false;
+    this.text$.showError(e);
   }
 
   /** The server or the gateway gave up waiting: the reply may be saved anyway. */
