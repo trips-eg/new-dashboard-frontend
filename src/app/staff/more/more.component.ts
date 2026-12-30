@@ -18,6 +18,7 @@ import { NavigationItem } from 'src/app/theme/layout/admin/navigation/navigation
 import { StaffAnalyticsService, presetRange } from 'src/app/demo/pages/staff-analytics/staff-analytics.service';
 import { VendorCommsApi, VendorMessageRow } from '../vendor-comms/vendor-comms.component';
 import { PasswordSheetComponent } from '../settings/account-sheets';
+import { ScanSummaryComponent } from '../scan-summary/scan-summary.component';
 
 interface Entry {
   icon: string;
@@ -496,10 +497,11 @@ export class ScannerComponent implements OnDestroy {
 @Component({
   selector: 'ts-scan-history',
   standalone: true,
-  imports: [CommonModule, TranslateModule, ...KIT, ...LISTS],
+  imports: [CommonModule, TranslateModule, ...KIT, ...LISTS, ScanSummaryComponent],
   template: `
     <div class="ts-screen">
       <ts-appbar [title]="'APP.scanHistory' | translate"></ts-appbar>
+      <app-scan-summary [heading]="false"></app-scan-summary>
       <div class="ts-listbar">
         <ts-search [hint]="'APP.search' | translate" (changed)="list.setSearch($event)"></ts-search>
       </div>

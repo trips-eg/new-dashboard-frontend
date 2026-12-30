@@ -54,13 +54,13 @@ describe('StaffHomeComponent, 27 Dec 2026', () => {
 
   // 30 Dec 2026, the owner: the used and unused tickets of what is due, for the vendor too
   it('a vendor sees the tickets behind their money, and a scanner account does not', () => {
-    const api = { overview: () => of({ ...overview, today: { ...today, dueTicketsUsed: 4, dueTicketsNotUsed: 0 } }) };
+    const api = { overview: () => of({ ...overview, today: { ...today, dueTicketsUsed: 4, dueTicketsNotUsed: 0, dueUsedAmount: 320, dueNotUsedAmount: 0 } }) };
     const vendor = { roles: ['Vendor.Owner'], company: 16, permissions: ['Scanner.View', 'Booking.View'] };
-    expect(make(vendor, api).querySelector('.ts-kpi__detail')?.textContent).toContain('STAFF_UI.DUE_TICKETS');
+    expect(make(vendor, api).querySelector('.ts-kpi__boxes')?.textContent).toContain('320');
     LastAnswers.clear();
-    expect(make(vendor).querySelector('.ts-kpi__detail')).toBeNull();
+    expect(make(vendor).querySelector('.ts-kpi__boxes')).toBeNull();
     LastAnswers.clear();
-    expect(make({ roles: ['scaner'], company: 16, permissions: ['Scanner.View'] }, api).querySelector('.ts-kpi__detail')).toBeNull();
+    expect(make({ roles: ['scaner'], company: 16, permissions: ['Scanner.View'] }, api).querySelector('.ts-kpi__boxes')).toBeNull();
   });
 
   it('one card that fails or is slow leaves the others', () => {

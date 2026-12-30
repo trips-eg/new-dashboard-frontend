@@ -20,6 +20,8 @@ import {
   moduleOf,
   presetRange
 } from '../staff-analytics.service';
+import { ScanSummaryComponent } from 'src/app/staff/scan-summary/scan-summary.component';
+import { DueTicketBoxesComponent } from './due-ticket-boxes.component';
 import { STAFF_UI, fmtCompact, fmtNum } from '../staff-ui';
 import { StaffLoginsCardComponent } from '../staff-logins-card/staff-logins-card.component';
 
@@ -38,7 +40,7 @@ interface VendorHome {
 @Component({
   selector: 'app-staff-home',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule, ...STAFF_UI, StaffLoginsCardComponent, NotUpdatedComponent],
+  imports: [CommonModule, RouterModule, TranslateModule, ...STAFF_UI, StaffLoginsCardComponent, NotUpdatedComponent, DueTicketBoxesComponent, ScanSummaryComponent],
   templateUrl: './staff-home.component.html'
 })
 export class StaffHomeComponent implements OnInit, OnDestroy {

@@ -109,16 +109,14 @@
               ? ('STAFF_UI.OVERDUE_COUNT' | translate: { n: fmtNum(home.today.settlementsOverdue60) })
               : null
           "
-          [detail]="
-            (home.today.dueTicketsUsed ?? 0) + (home.today.dueTicketsNotUsed ?? 0) > 0
-              ? ('STAFF_UI.DUE_TICKETS'
-                | translate: { used: fmtNum(home.today.dueTicketsUsed ?? 0), unused: fmtNum(home.today.dueTicketsNotUsed ?? 0) })
-              : null
-          "
           link="/vendor-settlements"
+          ><app-due-ticket-boxes [today]="home.today"></app-due-ticket-boxes
         ></ts-kpi>
         <app-staff-logins-card class="ts-kpi-grid__wide"></app-staff-logins-card>
       </div>
+
+      <!-- 30 Dec 2026: the outing tickets in numbers, as above the scan history -->
+      <app-scan-summary *ngIf="canScan || canBookings" [historyLink]="canScan"></app-scan-summary>
 
       <!-- 21 Dec 2026: «فيديو شرح المطاعم», the admin's walkthrough video (as on the Partners admin home) -->
       <section class="ts-section ts-section--flush">
@@ -315,14 +313,8 @@
           icon="ti ti-wallet"
           tone="revenue"
           [value]="fmtNum(vendor.today.today.remainingDue)"
-          [detail]="
-            (vendor.today.today.dueTicketsUsed ?? 0) + (vendor.today.today.dueTicketsNotUsed ?? 0) > 0
-              ? ('STAFF_UI.DUE_TICKETS'
-                | translate
-                  : { used: fmtNum(vendor.today.today.dueTicketsUsed ?? 0), unused: fmtNum(vendor.today.today.dueTicketsNotUsed ?? 0) })
-              : null
-          "
           [link]="companyId ? ['/vendor-details', companyId] : null"
+          ><app-due-ticket-boxes [today]="vendor.today.today"></app-due-ticket-boxes
         ></ts-kpi>
         <ts-kpi
           [label]="'STAFF_UI.MY_RATING' | translate"
@@ -336,6 +328,8 @@
           "
         ></ts-kpi>
       </div>
+
+      <app-scan-summary *ngIf="canScan || canBookings" [historyLink]="canScan"></app-scan-summary>
 
       <section class="ts-section ts-section--flush">
         <div class="ts-section__head">
