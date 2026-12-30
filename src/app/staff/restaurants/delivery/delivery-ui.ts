@@ -45,12 +45,14 @@ export function rdAgo(text: StaffText, at: string | null | undefined): string {
  * «معاد التسليم» (28 Dec 2026): the time the customer picked, with its day when that isn't today; else «في أقرب وقت» with
  * the window the customer was told.
  */
-export function rdDeliveryWhen(text: StaffText, o: { wantedAt: string | null; expectedFrom: string | null; expectedTo: string | null }): string {
+export function rdDeliveryWhen(text: StaffText, o: { isPickup?: boolean; wantedAt: string | null; expectedFrom: string | null; expectedTo: string | null }): string {
   const at = parseDate(o.wantedAt);
   if (at) {
     const time = fmtTime(at, text.arabic);
     return at.toDateString() === new Date().toDateString() ? time : `${fmtDay(at, text.arabic)} · ${time}`;
   }
+  // a pickup «أول ما يجهز»: when it should be ready (30 Dec 2026)
+  if (o.isPickup) return o.expectedFrom ? text.tr('RD.readyAbout', { time: fmtTime(o.expectedFrom, text.arabic) }) : text.tr('RD.asSoonAsReady');
   const soon = text.tr('RD.deliverSoon');
   if (!o.expectedFrom || !o.expectedTo) return soon;
   return `${soon} · ${text.tr('RD.expectedBetween', { from: fmtTime(o.expectedFrom, text.arabic), to: fmtTime(o.expectedTo, text.arabic) })}`;

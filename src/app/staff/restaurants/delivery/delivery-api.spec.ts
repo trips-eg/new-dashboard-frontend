@@ -108,6 +108,9 @@ describe('restaurant delivery api', () => {
     expect(rdDeliveryWhen(text, { ...asap, wantedAt: '2020-01-01T20:30:00' })).toBe('Wednesday 1 January · 8:30 PM');
     expect(rdDeliveryWhen(text, asap)).toBe('RD.deliverSoon · RD.expectedBetween:{"from":"2:30 PM","to":"2:45 PM"}');
     expect(rdDeliveryWhen(text, { ...asap, expectedTo: null })).toBe('RD.deliverSoon');
+    // a pickup «أول ما يجهز»: when it should be ready (30 Dec 2026)
+    expect(rdDeliveryWhen(text, { ...asap, isPickup: true })).toContain('RD.readyAbout');
+    expect(rdDeliveryWhen(text, { ...asap, isPickup: true, expectedFrom: null })).toBe('RD.asSoonAsReady');
   });
 
   it('sends the settings in the server keys, extra minutes -1 for the default', () => {

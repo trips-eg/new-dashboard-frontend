@@ -4946,6 +4946,7 @@
     "expectedBetween": "expected {{from}} – {{to}}",
     "pickupTime": "Pickup time",
     "asSoonAsReady": "As soon as it's ready",
+    "readyAbout": "As soon as it's ready · around {{time}}",
     "picksUpAt": "The customer picks up at {{time}}",
     "openMaps": "Open in Google Maps",
     "items": "Items",

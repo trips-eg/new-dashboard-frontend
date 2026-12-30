@@ -31,7 +31,10 @@ export function ticketLine(k: BookingTicketLine, tr: Tr, short = false): string 
 
 export function itemTime(i: BookingItem, ar: boolean, tr: Tr, short = false): string {
   const r = i.restaurant;
-  if (r?.pickupAsap) return tr('APP.pickupAsap');
+  if (r?.pickupAsap) {
+    // when it should be ready (30 Dec 2026, the owner: show when the customer collects the food)
+    return r.expectedFrom ? tr('RD.readyAbout', { time: fmtTime(r.expectedFrom, ar) }) : tr('APP.pickupAsap');
+  }
   if (r?.deliveryAsap) {
     const soon = tr('RD.deliverSoon');
     if (short || !r.expectedFrom || !r.expectedTo) return soon;

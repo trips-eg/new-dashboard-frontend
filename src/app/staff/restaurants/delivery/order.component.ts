@@ -267,7 +267,7 @@ abstract class RdOrderScreen extends RdScreen implements OnInit {
             <a *ngIf="o.customerPhone" class="btn btn-secondary" [href]="'tel:' + o.customerPhone" [title]="'APP.call' | translate"><i class="ti ti-phone"></i>{{ 'APP.call' | translate }}</a>
           </div>
           <div class="rd-divider"></div>
-          <ts-info *ngIf="o.isPickup" [label]="'RD.pickup' | translate" [numeric]="false" [value]="o.pickupAt ? ('RD.picksUpAt' | translate: { time: time(o.pickupAt) }) : ('RD.asSoonAsReady' | translate)"></ts-info>
+          <ts-info *ngIf="o.isPickup" [label]="'RD.pickup' | translate" [numeric]="false" [value]="o.pickupAt ? ('RD.picksUpAt' | translate: { time: time(o.pickupAt) }) : o.expectedFrom ? ('RD.readyAbout' | translate: { time: time(o.expectedFrom) }) : ('RD.asSoonAsReady' | translate)"></ts-info>
           <ng-container *ngIf="!o.isPickup">
             <ts-info data-delivery-time [label]="'RD.deliveryTime' | translate" [numeric]="false" [value]="wantedTime(o)"></ts-info>
             <div class="rd-address">
