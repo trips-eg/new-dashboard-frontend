@@ -37,26 +37,35 @@ describe('StaffHomeComponent due to vendors: used and unused tickets', () => {
       ]
     });
     const words = TestBed.inject(TranslateService);
-    words.setTranslation('ar', { STAFF_UI: { OVERDUE_COUNT: '{{n}} متأخرة', DUE_TICKETS: 'تذاكر عليها مستحق: {{used}} مستخدمة · {{unused}} مش مستخدمة' } });
+    words.setTranslation('ar', { STAFF_UI: { OVERDUE_COUNT: '{{n}} متأخرة', DUE_USED: 'مستخدمة', DUE_NOT_USED: 'مش مستخدمة', DUE_COUNT: '{{n}} تذكرة' } });
     words.use('ar');
     const f = TestBed.createComponent(StaffHomeComponent);
     f.detectChanges();
-    return (f.nativeElement as HTMLElement).querySelector<HTMLElement>('a[href="/vendor-settlements"].ts-kpi')!;
+    return (f.nativeElement as HTMLElement).querySelector<HTMLElement>('a[href="/a/more/due-to-vendors"].ts-kpi')!;
   }
 
-  it('writes both counts under the overdue one', () => {
-    const c = card({ dueTicketsUsed: 1240, dueTicketsNotUsed: 35 });
+  const boxes = (c: HTMLElement) => Array.from(c.querySelectorAll('.ts-kpi__box'), (b) => Array.from(b.children, (x) => x.textContent!.trim()));
+
+  // later that day: «مربعين كل مربع فيه توتال سعر المستخدم وتوتال الغير مستخدم»
+  it('has a box with the money and tickets of each kind, under the overdue count', () => {
+    const c = card({ dueTicketsUsed: 1240, dueTicketsNotUsed: 35, dueUsedAmount: 62620.5, dueNotUsedAmount: 3500 });
     expect(c.querySelector('.ts-kpi__foot')!.textContent!.trim()).toBe('99 متأخرة');
-    expect(c.querySelector('.ts-kpi__detail')!.textContent!.trim()).toBe('تذاكر عليها مستحق: 1,240 مستخدمة · 35 مش مستخدمة');
+    expect(boxes(c)).toEqual([
+      ['مستخدمة', '62,620.5', '1,240 تذكرة'],
+      ['مش مستخدمة', '3,500', '35 تذكرة']
+    ]);
   });
 
   it('writes a zero when only one kind is due', () =>
-    expect(card({ dueTicketsUsed: 0, dueTicketsNotUsed: 7 }).querySelector('.ts-kpi__detail')!.textContent).toContain('0 مستخدمة · 7 مش مستخدمة'));
+    expect(boxes(card({ dueTicketsUsed: 0, dueTicketsNotUsed: 7, dueUsedAmount: 0, dueNotUsedAmount: 700 }))).toEqual([
+      ['مستخدمة', '0', '0 تذكرة'],
+      ['مش مستخدمة', '700', '7 تذكرة']
+    ]));
 
-  it('writes nothing without outing tickets, or from an older server', () => {
-    expect(card({ dueTicketsUsed: 0, dueTicketsNotUsed: 0 }).querySelector('.ts-kpi__detail')).toBeNull();
+  it('has no boxes without outing tickets, or from an older server', () => {
+    expect(boxes(card({ dueTicketsUsed: 0, dueTicketsNotUsed: 0, dueUsedAmount: 0, dueNotUsedAmount: 0 }))).toEqual([]);
     TestBed.resetTestingModule();
     LastAnswers.clear();
-    expect(card({}).querySelector('.ts-kpi__detail')).toBeNull();
+    expect(boxes(card({ dueTicketsUsed: 3, dueTicketsNotUsed: 4 }))).toEqual([]);
   });
 });

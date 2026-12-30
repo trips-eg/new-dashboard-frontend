@@ -1,6 +1,6 @@
 import { Component, EventEmitter, Injectable, Input, OnDestroy, OnInit, Output, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, ParamMap } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
 import { Observable, firstValueFrom, map } from 'rxjs';
@@ -356,7 +356,7 @@ export class SettleSheetComponent {
   imports: [CommonModule, TranslateModule, ...KIT, ...LISTS, SettleSheetComponent],
   template: `
     <div class="ts-screen">
-      <ts-appbar [title]="(vendor ? 'APP.mySettlements' : 'APP.settlements') | translate">
+      <ts-appbar [title]="(vendor ? 'APP.mySettlements' : 'APP.settlements') | translate" [subtitle]="payee?.name">
         <button type="button" class="ts-icon-btn" (click)="drawer.show()" [attr.aria-label]="'APP.moneyFilters' | translate">
           <i class="ti ti-adjustments-horizontal"></i>
           <span class="ts-icon-btn__badge" *ngIf="list.activeFilters">{{ list.activeFilters }}</span>
@@ -395,11 +395,25 @@ export class SettlementsComponent implements OnInit, OnDestroy {
   @Input() vendor = false;
   @ViewChild('drawer') drawer!: FilterDrawerComponent;
   @ViewChild('settle') settle!: SettleSheetComponent;
-  list = new PagedList<any>((q) => this.api.list('settlements', q), {}, 'settlements');
+  /** From «هتدفع لمين»: one vendor and what is still due to them. The list's own kept filters stay as they are. */
+  readonly payee = this.payeeOf(this.route.snapshot.queryParamMap);
+  list = this.payee
+    ? new PagedList<any>((q) => this.api.list('settlements', q), {
+        filters: [
+          { field: 'vendorId', op: 'eq', values: [this.payee.id] },
+          { field: 'due', op: 'isTrue', values: [] }
+        ]
+      })
+    : new PagedList<any>((q) => this.api.list('settlements', q), {}, 'settlements');
   remaining = remainingToSettle;
 
   ngOnInit(): void {
     this.vendor = this.vendor || !!this.route.snapshot.data['vendor'];
+  }
+
+  private payeeOf(q: ParamMap): { id: string; name: string } | null {
+    const id = q.get('vendorId');
+    return id && +id > 0 ? { id, name: q.get('vendor') ?? '' } : null;
   }
 
   due(): number {
