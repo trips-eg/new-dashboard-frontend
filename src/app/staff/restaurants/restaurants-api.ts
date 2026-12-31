@@ -43,6 +43,8 @@ export interface StaffRestaurant {
     imageCutoutUrl?: string | null;
     /** How the app shows the photo (19 Dec 2026): auto (Trips decides), cutout or whole. */
     photoStyle?: string;
+    /** A Trips picture of a dish like this one (31 Dec 2026), shown with «صورة تقريبية» while the dish has none of its own. */
+    samplePhotoUrl?: string | null;
     priceBefore: number;
     price: number;
     discountPercent: number;

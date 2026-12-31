@@ -3943,6 +3943,8 @@
   "app rating": "App rating",
   "invite friends": "Invite friends",
   "RSP": {
+    "sample": "Approximate photo",
+    "sampleHint": "A Trips library photo of a similar dish, approved by the restaurant. Uploading the dish photo replaces it",
     "tabs": "Restaurant page sections",
     "tabAbout": "Overview",
     "tabDelivery": "Branches and delivery",

@@ -102,8 +102,8 @@ describe('restaurant menu discounts', () => {
                 sectionTripsFees: [{ section: 'مشويات', type: 'percent', value: 10 }],
                 sectionIcons: [{ section: 'مشويات', icon: iconNow, isSet: iconNow !== 'grill', dishes: 2 }],
                 menu: [
-                  { id: 1, section: 'مشويات', name: 'كفتة', priceBefore: 200, price: 160, discountPercent: 20, isAvailable: true, sortOrder: 2, imageUrl: '/images/menu/k.jpg' },
-                  { id: 2, section: 'مشويات', name: 'طرب', priceBefore: 150, price: 150, discountPercent: 0, isAvailable: true, sortOrder: 3, tripsFeeType: 'fixed', tripsFeeValue: 7 }
+                  { id: 1, section: 'مشويات', name: 'كفتة', priceBefore: 200, price: 160, discountPercent: 20, isAvailable: true, sortOrder: 2, imageUrl: '/images/menu/k.jpg', samplePhotoUrl: '/images/menu/samples/kofta-1.jpg' },
+                  { id: 2, section: 'مشويات', name: 'طرب', priceBefore: 150, price: 150, discountPercent: 0, isAvailable: true, sortOrder: 3, tripsFeeType: 'fixed', tripsFeeValue: 7, samplePhotoUrl: '/images/menu/samples/tarb-1.jpg' }
                 ]
               }),
             setTripsFee: (...args: unknown[]) => {
@@ -284,6 +284,23 @@ describe('restaurant menu discounts', () => {
       f.detectChanges();
       expect(calls.filter((c) => c.what === 'photoStyle')).toEqual([{ what: 'photoStyle', args: [3, 1, 'whole'] }]);
       expect(el.querySelector('[data-photo-style-picker]')).toBeNull();
+    });
+  });
+
+  describe('«صورة تقريبية» (31 Dec 2026)', () => {
+    it("a dish without its own photo shows the library's with the words; a dish's own photo stands without them", async () => {
+      const f = TestBed.createComponent(RestaurantComponent);
+      f.detectChanges();
+      await f.whenStable();
+      f.detectChanges();
+      const el = f.nativeElement as HTMLElement;
+      expect(el.querySelector('[data-dish-sample="2"]')!.textContent).toContain('RSP.sample');
+      expect(el.querySelector('[data-dish-sample="1"]')).toBeNull();
+      const pictures = Array.from(el.querySelectorAll('.ts-rp-dish__img img')).map((i) => i.getAttribute('src')!);
+      expect(pictures[0]).toContain('/images/menu/k.jpg');
+      expect(pictures[1]).toContain('/images/menu/samples/tarb-1.jpg');
+      // the photo style is about the restaurant's own photo only
+      expect(el.querySelector('[data-dish-photo-style="2"]')).toBeNull();
     });
   });
 

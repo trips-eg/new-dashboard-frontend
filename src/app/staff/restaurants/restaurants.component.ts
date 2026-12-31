@@ -367,12 +367,13 @@ export class RestaurantsComponent implements OnInit {
                   <ng-container *ngFor="let m of isClosed(s.name) ? [] : s.items">
                     <div class="ts-dish ts-rp-dish" [class.is-off]="!m.isAvailable">
                       <span class="ts-thumb ts-rp-dish__img">
-                        <img *ngIf="img(m.imageUrl) as src; else noImg" [src]="src" alt="" />
+                        <img *ngIf="img(m.imageUrl || m.samplePhotoUrl) as src; else noImg" [src]="src" alt="" />
                         <ng-template #noImg><i class="ti ti-bowl ts-thumb__icon"></i></ng-template>
                       </span>
                       <span class="ts-rp-dish__text">
                         <span class="ts-rp-dish__name">{{ m.name }}</span>
                         <span *ngIf="!m.isAvailable" class="ts-rp-hidden-tag"><i class="ti ti-eye-off" aria-hidden="true"></i>{{ 'APP.hidden' | translate }}</span>
+                        <span *ngIf="!m.imageUrl && m.samplePhotoUrl" class="ts-rp-sample-tag" [title]="'RSP.sampleHint' | translate" [attr.data-dish-sample]="m.id"><i class="ti ti-photo" aria-hidden="true"></i>{{ 'RSP.sample' | translate }}</span>
                         <span *ngIf="m.description" class="ts-muted ts-clamp2" style="display: block">{{ m.description }}</span>
                       </span>
                       <span class="ts-end-col ts-rp-dish__price">
@@ -652,6 +653,7 @@ export class RestaurantsComponent implements OnInit {
       .ts-rp-dish__img { width: 64px; height: 64px; flex: none; border-radius: 14px; overflow: hidden; }
       .ts-rp-dish__text { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
       .ts-rp-dish__name { display: block; font-weight: 700; font-size: 15px; color: #22222a; }
+      .ts-rp-sample-tag { display: inline-flex; align-items: center; gap: 4px; margin-top: 2px; padding: 1px 8px; border-radius: 999px; background: #e9effb; color: #1e3a6e; font-size: 12px; }
       .ts-rp-hidden-tag { display: inline-flex; align-items: center; gap: 4px; margin-top: 2px; padding: 1px 8px; border-radius: 999px; background: #f3f2f6; color: #6e6c78; font-size: 12px; }
       .ts-rp-dish__price { min-width: 96px; }
       .ts-rp-dish__price strong { font-size: 17px; }
