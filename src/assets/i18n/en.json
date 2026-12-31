@@ -4504,6 +4504,8 @@
     "anNothing": "Nothing in this range",
     "anCompanies": "Company requests: {{n}}, {{fresh}} new",
     "companiesTitle": "Company requests",
+    "crNewOne": "🏢 New company request: {{company}} ({{n}} people). Click to open it",
+    "crNewMany": "🏢 {{n}} new company requests are waiting for a reply. Click to see them",
     "companiesSubtitle": "\"A company or university group?\" from the app",
     "companiesOff": "The \"Company and university groups\" idea is off, so the app doesn't show the form. Older requests stay here.",
     "companiesNone": "No requests",

@@ -7,6 +7,7 @@ import { PrimeNGConfig } from 'primeng/api';
 
 // Project import
 import { BookingWatch } from 'src/app/staff/bookings/booking-watch';
+import { CompanyRequestWatch } from 'src/app/staff/together/company-request-watch';
 import { BerryConfig } from '../../../app-config';
 
 @Component({
@@ -21,6 +22,7 @@ export class AdminComponent {
   private readonly router = inject(Router);
   private readonly primeConfig = inject(PrimeNGConfig);
   private readonly bookings = inject(BookingWatch);
+  private readonly companyRequests = inject(CompanyRequestWatch);
   // public props
   berryConfig;
   navCollapsed: boolean;
@@ -53,8 +55,10 @@ export class AdminComponent {
       if ((event instanceof NavigationEnd || event instanceof NavigationSkipped) && this.navCollapsedMob) this.closeMenu(false);
     });
     this.bookings.start();
+    this.companyRequests.start();
     this.destroyRef.onDestroy(() => {
       this.bookings.stop();
+      this.companyRequests.stop();
       this.renderer.removeClass(this.document.body, 'dashboard-layout');
       this.renderer.removeClass(this.document.body, 'dashboard-menu-open');
       this.primeConfig.zIndex = originalZIndex;
