@@ -373,7 +373,7 @@ export class RestaurantsComponent implements OnInit {
                       <span class="ts-rp-dish__text">
                         <span class="ts-rp-dish__name">{{ m.name }}</span>
                         <span *ngIf="!m.isAvailable" class="ts-rp-hidden-tag"><i class="ti ti-eye-off" aria-hidden="true"></i>{{ 'APP.hidden' | translate }}</span>
-                        <span *ngIf="!m.imageUrl && m.samplePhotoUrl" class="ts-rp-sample-tag" [title]="'RSP.sampleHint' | translate" [attr.data-dish-sample]="m.id"><i class="ti ti-photo" aria-hidden="true"></i>{{ 'RSP.sample' | translate }}</span>
+                        <span *ngIf="!m.imageUrl && m.samplePhotoUrl" class="ts-rp-sample-tag" [title]="'RSP.sampleHint' | translate" role="img" [attr.aria-label]="'RSP.sampleHint' | translate" [attr.data-dish-sample]="m.id"><i class="ti ti-photo" aria-hidden="true"></i></span>
                         <span *ngIf="m.description" class="ts-muted ts-clamp2" style="display: block">{{ m.description }}</span>
                       </span>
                       <span class="ts-end-col ts-rp-dish__price">

@@ -287,14 +287,16 @@ describe('restaurant menu discounts', () => {
     });
   });
 
-  describe('«صورة تقريبية» (31 Dec 2026)', () => {
-    it("a dish without its own photo shows the library's with the words; a dish's own photo stands without them", async () => {
+  describe('the library photos (31 Dec 2026)', () => {
+    it("a dish without its own photo shows the library's, marked by an icon and no words (1 Jan 2027); its own photo stands unmarked", async () => {
       const f = TestBed.createComponent(RestaurantComponent);
       f.detectChanges();
       await f.whenStable();
       f.detectChanges();
       const el = f.nativeElement as HTMLElement;
-      expect(el.querySelector('[data-dish-sample="2"]')!.textContent).toContain('RSP.sample');
+      const mark = el.querySelector('[data-dish-sample="2"]')!;
+      expect(mark.textContent!.trim()).toBe('');
+      expect(mark.getAttribute('title')).toBe('RSP.sampleHint');
       expect(el.querySelector('[data-dish-sample="1"]')).toBeNull();
       const pictures = Array.from(el.querySelectorAll('.ts-rp-dish__img img')).map((i) => i.getAttribute('src')!);
       expect(pictures[0]).toContain('/images/menu/k.jpg');

@@ -9,11 +9,12 @@ import { ConfigureService } from 'src/app/theme/shared/services/configure.servic
 import { SharedModule } from 'src/app/theme/shared/shared.module';
 import { Table, TableLazyLoadEvent } from 'primeng/table';
 import { TableRequestBuilder } from 'src/app/shared/utils/table-request-builder';
+import { ShowFirstButtonComponent } from 'src/app/staff/products/show-first-button.component';
 
 @Component({
   selector: 'app-travels-list',
   standalone: true,
-  imports: [SharedModule],
+  imports: [SharedModule, ShowFirstButtonComponent],
   templateUrl: './travels-list.component.html',
   styleUrl: './travels-list.component.scss',
   providers: [MessageService, ConfirmationService]

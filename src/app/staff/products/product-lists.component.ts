@@ -177,6 +177,7 @@ export class ServicesComponent implements OnInit {
             <ts-pill [tone]="p.isActive ? 'ok' : 'cancelled'">{{ (p.isActive ? 'APP.active' : 'APP.inactive') | translate }}</ts-pill>
           </ng-template>
           <ts-pill *ngIf="p.isBlocked" tone="danger">{{ 'APP.blocked' | translate }}</ts-pill>
+          <ts-pill *ngIf="p.shownFirstAt && !vendor" tone="ok">{{ 'APP.shownFirst' | translate }}</ts-pill>
         </span>
       </span>
       <span class="ts-end-col">

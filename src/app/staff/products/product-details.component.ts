@@ -51,6 +51,7 @@ interface Action {
               <div class="ts-wrap" style="margin: 10px 0 6px">
                 <ts-pill [tone]="d.isActive ? 'ok' : 'cancelled'">{{ (d.isActive ? 'APP.published' : 'APP.hidden') | translate }}</ts-pill>
                 <ts-pill *ngIf="d.isBlocked" tone="danger">{{ 'APP.blocked' | translate }}</ts-pill>
+                <ts-pill *ngIf="d.shownFirstAt && !vendor" tone="ok">{{ 'APP.shownFirst' | translate }}</ts-pill>
                 <ts-tag *ngIf="d.rating > 0" tone="gold">★ {{ d.rating.toFixed(1) }}</ts-tag>
               </div>
               <ts-info *ngIf="d.price != null" [label]="'APP.price' | translate" [value]="num(d.price) + ' ' + ('APP.egp' | translate)"></ts-info>
@@ -277,6 +278,9 @@ export class ProductDetailsComponent implements OnInit {
       ...(canEdit ? [{ icon: 'ti ti-map-pin', label: 'APP.gatheringPoints', key: 'points', danger: false }] : []),
       ...(canEdit && this.type.value === 4 ? [{ icon: 'ti ti-armchair', label: 'APP.dateSeats', key: 'seats', danger: false }] : []),
       ...(canEdit && admin && s.can(P.financialEdit) ? [{ icon: 'ti ti-percentage', label: 'APP.commission', key: 'commission', danger: false }] : []),
+      ...(canEdit && admin
+        ? [{ icon: d.shownFirstAt ? 'ti ti-arrow-back-up' : 'ti ti-arrow-bar-to-up', label: d.shownFirstAt ? 'APP.putBack' : 'APP.showFirst', key: 'first', danger: false }]
+        : []),
       ...(canEdit && admin ? [{ icon: 'ti ti-ban', label: d.isBlocked ? 'APP.unblock' : 'APP.block', key: 'block', danger: false }] : []),
       ...(s.can(this.deletePerm) ? [{ icon: 'ti ti-trash', label: 'APP.deleteProduct', key: 'delete', danger: true }] : [])
     ];
@@ -319,6 +323,8 @@ export class ProductDetailsComponent implements OnInit {
     switch (key) {
       case 'active':
         return this.run(() => this.api.setActive(this.type.value, this.id, !d.isActive), d.isActive ? 'APP.hiddenNow' : 'APP.publishedNow');
+      case 'first':
+        return this.run(() => this.api.setShownFirst(this.type.value, this.id, !d.shownFirstAt), d.shownFirstAt ? 'APP.putBackDone' : 'APP.shownFirstDone');
       case 'block':
         return this.run(() => this.api.toggleBlock(this.type.value, this.id), 'APP.saved');
       case 'delete':

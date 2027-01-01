@@ -385,6 +385,7 @@
               tooltipPosition="top"
               appendTo="body"
             ></p-button>
+            <ts-show-first-button [type]="1" [item]="$any(travel)"></ts-show-first-button>
 
             <p-button
               *ngIf="isVendor() || isAdmin()"

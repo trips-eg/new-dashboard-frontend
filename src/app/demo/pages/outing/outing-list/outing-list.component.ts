@@ -7,11 +7,12 @@ import { SharedModule } from 'src/app/theme/shared/shared.module';
 import { OutingService } from 'src/app/shared/services/outing.service';
 import { TableRequestBuilder } from 'src/app/shared/utils/table-request-builder';
 import { Table, TableLazyLoadEvent } from 'primeng/table';
+import { ShowFirstButtonComponent } from 'src/app/staff/products/show-first-button.component';
 
 @Component({
   selector: 'app-outing-list',
   standalone: true,
-  imports: [SharedModule],
+  imports: [SharedModule, ShowFirstButtonComponent],
   templateUrl: './outing-list.component.html',
   styleUrl: './outing-list.component.scss',
   providers: [MessageService, ConfirmationService]

@@ -9,11 +9,12 @@ import { ToastrService } from 'ngx-toastr';
 import { ConfigureService } from 'src/app/theme/shared/services/configure.service';
 import { Table, TableLazyLoadEvent } from 'primeng/table';
 import { TableRequestBuilder } from 'src/app/shared/utils/table-request-builder';
+import { ShowFirstButtonComponent } from 'src/app/staff/products/show-first-button.component';
 
 @Component({
   selector: 'app-manasik-list',
   standalone: true,
-  imports: [SharedModule],
+  imports: [SharedModule, ShowFirstButtonComponent],
   providers: [MessageService, ConfirmationService],
   templateUrl: './manasik-list.component.html',
   styleUrl: './manasik-list.component.scss'

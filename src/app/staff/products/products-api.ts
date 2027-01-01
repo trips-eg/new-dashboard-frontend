@@ -24,6 +24,8 @@ export interface ProductRow {
   categoryName?: string | null;
   /** Outings only: 0 outing, 1 cinema (OutingKind). */
   kind?: number | null;
+  /** When an admin raised it to the top of the app's list; null is its usual place. */
+  shownFirstAt?: string | null;
 }
 
 /**
@@ -86,6 +88,11 @@ export class ProductsApi {
     if (type === 1) return this.http.post('/api/Travels/BlockUnBlockTravels/', {}, { id });
     if (type === 2) return this.http.get('/api/Outings/BlockUnBlockOutings/', { id });
     return this.http.post('/api/Hajj/BlockUnBlockHajj/', {}, { id });
+  }
+
+  /** Raises it to the top of the app's list (the last raised is first), or puts it back. */
+  setShownFirst(type: number, id: number, on: boolean): Observable<{ shownFirstAt?: string | null } | null> {
+    return this.http.put(`/api/staff/products/${type}/${id}/shown-first`, { on });
   }
 
   /** DELETE products/{type}/{id}?confirm=احذف. Refused with ITEM_HAS_ACTIVE_BOOKINGS (data: activeBookings) when booked. */

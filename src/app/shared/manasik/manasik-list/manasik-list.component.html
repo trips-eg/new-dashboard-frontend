@@ -124,6 +124,7 @@
               tooltipPosition="top"
               appendTo="body"
             ></p-button>
+            <ts-show-first-button [type]="4" [item]="$any(item)"></ts-show-first-button>
             <p-button
               *ngIf="isVendor() || isAdmin()"
               [raised]="true"
