@@ -165,13 +165,13 @@
             <span class="ts-action-row__count" style="color: var(--ts-teal)">{{ fmtNum(home.today.productsPendingReview) }}</span>
             <i class="ti ti-chevron-right ts-action-row__chev" aria-hidden="true"></i>
           </a>
-          <a class="ts-action-row" routerLink="/a/more/custom-requests">
+          <a class="ts-action-row" routerLink="/a/more/custom-requests" [queryParams]="{ preset: 'needsOffers' }">
             <span class="ts-action-row__icon" style="background: var(--ts-marketing-bg); color: var(--ts-marketing)">
               <i class="ti ti-compass" aria-hidden="true"></i>
             </span>
             <span class="ts-action-row__text">
               <strong>{{ 'STAFF_UI.CUSTOM_NO_OFFERS' | translate }}</strong>
-              <small>{{ 'STAFF_UI.OVER_12_HOURS' | translate }}</small>
+              <small>{{ 'STAFF_UI.STILL_TAKING_OFFERS' | translate }}</small>
             </span>
             <span class="ts-action-row__count" style="color: var(--ts-marketing)">
               {{ fmtNum(home.today.customRequestsNoOffers) }}

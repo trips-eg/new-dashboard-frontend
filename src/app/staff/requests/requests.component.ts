@@ -229,7 +229,9 @@ export class CustomRequestsComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.vendor = this.vendor || !!this.route.snapshot.data['vendor'];
-    this.list = new PagedList<any>((q) => (this.vendor ? this.api.vendorList(q) : this.api.adminSearch(q)), {}, this.vendor ? undefined : 'custom-requests');
+    // the home's «طلبات خاصة من غير عروض» opens the very ones it counts (?preset=needsOffers)
+    const preset = this.vendor ? null : this.route.snapshot.queryParams?.['preset'];
+    this.list = new PagedList<any>((q) => (this.vendor ? this.api.vendorList(q) : this.api.adminSearch(q)), {}, this.vendor ? undefined : 'custom-requests', preset);
     if (!this.vendor) {
       this.api.analytics().pipe(catchError(() => of(null))).subscribe((s) => (this.summary = s));
       this.filtersApi.schema('custom-requests').subscribe({ next: (s) => (this.schema = s), error: () => {} });

@@ -235,7 +235,9 @@ export class PagedList<T> {
   constructor(
     private readonly fetch: PageFetcher<T>,
     initial: Partial<StaffQuery> = {},
-    private readonly storageKey?: string
+    private readonly storageKey?: string,
+    /** The preset a link asked for: it opens alone, over the filters kept from last time. */
+    opensOn?: string | null
   ) {
     this.query = emptyQuery(initial);
     if (storageKey) {
@@ -249,6 +251,7 @@ export class PagedList<T> {
         // A broken saved query starts clean
       }
     }
+    if (opensOn) this.query = { ...this.query, preset: opensOn, filters: [] };
     const last = this.snapshotKey(this.query) && LastAnswers.read<ListResult<T>>(this.snapshotKey(this.query)!);
     if (last) this.show(last.value);
     this.refresh();
