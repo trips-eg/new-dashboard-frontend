@@ -608,16 +608,21 @@ export class SupportChatComponent implements OnInit, OnDestroy {
     });
   }
 
-  /** Staff saw the customer's messages: the row's badge goes. */
+  /**
+   * Staff saw the conversation: its badge goes, and it leaves «مستنية حد» until the customer writes again (2 Jan 2027, the
+   * owner). Always sent: a message the assistant answered is read already, and the conversation still waits for the team.
+   */
   private read(id: number): void {
-    const row = this.rows.find((r) => r.id === id);
-    const unread = row?.unreadCount ?? this.current?.unreadCount ?? 0;
-    if (!unread && !this.messages.some((m) => m.sender === 'customer' && !m.readAt)) return;
     this.api.markRead(id).subscribe({
       next: () => {
-        if (row) row.unreadCount = 0;
-        if (this.current) this.current.unreadCount = 0;
-        if (this.counts && unread) this.counts = { ...this.counts, unread: Math.max(0, this.counts.unread - 1) };
+        const row = this.rows.find((r) => r.id === id);
+        for (const c of [row, this.current?.id === id ? this.current : null]) {
+          if (!c) continue;
+          c.unreadCount = 0;
+          c.needsHuman = false;
+        }
+        if (this.tab === 'human') this.rows = this.rows.filter((r) => r.id !== id);
+        this.api.counts().subscribe({ next: (c) => (this.counts = c), error: () => {} });
       },
       error: () => {}
     });
@@ -637,13 +642,12 @@ export class SupportChatComponent implements OnInit, OnDestroy {
       if (fresh.length) {
         this.messages = [...this.messages, ...fresh];
         if (this.atBottom) this.scrollToEnd();
-        if (fresh.some((m) => m.sender === 'customer')) {
-          this.api.markRead(id).subscribe({ error: () => {} });
-        }
       }
       // The customer's read state of our messages, and the conversation's status
       const c = await firstValueFrom(this.api.conversation(id));
       if (this.openId === id) this.current = c;
+      // what came while it is open here is seen
+      if (this.openId === id && (c.needsHuman || fresh.some((m) => m.sender === 'customer'))) this.read(id);
       if (this.messages.some((m) => m.sender === 'staff' && !m.readAt)) {
         const before = this.changes;
         const tail = await firstValueFrom(this.api.messages(id, { pageSize: Math.min(50, this.messages.length) }));
