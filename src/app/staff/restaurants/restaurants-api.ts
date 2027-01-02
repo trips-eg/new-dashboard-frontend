@@ -199,7 +199,7 @@ export interface RestaurantReservation {
 export interface MenuDraft {
   source: string;
   pages: number;
-  sections: { name: string; discountPercent?: number | null; dishes: { name: string; description?: string | null; priceBefore?: number | null; needsReview?: boolean; alreadyInMenu?: boolean; note?: string | null }[] }[];
+  sections: { name: string; discountPercent?: number | null; dishes: { name: string; description?: string | null; priceBefore?: number | null; needsReview?: boolean; alreadyInMenu?: boolean; note?: string | null; imageUrl?: string | null }[] }[];
   currency?: string | null;
   dishes: number;
   needsReview: number;
@@ -429,19 +429,19 @@ export class RestaurantsApi {
   }
 
   /**
-   * Saves the checked draft: { dishes: [{ section, name, description?, priceBefore, price? }], sectionDiscounts?,
+   * Saves the checked draft: { dishes: [{ section, name, description?, priceBefore, price?, imageUrl? }], sectionDiscounts?,
    * defaultDiscountPercent? }. A dish's price (its own discount) wins over its section's discount, which wins over the
    * default one.
    */
   applyMenu(
     id: number,
     body: {
-      dishes: { section: string; name: string; description?: string | null; priceBefore: number; price?: number }[];
+      dishes: { section: string; name: string; description?: string | null; priceBefore: number; price?: number; imageUrl?: string | null }[];
       sectionDiscounts?: { section: string; discountPercent: number }[];
       defaultDiscountPercent: number | null;
     }
-  ): Observable<{ created: number; skipped: unknown[] }> {
-    return this.http.postEn<{ created: number; skipped: unknown[] }>(`${this.base}/${id}/menu/import/apply`, body);
+  ): Observable<{ created: number; skipped: unknown[]; photosAdded?: number }> {
+    return this.http.postEn<{ created: number; skipped: unknown[]; photosAdded?: number }>(`${this.base}/${id}/menu/import/apply`, body);
   }
 
   /** «تقرير المطاعم» (20 Dec 2026, admins): every restaurant of the market with its systems, fees, deal and agreement. */

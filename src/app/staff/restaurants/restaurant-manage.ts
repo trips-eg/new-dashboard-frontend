@@ -479,9 +479,11 @@ export interface DraftRow {
   percent: string;
   already: boolean;
   review: boolean;
+  /** The dish's photo the server cut out of the menu (2 Jan 2027: it was dropped here); null when it has none or was removed. */
+  imageUrl?: string | null;
 }
 
-/** The draft's dishes as rows to check; the ones already in the menu are shown but not sent. */
+/** The draft's dishes as rows to check; of the ones already in the menu only those with a photo are sent, for the photo. */
 export function draftRows(d: MenuDraft): DraftRow[] {
   return (d.sections ?? []).flatMap((s) =>
     (s.dishes ?? []).map((x) => ({
@@ -491,7 +493,8 @@ export function draftRows(d: MenuDraft): DraftRow[] {
       priceBefore: x.priceBefore == null ? '' : String(x.priceBefore),
       percent: '',
       already: !!x.alreadyInMenu,
-      review: !!x.needsReview
+      review: !!x.needsReview,
+      imageUrl: x.imageUrl ?? null
     }))
   );
 }
@@ -586,14 +589,18 @@ export interface MenuImportDraft {
               <span>%</span>
             </label>
           </div>
-          <div *ngFor="let r of g.rows" class="ts-import-row" [class.is-off]="r.already" [class.is-review]="r.review && !r.already">
+          <div *ngFor="let r of g.rows" class="ts-import-row" [class.is-off]="r.already && !r.imageUrl" [class.is-review]="r.review && !r.already">
+            <span *ngIf="photo(r) as src" class="ts-import-photo" data-import-photo>
+              <img [src]="src" [alt]="'APP.rsImportPhotoFromMenu' | translate" loading="lazy" />
+              <button type="button" (click)="r.imageUrl = null" [title]="'APP.rsImportPhotoRemove' | translate" [attr.aria-label]="'APP.rsImportPhotoRemove' | translate"><i class="ti ti-x"></i></button>
+            </span>
             <input class="form-control" [(ngModel)]="r.name" [disabled]="r.already" [attr.aria-label]="'APP.rsDishName' | translate" />
             <input class="form-control ts-import-row__price" inputmode="decimal" [(ngModel)]="r.priceBefore" [disabled]="r.already" [placeholder]="'APP.rsPriceBefore' | translate" />
             <label *ngIf="!r.already" class="ts-import-pct" [title]="'APP.rsDishDiscount' | translate">
               <input class="form-control" inputmode="decimal" [(ngModel)]="r.percent" [placeholder]="placeholder(sectionValue(g.name))" [attr.aria-label]="'APP.rsDishDiscount' | translate" data-dish-percent />
               <span>%</span>
             </label>
-            <small *ngIf="r.already" class="ts-muted">{{ 'APP.rsImportAlready' | translate }}</small>
+            <small *ngIf="r.already" class="ts-muted">{{ (r.imageUrl ? 'APP.rsImportAlreadyPhoto' : 'APP.rsImportAlready') | translate }}</small>
             <button *ngIf="!r.already" type="button" class="ts-icon-btn" (click)="remove(r)" [attr.aria-label]="'APP.remove' | translate"><i class="ti ti-trash"></i></button>
             <small *ngIf="!r.already && preview(r) as p" class="ts-import-row__preview" data-dish-preview>
               {{ 'APP.rsTripsPriceIs' | translate: { price: num(p.price) } }} ·
@@ -609,8 +616,8 @@ export interface MenuImportDraft {
         <button *ngIf="!draft" type="button" class="btn btn-primary" [disabled]="busy || !files.length" (click)="read()">
           <i *ngIf="busy" class="pi pi-spin pi-spinner"></i>{{ 'APP.rsImportRead' | translate }}
         </button>
-        <button *ngIf="draft" type="button" class="btn btn-primary" [disabled]="busy || !toSave().length" (click)="apply()">
-          <i *ngIf="busy" class="pi pi-spin pi-spinner"></i>{{ 'APP.rsImportSave' | translate: { n: num(toSave().length) } }}
+        <button *ngIf="draft" type="button" class="btn btn-primary" [disabled]="busy || !(toSave().length || photosToAdd().length)" (click)="apply()">
+          <i *ngIf="busy" class="pi pi-spin pi-spinner"></i>{{ (toSave().length ? 'APP.rsImportSave' : 'APP.rsImportSavePhotos') | translate: { n: num(toSave().length || photosToAdd().length) } }}
         </button>
       </div>
     </ts-sheet>
@@ -625,6 +632,9 @@ export interface MenuImportDraft {
       .ts-import-pct input { width: 64px; min-width: 64px; flex: 0 0 64px; text-align: center; }
       .ts-import-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--ts-line, #eee); flex-wrap: wrap; }
       .ts-import-row > input { flex: 1; min-width: 140px; }
+      .ts-import-photo { position: relative; flex: 0 0 52px; width: 52px; height: 52px; }
+      .ts-import-photo img { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; }
+      .ts-import-photo button { position: absolute; inset-block-start: -8px; inset-inline-end: -8px; width: 24px; height: 24px; display: grid; place-items: center; border: 1px solid var(--ts-line, #ddd); border-radius: 50%; background: #fff; color: #8a1c1c; font-size: 12px; }
       .ts-import-row > .ts-import-row__price { flex: 0 0 120px; min-width: 100px; }
       .ts-import-row__preview { flex: 0 0 100%; color: var(--ts-ok-ink, #0b7a4b); font-size: 12px; }
       .ts-import-row.is-off { opacity: 0.55; }
@@ -821,6 +831,15 @@ export class RestaurantMenuImportSheetComponent implements OnInit, OnDestroy {
     return this.rows.filter((r) => !r.already && r.name.trim());
   }
 
+  /** The dishes already in the menu whose photo was cut: sent for it, and the server puts it on those without one. */
+  photosToAdd(): DraftRow[] {
+    return this.rows.filter((r) => r.already && r.imageUrl);
+  }
+
+  photo(r: DraftRow): string | null {
+    return mediaUrl(r.imageUrl);
+  }
+
   apply(): void {
     const rows = this.toSave();
     if (rows.some((r) => !(parseAmount(r.priceBefore)! > 0))) return this.text.showError(this.text.tr('APP.rsImportFixPrices'));
@@ -852,9 +871,9 @@ export class RestaurantMenuImportSheetComponent implements OnInit, OnDestroy {
         dishes: rows.map((r) => {
           const before = parseAmount(r.priceBefore)!;
           const own = typedPercent(r.percent);
-          const dish = { section: r.section, name: r.name.trim(), description: r.description, priceBefore: before };
+          const dish = { section: r.section, name: r.name.trim(), description: r.description, priceBefore: before, ...(r.imageUrl ? { imageUrl: r.imageUrl } : {}) };
           return own == null ? dish : { ...dish, price: tripsPriceFor(before, own, min) };
-        }),
+        }).concat(this.photosToAdd().map((r) => ({ section: r.section, name: r.name.trim(), description: null, priceBefore: parseAmount(r.priceBefore) ?? 0, imageUrl: r.imageUrl! }))),
         ...(sectionDiscounts.length ? { sectionDiscounts } : {}),
         defaultDiscountPercent: general
       })
@@ -862,7 +881,12 @@ export class RestaurantMenuImportSheetComponent implements OnInit, OnDestroy {
         next: (res) => {
           this.busy = false;
           this.autosave?.finish();
-          this.text.showDone(this.text.tr('APP.rsImportSaved', { n: fmtNum(res?.created ?? 0) }));
+          const photos = res?.photosAdded ?? 0;
+          const words = [
+            (res?.created ?? 0) > 0 || !photos ? this.text.tr('APP.rsImportSaved', { n: fmtNum(res?.created ?? 0) }) : null,
+            photos ? this.text.tr('APP.rsImportPhotosAdded', { n: fmtNum(photos) }) : null
+          ];
+          this.text.showDone(words.filter(Boolean).join(' · '));
           this.saved.emit(res?.created ?? 0);
         },
         error: (e) => {
